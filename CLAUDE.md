@@ -17,13 +17,13 @@ Stack: Python 3.13 + uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Ale
 - [ ] Spec 001 Commerce core (feat/commerce-core, target 22 Dec)
 - [ ] Spec 002 MCP server (feat/mcp-server, 23 Dec)
 - [ ] Spec 003 Genie web agent (feat/genie-agent, 24 Dec)
-- [ ] Spec 004 Evals (feat/evals, 25 Dec)
+- [ ] Spec 004 Evals (feat/evals, 25 Dec); also last-day checklist: repo public, README test-token steps and eval results, ARCHITECTURE.md final
 - [ ] Spec 005 Hinglish bonus (feat/hinglish, 25 Dec)
 
 Spec command order: specify > clarify > plan > tasks > analyze > implement > converge (005: specify, plan, tasks, implement).
 
 ### Next step
-Part 2: write the constitution with `/speckit-constitution` (restart Claude Code first so the skills load), on a `docs/constitution` branch, then merge. (Replace this line as work moves on.)
+Spec 001 implementation: Phase 1 done (T001-T003, committed). Next: Phase 2 foundation T004-T014 in specs/001-commerce-core/tasks.md (needs Docker running for the test database at T009). Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". (Replace this line as work moves on.)
 
 ## Code workflow
 - Before writing any code, invoke the `ponytail` skill and follow its ladder (need it at all, reuse, stdlib, native, installed dependency, then minimum code). Add no new dependency without saying why.
@@ -38,7 +38,7 @@ Part 2: write the constitution with `/speckit-constitution` (restart Claude Code
 - One logical change per commit. Split mixed changes and write a message for each.
 - Stop and tell me if the diff contains secrets, debug output or stray files.
 - Never commit on `main`. Never push, merge or rebase; I do those myself.
-- Branches: short-lived, prefixes feat/ fix/ docs/ chore/ test/. PRs use merge commits, never squash.
+- Branches: all work goes on `development`, not one branch per change. Add another branch only when I ask. I merge `development` into `main` myself, with a merge commit, never a squash. Branch names in Progress are labels only.
 
 ## Commit message format
     <type>(<scope>): <what this commit does>
