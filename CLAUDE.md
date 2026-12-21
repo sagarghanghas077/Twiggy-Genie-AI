@@ -23,7 +23,7 @@ Stack: Python 3.13 + uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Ale
 Spec command order: specify > clarify > plan > tasks > analyze > implement > converge (005: specify, plan, tasks, implement).
 
 ### Next step
-Spec 001 implementation: Phase 1 done (T001-T003, committed). Next: Phase 2 foundation T004-T014 in specs/001-commerce-core/tasks.md (needs Docker running for the test database at T009). Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". (Replace this line as work moves on.)
+Spec 001 implementation: Phases 1, 2 and US6 (seed) done, T001-T016 (Phase 1 committed; Phase 2 and US6 awaiting review and my "commit"). Next: US1 auth and profile, T017-T021 in specs/001-commerce-core/tasks.md. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
 
 ## Code workflow
 - Before writing any code, invoke the `ponytail` skill and follow its ladder (need it at all, reuse, stdlib, native, installed dependency, then minimum code). Add no new dependency without saying why.
