@@ -120,7 +120,7 @@ considered.
   Settings are plain `os.environ` reads, not `pydantic-settings`.
 - **Engine**: `create_async_engine(..., pool_pre_ping=True)`, because Neon suspends idle
   connections and the first query after a pause would otherwise fail.
-- **Tests**: a Postgres 17 container (`docker run`, port 5433) and `TEST_DATABASE_URL`. The
+- **Tests**: a Postgres 17 container (`docker run`, port 5434) and `TEST_DATABASE_URL`. The
   test database is built once per run with `alembic upgrade head` (so the migration itself is
   tested), the catalogue is seeded once, and the user tables are cleared between tests.
 - **Why**: tests that run on the same database engine as production catch real differences.

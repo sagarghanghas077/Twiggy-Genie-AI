@@ -12,12 +12,12 @@ Endpoint details are in [contracts/api.md](./contracts/api.md); tables are in
 ## Setup
 
 ```powershell
-docker run -d --name twiggy-pg -e POSTGRES_PASSWORD=postgres -p 5433:5432 postgres:17
+docker run -d --name twiggy-pg -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:17
 docker exec twiggy-pg psql -U postgres -c "create database twiggy"
 docker exec twiggy-pg psql -U postgres -c "create database twiggy_test"
 uv sync
-$env:DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5433/twiggy"
-$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5433/twiggy_test"
+$env:DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5434/twiggy"
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5434/twiggy_test"
 uv run alembic upgrade head
 uv run uvicorn twiggy.main:app --reload
 ```
