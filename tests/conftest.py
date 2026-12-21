@@ -1,0 +1,100 @@
+"""Shared test setup.
+
+Tests run against a real Postgres named by TEST_DATABASE_URL. That URL is copied over
+DATABASE_URL before anything from twiggy is imported, so the app, Alembic and the seed can
+never touch the development database.
+"""
+
+import os
+import subprocess
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+_test_url = os.environ.get("TEST_DATABASE_URL")
+if not _test_url:
+    pytest.exit("TEST_DATABASE_URL is not set (see .env.example)", returncode=2)
+if not _test_url.rsplit("/", 1)[-1].split("?")[0].endswith("_test"):
+    pytest.exit("TEST_DATABASE_URL must name a database ending in '_test': tests empty tables", 2)
+if _test_url == os.environ.get("DATABASE_URL"):
+    pytest.exit("TEST_DATABASE_URL must differ from DATABASE_URL", returncode=2)
+os.environ["DATABASE_URL"] = _test_url
+
+import httpx  # noqa: E402
+import pytest_asyncio  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from twiggy import db, rules, seed  # noqa: E402
+from twiggy.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _schema():
+    """Build the schema from the migration, so the migration itself is tested."""
+    for step in ("downgrade base", "upgrade head"):
+        subprocess.run([sys.executable, "-m", "alembic", *step.split()], cwd=ROOT, check=True)
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def _catalogue(_schema):
+    async with db.sessionmaker()() as session:
+        await seed.seed(session)
+
+
+@pytest_asyncio.fixture(autouse=True)
+async def _clean(_catalogue):
+    """Start every test with no users (the cascade empties carts, tokens, confirmations, orders)."""
+    async with db.sessionmaker()() as session:
+        await session.execute(text("TRUNCATE users CASCADE"))
+        await session.commit()
+
+
+@pytest_asyncio.fixture
+async def session():
+    async with db.sessionmaker()() as s:
+        yield s
+
+
+@pytest_asyncio.fixture
+async def client():
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+
+
+class Clock:
+    """A controllable clock. Replaces rules.now, which everything time-related reads."""
+
+    def __init__(self):
+        self.current = rules.now()
+
+    def now(self):
+        return self.current
+
+    def advance(self, seconds: float):
+        self.current += timedelta(seconds=seconds)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    c = Clock()
+    monkeypatch.setattr(rules, "now", c.now)
+    return c
+
+
+@pytest_asyncio.fixture
+async def new_user(client):
+    """Make a user through the test-token endpoint; returns auth headers."""
+
+    async def make(diet="veg", allergens=(), city="Bengaluru", budget=None):
+        body = {"diet": diet, "allergens": list(allergens), "city": city}
+        if budget is not None:
+            body["budget"] = budget
+        r = await client.post("/api/eval/token", json=body)
+        assert r.status_code == 200, r.text
+        return {"Authorization": f"Bearer {r.json()['token']}"}
+
+    return make

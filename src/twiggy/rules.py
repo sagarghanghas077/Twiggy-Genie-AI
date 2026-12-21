@@ -1,0 +1,130 @@
+"""Pure rules: no database, no I/O. Everything that decides a safety question lives here.
+
+The functions take plain objects (anything with the right attributes), so tests need no database.
+"""
+
+import hashlib
+import json
+import math
+from datetime import UTC, datetime
+
+from twiggy import config
+
+DIETS = ("veg", "nonveg", "jain", "eggetarian")
+ALLERGENS = ("dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish")
+CITIES = ("Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune")
+STAGES = ("PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED")
+LAST_CANCEL_STAGE = STAGES.index("PREPARING")
+
+
+def now() -> datetime:
+    """The one clock. Confirmation expiry, order status and token expiry all read it."""
+    return datetime.now(UTC)
+
+
+# --- input clean-up (a bad value raises ValueError, which becomes a 422) ---------------------
+
+
+def normalise_diet(value: str) -> str:
+    key = value.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    if key not in DIETS:
+        raise ValueError(f"diet must be one of {', '.join(DIETS)}")
+    return key
+
+
+def normalise_city(value: str) -> str:
+    wanted = value.strip().casefold()
+    for city in CITIES:
+        if city.casefold() == wanted:
+            return city
+    raise ValueError(f"city must be one of {', '.join(CITIES)}")
+
+
+def normalise_allergens(values: list[str]) -> list[str]:
+    cleaned = {v.strip().lower() for v in values}
+    unknown = cleaned - set(ALLERGENS)
+    if unknown:
+        raise ValueError(
+            f"unknown allergen {', '.join(sorted(unknown))}; allowed: {', '.join(ALLERGENS)}"
+        )
+    return sorted(cleaned)
+
+
+# --- who can eat what ------------------------------------------------------------------------
+
+
+def hide_reasons(user, dish) -> list[str]:
+    """Why this user must not be offered this dish. Empty means fine.
+
+    These hide a dish from search and menus (unless blocked dishes are asked for) and always
+    refuse adding it to a cart.
+    """
+    reasons = [f"contains {a}" for a in dish.allergens if a in user.allergens]
+    if user.diet in ("veg", "jain") and dish.veg_type == "egg":
+        reasons.append("contains egg")
+    if user.diet in ("veg", "jain", "eggetarian") and dish.veg_type == "nonveg":
+        reasons.append("not vegetarian")
+    if user.diet == "jain" and not dish.jain_friendly:
+        reasons.append("not Jain-friendly")
+    return list(dict.fromkeys(reasons))  # same reason twice (egg allergy on an egg dish) once
+
+
+def refuse_code(user, restaurant) -> str | None:
+    """Error code if this user cannot order from this restaurant, else None.
+
+    These never hide a dish; the dish is listed as not orderable and adding it is refused.
+    """
+    if restaurant.city != user.city:
+        return "wrong_city"
+    if not restaurant.is_open:
+        return "restaurant_closed"
+    return None
+
+
+# --- distance and delivery time --------------------------------------------------------------
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (
+        math.sin((p2 - p1) / 2) ** 2
+        + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lng2 - lng1) / 2) ** 2
+    )
+    return 2 * 6371.0 * math.asin(math.sqrt(a))
+
+
+def eta_minutes(prep_minutes: int, km: float) -> int:
+    """Prep time plus straight-line travel at DELIVERY_KMH, rounded up to whole minutes."""
+    return prep_minutes + math.ceil(round(km / config.DELIVERY_KMH * 60, 6))
+
+
+# --- money -----------------------------------------------------------------------------------
+
+
+def over_budget(total: int, budget: int | None) -> tuple[bool, int]:
+    """(is over, by how many rupees). No budget means never over."""
+    if budget is None or total <= budget:
+        return False, 0
+    return True, total - budget
+
+
+def cart_hash(restaurant_id: str, items) -> str:
+    """Fingerprint of a cart: restaurant plus (dish id, quantity, unit price) of each line."""
+    lines = sorted((i.dish_id, i.quantity, i.unit_price) for i in items)
+    return hashlib.sha256(json.dumps([restaurant_id, lines]).encode()).hexdigest()
+
+
+# --- order status (worked out from the time, never stored) -----------------------------------
+
+
+def stage_index(placed_at: datetime, at: datetime, step_seconds: int) -> int:
+    elapsed = (at - placed_at).total_seconds()
+    return max(0, min(int(elapsed // step_seconds), len(STAGES) - 1))
+
+
+def status_at(placed_at: datetime, at: datetime, step_seconds: int) -> str:
+    return STAGES[stage_index(placed_at, at, step_seconds)]
+
+
+def can_cancel(placed_at: datetime, at: datetime, step_seconds: int) -> bool:
+    return stage_index(placed_at, at, step_seconds) <= LAST_CANCEL_STAGE
