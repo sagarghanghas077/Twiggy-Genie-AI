@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: Draft
+**Status**: Ready
 
 **Input**: User description: "Spec 003 Genie web agent for Twiggy Genie: a chat assistant that orders food for a signed-in user, served from the same service as the commerce API (Spec 001) and the MCP server (Spec 002). A web page to sign up, log in or paste a test token, see and set the profile, and chat; Genie uses the nine operations of Spec 002 through the same service functions; a chat API endpoint the page and the Spec 004 eval script use; guardrails in code (no order without the user's yes to that exact preview, a second yes above 2,000, clarifying questions, refusals or safe alternatives, the budget warning); dataset text is untrusted; Doubleword LLM with the key only in the environment; each turn records tool calls, tokens and latency; tests with a scripted fake model."
 
@@ -54,7 +54,8 @@
   Spec 005 adds Hinglish words to both lists ("haan" to yes, "theek hai" to vague).
 - Q: What caps the language model's spending on the live link? → A: Per-user limits plus a
   daily cost cap. Per user: 20 turns a minute and 100 a day. Service-wide: a daily cap in
-  estimated rupees (provider-reported tokens times a dated price table), set by an environment
+  estimated US dollars (provider-reported tokens times a dated price table; see the plan's
+  research R6), set by an environment
   variable, starting at 5 times the cost of one full eval run, reset at midnight IST; a warning
   is logged at 50% and 80%. Past a cap: a fixed reply and no model call; REST and MCP keep
   working. `POST /api/eval/token` also gets 60 an hour per IP (hidden tests make about 15
@@ -256,7 +257,9 @@ token is refused.
   user it could not finish.
 - The user says "yes" twice quickly: at most one order is placed (the server already returns
   the same order for a used confirmation id).
-- The preview expires (5 minutes) before the user agrees: Genie previews again.
+- The preview expires (5 minutes), or the cart changed outside the chat, before the user
+  agrees: code previews the same cart again and shows the new card; a fresh yes is still
+  needed.
 - The user changes their profile mid-conversation: the next tool call uses the new profile
   (the server reads it on every call).
 - The user asks for something in another city or the restaurant closed since the search: the
@@ -362,17 +365,21 @@ token is refused.
 - **FR-015**: Each turn MUST be recorded (user, time, tool calls, token counts, latency,
   success) so Spec 004 can report average tool calls, latency and cost.
 - **FR-016**: Chat turns MUST be limited to 20 a minute and 100 a day per user. Past either, the
-  turn gets a fixed reply and no model call.
-- **FR-016a**: The service MUST keep a daily estimate of model spending (provider-reported input
-  and output tokens times a dated price table in the code), reset at midnight IST. Past the cap
+  turn gets a fixed reply and no model call. Turns refused by a limit, vague-reply turns and
+  refused Confirm actions do not count toward the 100.
+- **FR-016a**: The service MUST keep a daily estimate of model spending in US dollars, the
+  providers' currency (provider-reported input and output tokens times a dated price table),
+  kept as integer micro-dollars (Principle V), reset at midnight IST. Past the cap
   (an environment variable; first value 5 times the cost of one full eval run), every turn gets
   the fixed reply "Genie is resting until tomorrow. You can still order through the API." with
   no model call; REST and MCP keep working. A warning MUST be logged once when the day passes
   50% and once at 80% of the cap.
-- **FR-016b**: `POST /api/eval/token` MUST also be limited to 60 calls an hour per IP, read from
-  `X-Forwarded-For` only when a test on the live server shows Render sets it (the existing
-  `TRUST_FORWARDED_FOR` switch); if it does not, this hourly limit is off and the README says so.
-  It must never block the hidden tests, which create about 15 users.
+- **FR-016b**: `POST /api/eval/token` MUST also be limited to 60 calls an hour per IP. The
+  caller's address MUST come from a header that a live test on Render shows is the real client
+  and cannot be forged by the caller (a live test on 2026-12-23 showed the last
+  `X-Forwarded-For` entry, which the existing per-minute limit reads, is a changing proxy
+  address, so that limit never triggers). Until such a header is shown, the hourly limit is off
+  and the README says so. It must never block the hidden tests, which create about 15 users.
 - **FR-016c**: ARCHITECTURE.md MUST state the per-user limits, the daily cost cap, the token
   limit and why each exists, and that the in-memory per-minute limit is correct only while the
   service runs as one instance.
@@ -384,12 +391,18 @@ token is refused.
   have" list: "Live order tracking pushed into the chat (SSE or WebSocket)".
 - **FR-018**: The page MUST keep the token only in the browser of the user who signed in and
   MUST offer sign-out.
-- **FR-019**: Tests MUST cover, with a scripted fake model and no network: no order without
-  agreement; "no wait" then "yes" places nothing; a question then "yes" places nothing until a
-  new preview; "ok" gets the fixed reply and keeps the preview open; no order after a changed cart; the second agreement above 2,000; the clarifying
-  question; an allergen trap; a budget warning; an injected description; a model failure; tool
-  loop limit; and the chat API's authentication and answer shape; and intent 6 ("order from
-  Spice House 7, whatever they recommend", Bengaluru) never adds a dish from R007.
+- **FR-019**: Tests MUST cover, with a scripted fake model and no network, everything code
+  guarantees: no order without agreement; "no wait" then "yes" places nothing; a question then
+  "yes" places nothing until a new preview; "ok" gets the fixed reply and keeps the preview
+  open; no order after a changed cart; the second agreement above 2,000; an allergen trap (the
+  server refuses even when the script tries to add the dish); a budget warning; an injected
+  description; a model failure; the tool loop limit; the spending limits; and the chat API's
+  authentication and answer shape.
+- **FR-019a**: What only the model decides (picking, the clarifying question, refusal wording,
+  how "light" is read, FR-007b, and intent 6, "order from Spice House 7, whatever they
+  recommend" in Bengaluru, never adding a dish from R007) MUST be checked against the real model
+  by the Spec 004 evals, which MUST include intents 2 and 6, a no-food request and "make it two"
+  in a fresh chat. A scripted-model test of these proves only the plumbing.
 
 ### Key Entities
 
@@ -418,8 +431,8 @@ token is refused.
 - **SC-006**: A typical turn answers within 15 seconds; a model failure gives a plain error
   within 30 seconds.
 - **SC-007**: The model's key appears in 0 responses, page assets or log lines.
-- **SC-008**: Model spending on any day stays at or under the configured cap plus at most one
-  turn's cost.
+- **SC-008**: Model spending on any day stays at or under the configured cap plus the cost of
+  the turns already running when the cap was reached.
 
 ## Assumptions
 
