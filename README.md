@@ -178,3 +178,7 @@ specs/           Spec Kit specs, plans and tasks, one folder per feature
 
 Python 3.13, FastAPI, the official MCP SDK (`mcp`), Pydantic v2, SQLAlchemy 2 (async) with
 asyncpg, Alembic, Postgres (Neon in production), Argon2, pytest, ruff. Deployed on Render from a Dockerfile.
+
+Agent: LangGraph (Python), one of the brief's suggested agent frameworks, so the whole stack
+matches the brief, as a small explicit graph (model node, tool node, loop). The model never gets
+a place-order tool: the yes check and order placement stay in our own code around the agent.

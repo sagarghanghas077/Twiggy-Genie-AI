@@ -152,5 +152,11 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
 
 - **Spec 003, Genie**: a web chat agent over those tools. It must ask when a request is
   ambiguous, show the budget warning, and get a separate "yes" for each confirmation id.
+  Agent: LangGraph (Python), one of the brief's suggested agent frameworks, so the whole stack
+  matches the brief, as a small explicit graph (model node, tool node, loop). The model never gets
+  a place-order tool: the yes check and order placement stay in our own code around the agent.
+  Tools come from our own `/mcp` through a small wrapper on the official MCP client, not
+  `langchain-mcp-adapters`: its latest version (0.3.2) requires `mcp<2.0`, and the server runs
+  `mcp` 2.4.0. It installs cleanly but fails on import.
 - **Spec 004, evals**: at least 25 of the 40 sample intents, scored on task success and safety
   violations, with results in the README.
