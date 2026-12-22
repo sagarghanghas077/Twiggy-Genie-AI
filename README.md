@@ -1,0 +1,147 @@
+# Twiggy Genie
+
+A food-ordering backend with an AI assistant. Three parts:
+
+- **Twiggy Commerce API**: accounts, restaurant and dish search, cart and orders, over the
+  supplied dataset of 120 restaurants and 3,000 dishes in six Indian cities.
+- **MCP server** at `/mcp`: the same operations as tools for any MCP client.
+- **Genie**: a web chat agent that orders food for you, and asks before money moves.
+
+Safety rules (allergens, diet, closed restaurants, the confirmation step before an order) are
+enforced in the server's code, not in a prompt, so no agent or client can skip them.
+
+> **Status (22 Dec 2026):** the commerce API (Spec 001) is complete: accounts, test tokens,
+> search, cart and orders with confirmation. The MCP server, Genie, the evals and the live link
+> follow. This README is updated as each part lands.
+
+## Get a test token
+
+One call, no login. It creates a fresh user with the profile you send and returns a token:
+
+```bash
+curl -X POST http://localhost:8000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+```json
+{"token": "..."}
+```
+
+- `diet`: `veg`, `nonveg` (also `non-veg`), `jain` or `eggetarian`
+- `allergens`: any of `dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`
+- `city`: `Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai` or `Pune` (any case)
+- `budget`: whole rupees, optional
+
+The token lasts 24 hours. One address may ask for 30 tokens a minute. Send it as
+`Authorization: Bearer <token>`:
+
+```bash
+curl http://localhost:8000/api/me -H "Authorization: Bearer <token>"
+curl "http://localhost:8000/api/dishes?min_spice=4&max_price=300" -H "Authorization: Bearer <token>"
+```
+
+The live URL replaces `http://localhost:8000` once it is deployed.
+
+## Run it locally
+
+Needs Python 3.13, [uv](https://docs.astral.sh/uv/) and Docker.
+
+```bash
+# 1. Postgres (port 5434 on the host)
+docker run -d --name twiggy-pg -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:17
+docker exec twiggy-pg psql -U postgres -c "CREATE DATABASE twiggy"
+docker exec twiggy-pg psql -U postgres -c "CREATE DATABASE twiggy_test"
+
+# 2. Settings and dependencies
+cp .env.example .env
+uv sync
+
+# 3. Tables, then the server (the dataset is loaded at start-up)
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env uvicorn twiggy.main:app --reload
+```
+
+Open http://localhost:8000/docs for every endpoint, or check http://localhost:8000/health.
+
+### Or with Docker only
+
+```bash
+docker build -t twiggy .
+docker run -p 8000:8000 -e DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5434/twiggy twiggy
+```
+
+The container runs the migrations, then starts the server. `DATABASE_URL` accepts a Neon URL
+as Neon gives it (`postgresql://...?sslmode=require`).
+
+## Order food in five calls
+
+```bash
+H="Authorization: Bearer <token>"
+curl -X POST localhost:8000/api/cart/items -H "$H" -H "Content-Type: application/json" \
+  -d '{"dish_id": "D0001", "quantity": 2}'
+curl -X POST localhost:8000/api/orders/preview -H "$H"          # gives a confirmation_id
+curl -X POST localhost:8000/api/orders -H "$H" -H "Content-Type: application/json" \
+  -d '{"confirmation_id": "cnf_..."}'                            # places the order
+curl localhost:8000/api/orders/<order id> -H "$H"               # status moves every 20 s
+```
+
+An order needs a confirmation id from a preview: it lasts 5 minutes, belongs to one user and one
+cart, and makes at most one order. Above 2,000 rupees, placing with it returns a second
+confirmation id instead of an order, so the user is asked twice.
+
+## Run the tests
+
+```bash
+uv run ruff check .
+uv run --env-file .env pytest
+```
+
+The tests use the `twiggy_test` database only. They refuse to run against any database whose
+name does not end in `_test`.
+
+## API
+
+| Method and path | What it does |
+|---|---|
+| `POST /api/eval/token` | test token for a fresh user (above) |
+| `POST /api/auth/signup`, `POST /api/auth/login` | account with email and password |
+| `GET /api/me`, `PUT /api/me` | read or change your profile |
+| `GET /api/dishes` | search dishes in your city |
+| `GET /api/restaurants` | restaurants with at least one matching dish |
+| `GET /api/restaurants/{id}/menu` | one restaurant's dishes |
+| `GET /api/cart`, `DELETE /api/cart` | view or clear your cart |
+| `POST /api/cart/items` | add a dish (refused if unsafe for you, closed, or another restaurant) |
+| `PATCH /api/cart/items/{dish_id}`, `DELETE /api/cart/items/{dish_id}` | change or remove |
+| `POST /api/orders/preview` | total, ETA, budget warning and a confirmation id |
+| `POST /api/orders` | place with the confirmation id |
+| `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | track; cancel up to PREPARING |
+
+Search filters: `q`, `cuisine`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `veg_only`,
+`max_eta`, `city`, `include_blocked`, `limit`, `offset`. Dishes you cannot eat are hidden unless
+`include_blocked=true`; then they are shown with `orderable: false` and the reason. Every error
+has the shape `{"error": {"code": "...", "message": "..."}}`. The full contract is in
+[`specs/001-commerce-core/contracts/api.md`](specs/001-commerce-core/contracts/api.md).
+
+## Eval results
+
+Not run yet (Spec 004). Task success, safety-violation count and the worst failure will go here.
+
+How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+## Project layout
+
+```text
+src/twiggy/      the app: rules.py (pure safety rules), service.py, api/, models, seed
+alembic/         database migrations
+tests/           pytest suite against a real Postgres
+data/            the supplied dataset (treated as untrusted text)
+docs/            dataset notes
+specs/           Spec Kit specs, plans and tasks, one folder per feature
+.specify/        Spec Kit and the project constitution
+```
+
+## Stack
+
+Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 (async) with asyncpg, Alembic, Postgres (Neon in
+production), Argon2, pytest, ruff. Deployed on Render from a Dockerfile.
