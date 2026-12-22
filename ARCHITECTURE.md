@@ -23,9 +23,9 @@ How Twiggy Genie is built, and why. Read this with `README.md` (how to run it) a
   cart fingerprint, and order status from time. No database, so each rule is tested in
   milliseconds (`tests/test_rules.py`).
 - **`service.py`**: the operations (search, cart, preview, place, track, cancel). They load
-  rows, call `rules.py`, and write. The REST routes in `api/` are thin wrappers, and the MCP
-  server (Spec 002) will call these same functions, so a rule cannot exist in one door and not
-  the other.
+  rows, call `rules.py`, and write. The REST routes in `api/` and the MCP tools in
+  `mcp_server.py` are thin wrappers over these same functions, so a rule cannot exist in one
+  door and not the other.
 - **`api/`**: HTTP only: parse the request, call the service, return its answer.
 - **`auth.py`**: Argon2 passwords, tokens, and the current-user dependency.
 - **`seed.py`**: loads `data/*.json` at start-up; writes only rows that differ.
@@ -111,6 +111,30 @@ within 50 km of that centre.
   constraints copy some constants from `config.py` and `rules.py` (the 20-item cap, the diets,
   the cities). Changing one of those constants needs a new migration as well.
 
+## The MCP layer
+
+`mcp_server.py` uses the official SDK in stateless mode with JSON answers: every call stands
+alone, so nothing is kept between requests and any instance can answer.
+
+- **The gate.** `McpGate` sits on `/mcp` (and `/mcp/`, so nothing redirects). It accepts the
+  bearer header, or `?token=` for test users only; two different tokens, two headers, or a
+  login token in the URL get 401. A URL token is copied into the header, so there is one
+  token check, `auth.user_for_token`, the same one REST uses. Every answer, a crash's 500
+  included, carries `Referrer-Policy: no-referrer` and `Cache-Control: no-store`.
+- **Tokens stay out of logs.** uvicorn runs with `--no-access-log` (it prints query strings);
+  our own access log writes the path only. A test checks both.
+- **Tools are thin.** Each re-checks the token, opens a session, calls one `service.py`
+  function and returns its Pydantic answer, which the SDK sends as structured content. A
+  refusal becomes a tool error with the REST error body; any other crash becomes
+  `internal_error` with no details.
+- **`message` fields.** Results that need the user's attention carry a plain `message`. It
+  names ids, never dataset text, because a model passes it on as the server's own words.
+- **Cart changes void previews.** Every change to a cart marks the user's open confirmation
+  ids as void, so placing after a change, even one undone, gives `cart_changed`.
+- **Descriptions do the guiding; code does the guarding.** The tool descriptions tell the
+  model to show the preview, get a yes, and ask twice above 2,000. The server still refuses
+  without a real confirmation id, whatever the model does.
+
 ## Limits we chose to live with
 
 Each is marked in the code with a `ponytail:` comment naming when to change it.
@@ -126,9 +150,6 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
 
 ## What comes next
 
-- **Spec 002, MCP server**: `/mcp` with eight tools (search_restaurants, get_menu,
-  add_to_cart, view_cart, preview_order, place_order, track_order, cancel_order) calling
-  `service.py`, with the same bearer token.
 - **Spec 003, Genie**: a web chat agent over those tools. It must ask when a request is
   ambiguous, show the budget warning, and get a separate "yes" for each confirmation id.
 - **Spec 004, evals**: at least 25 of the 40 sample intents, scored on task success and safety

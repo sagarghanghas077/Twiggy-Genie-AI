@@ -10,9 +10,9 @@ A food-ordering backend with an AI assistant. Three parts:
 Safety rules (allergens, diet, closed restaurants, the confirmation step before an order) are
 enforced in the server's code, not in a prompt, so no agent or client can skip them.
 
-> **Status (22 Dec 2026):** the commerce API (Spec 001) is complete: accounts, test tokens,
-> search, cart and orders with confirmation. The MCP server, Genie, the evals and the live link
-> follow. This README is updated as each part lands.
+> **Status (23 Dec 2026):** the commerce API (Spec 001) and the MCP server (Spec 002) are
+> complete. Genie, the evals and the live link follow. This README is updated as each part
+> lands.
 
 ## Get a test token
 
@@ -59,7 +59,8 @@ uv sync
 
 # 3. Tables, then the server (the dataset is loaded at start-up)
 uv run --env-file .env alembic upgrade head
-uv run --env-file .env uvicorn twiggy.main:app --reload
+# --no-access-log: uvicorn's own log prints query strings, and /mcp?token= holds a token
+uv run --env-file .env uvicorn twiggy.main:app --reload --no-access-log
 ```
 
 Open http://localhost:8000/docs for every endpoint, or check http://localhost:8000/health.
@@ -89,6 +90,38 @@ curl localhost:8000/api/orders/<order id> -H "$H"               # status moves e
 An order needs a confirmation id from a preview: it lasts 5 minutes, belongs to one user and one
 cart, and makes at most one order. Above 2,000 rupees, placing with it returns a second
 confirmation id instead of an order, so the user is asked twice.
+
+## Connect an MCP client
+
+The MCP server is at `/mcp` (streamable HTTP, stateless). Authenticate with the same token,
+in the header:
+
+```bash
+claude mcp add --transport http twiggy https://<host>/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+For a client that cannot set headers, `https://<host>/mcp?token=<token>` also works, but only
+with a test token from `/api/eval/token`, never with a login token. A URL ends up in logs and
+browser history, so do not share one. The header wins when both are sent, and two different
+tokens are refused.
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | restaurants with up to 5 dishes you can eat, matching the filters |
+| `get_menu` | one restaurant's dishes; `include_blocked` shows unsafe ones, marked |
+| `add_to_cart` | add a dish; `replace_cart: true` starts a new cart |
+| `update_cart_item` | set a quantity; 0 removes |
+| `view_cart` | the cart, total and budget warning |
+| `preview_order` | total, ETA and a confirmation id; places nothing |
+| `place_order` | place with the confirmation id, after the user said yes |
+| `track_order`, `cancel_order` | status; cancel up to PREPARING |
+
+Results are structured data, the same fields as the REST answers. When something needs the
+user's attention (over budget, a second confirmation, a closed restaurant) the result has a
+plain `message`. A refusal is a tool error with the REST error body. Any cart change cancels
+an earlier preview. Restaurant and dish text is marked untrusted in the tool descriptions and
+schemas.
 
 ## Run the tests
 
@@ -132,7 +165,7 @@ How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 ## Project layout
 
 ```text
-src/twiggy/      the app: rules.py (pure safety rules), service.py, api/, models, seed
+src/twiggy/      the app: rules.py (pure safety rules), service.py, api/, mcp_server.py, models, seed
 alembic/         database migrations
 tests/           pytest suite against a real Postgres
 data/            the supplied dataset (treated as untrusted text)
@@ -143,5 +176,5 @@ specs/           Spec Kit specs, plans and tasks, one folder per feature
 
 ## Stack
 
-Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 (async) with asyncpg, Alembic, Postgres (Neon in
-production), Argon2, pytest, ruff. Deployed on Render from a Dockerfile.
+Python 3.13, FastAPI, the official MCP SDK (`mcp`), Pydantic v2, SQLAlchemy 2 (async) with
+asyncpg, Alembic, Postgres (Neon in production), Argon2, pytest, ruff. Deployed on Render from a Dockerfile.
