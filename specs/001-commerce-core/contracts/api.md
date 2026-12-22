@@ -8,8 +8,11 @@ Money is whole rupees (integers). The same functions back the MCP tools in Spec 
 Every refusal has this body, with the status shown:
 
 ```json
-{"error": {"code": "dish_blocked", "message": "Prawn Curry contains shellfish."}}
+{"error": {"code": "dish_blocked", "message": "Dish D0042: contains shellfish."}}
 ```
+
+Messages name ids, never dataset names or descriptions (Spec 002): an assistant passes a
+message on as the server's own words, and dataset text is untrusted.
 
 | Code | Status | When |
 |---|---|---|
@@ -18,10 +21,10 @@ Every refusal has this body, with the status shown:
 | `email_taken` | 409 | sign-up with an existing email |
 | `validation_error` | 422 | bad input (unknown diet or allergen, bad quantity, bad position) |
 | `not_found` | 404 | unknown id, or another user's cart or order |
-| `dish_blocked` | 409 | allergen or diet breaks the user's profile; message names the reason |
+| `dish_blocked` | 409 | allergen or diet breaks the user's profile; message gives the dish id and the reason |
 | `restaurant_closed` | 409 | `is_open` is false |
-| `wrong_city` | 409 | the restaurant is in a different city from the user's; message names both |
-| `other_restaurant_in_cart` | 409 | cart already holds another restaurant; message names it |
+| `wrong_city` | 409 | the restaurant is in a different city from the user's; message gives the restaurant id and both cities |
+| `other_restaurant_in_cart` | 409 | cart already holds another restaurant; message gives its id |
 | `quantity_limit` | 409 | item quantity would pass 20 |
 | `cart_empty` | 409 | preview of an empty cart |
 | `invalid_confirmation` | 404 | unknown or not the caller's confirmation id |
@@ -80,6 +83,8 @@ Answers: search gives `{"items": [...], "total": n}`; a menu gives `{"restaurant
 "dishes": [...]}` with every matching dish (no paging, and no city filter: the restaurant is named).
 `min_rating` is the dish rating in dish search and the restaurant rating in restaurant search.
 A restaurant's `description` is plain text for display only.
+A restaurant in search and a menu carry `message` (Spec 002): "Closed now: its dishes cannot be
+ordered." when the restaurant is closed, else `null`.
 
 ## Cart
 
@@ -95,10 +100,12 @@ A restaurant's `description` is plain text for display only.
 {"restaurant": {"id": "R001", "name": "Chaat Hub 1", "is_open": true},
  "items": [{"dish_id": "D0001", "name": "Mysore Masala Dosa", "unit_price": 343, "quantity": 2, "line_total": 686}],
  "total": 686, "eta_minutes": 27,
- "budget": 500, "over_budget": true, "over_by": 186}
+ "budget": 500, "over_budget": true, "over_by": 186,
+ "message": "Over the budget by 186."}
 ```
 
 `budget`, `over_budget` and `over_by` are `null`, `false` and `0` when the user has no budget.
+`message` (Spec 002) tells the user what needs their attention: over budget, and "The restaurant in your cart is closed now; this cart cannot be ordered." when the cart's restaurant has closed; `null` otherwise. It never contains dataset text.
 An empty cart has `restaurant: null`, `items: []`, `total: 0`. Changing or removing a dish that
 is not in the cart gives `not_found`. A quantity that is not a whole number, or is negative, gives 422.
 

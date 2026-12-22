@@ -147,6 +147,28 @@ async def test_changed_cart(client, new_user, session):
     assert await order_count(session) == 0
 
 
+async def test_cart_changed_and_changed_back_still_voids_the_preview(client, new_user, session):
+    """FR-014c (Spec 002): any cart change ends open confirmation ids, even a change undone."""
+    headers = await user(new_user)
+    lines = cart_for(686)
+    await fill(client, headers, lines)
+    p = await preview(client, headers)
+    dish_id, quantity = lines[0]
+    r = await client.patch(
+        f"/api/cart/items/{dish_id}", headers=headers, json={"quantity": quantity + 1}
+    )  # one more ...
+    assert r.status_code == 200
+    r = await client.patch(
+        f"/api/cart/items/{dish_id}", headers=headers, json={"quantity": quantity}
+    )  # ... and back: the same cart as previewed
+    assert r.status_code == 200 and r.json()["total"] == 686
+    r = await place(client, headers, p["confirmation_id"])
+    assert r.status_code == 409 and code(r) == "cart_changed"
+    assert await order_count(session) == 0
+    fresh = await preview(client, headers)  # a new preview works
+    assert (await place(client, headers, fresh["confirmation_id"])).status_code == 200
+
+
 async def test_changed_price(client, new_user, session):
     headers = await user(new_user)
     lines = cart_for(686)

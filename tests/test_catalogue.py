@@ -156,13 +156,16 @@ async def test_closed_restaurant_is_listed_but_not_orderable(client, new_user):
     headers = await new_user(diet="nonveg", city="Bengaluru")
     listed = {r["id"]: r for r in await all_items(client, headers, "/api/restaurants")}
     assert listed["R013"]["is_open"] is False and listed["R091"]["is_open"] is False
+    closed_note = "Closed now: its dishes cannot be ordered."
+    assert listed["R013"]["message"] == closed_note and listed["R001"]["message"] is None
     menu = (await client.get("/api/restaurants/R013/menu", headers=headers)).json()
+    assert menu["message"] == closed_note
     assert len(menu["dishes"]) == 25
     assert all(
         not d["orderable"] and d["blocked_reasons"] == ["restaurant closed"] for d in menu["dishes"]
     )
     open_menu = (await client.get("/api/restaurants/R001/menu", headers=headers)).json()
-    assert all(d["orderable"] for d in open_menu["dishes"])
+    assert all(d["orderable"] for d in open_menu["dishes"]) and open_menu["message"] is None
 
 
 async def test_restaurant_search_counts_matching_dishes(client, new_user):

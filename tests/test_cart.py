@@ -6,6 +6,7 @@ import json
 import pytest
 
 from twiggy import config
+from twiggy.models import Restaurant
 
 RESTAURANTS = {
     r["id"]: r for r in json.loads((config.DATA_DIR / "restaurants.json").read_text("utf-8"))
@@ -196,6 +197,26 @@ async def test_over_budget_on_add_and_view(client, new_user):
     assert cart["over_budget"] is True and cart["over_by"] == dish["price"] - 10
     view = (await client.get("/api/cart", headers=headers)).json()
     assert view["over_budget"] is True and view["over_by"] == dish["price"] - 10
+    assert view["message"] == f"Over the budget by {dish['price'] - 10}."
+
+
+async def test_cart_message_when_its_restaurant_closes(client, new_user, session):
+    dish = pick(**SAFE)
+    headers = await new_user(diet="nonveg")
+    assert (await add(client, headers, dish["id"])).json()["message"] is None
+    restaurant = await session.get(Restaurant, dish["restaurant_id"])
+    restaurant.is_open = False  # it closes after the dish went in
+    await session.commit()
+    try:
+        cart = (await client.get("/api/cart", headers=headers)).json()
+        assert cart["restaurant"]["is_open"] is False
+        assert (
+            cart["message"]
+            == "The restaurant in your cart is closed now; this cart cannot be ordered."
+        )
+    finally:
+        restaurant.is_open = True
+        await session.commit()
 
 
 async def test_no_budget_means_never_over(client, new_user):
@@ -217,6 +238,7 @@ async def test_empty_cart_shape(client, new_user):
         "budget": None,
         "over_budget": False,
         "over_by": 0,
+        "message": None,  # nothing to tell the user
     }
 
 

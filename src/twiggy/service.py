@@ -1,9 +1,10 @@
-"""Business operations. Routes call these; the MCP server (Spec 002) will call them too."""
+"""Business operations. The REST routes and the MCP tools both call these."""
 
 import secrets
+import uuid
 from datetime import timedelta
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,6 +93,7 @@ async def create_eval_user(session: AsyncSession, **fields) -> User:
 # --- catalogue ---------------------------------------------------------------------------------
 
 REFUSE_TEXT = {"wrong_city": "wrong city", "restaurant_closed": "restaurant closed"}
+CLOSED_NOTE = "Closed now: its dishes cannot be ordered."
 
 
 async def user_position(session: AsyncSession, user: User) -> tuple[float, float]:
@@ -175,23 +177,50 @@ async def search_dishes(
 
 
 async def search_restaurants(
-    session: AsyncSession, user: User, p: schemas.SearchParams
-) -> schemas.RestaurantPage:
-    """Restaurants with at least one matching dish. min_rating is the restaurant's rating here."""
+    session: AsyncSession, user: User, p: schemas.SearchParams, top_dishes: int = 0
+) -> schemas.RestaurantPage | schemas.McpRestaurantPage:
+    """Restaurants with at least one matching dish. min_rating is the restaurant's rating here.
+
+    With top_dishes (the MCP tool), each hit also lists that many of its matching dishes: those
+    whose name contains the free text first, then by rating, then id. They need no extra check:
+    without include_blocked, _matching has already dropped every dish unsafe for this user.
+    """
     hits: dict[str, dict] = {}
+    views: dict[str, list[schemas.DishOut]] = {}
     for view, restaurant in await _matching(session, user, p, rating_of=Restaurant.rating):
+        views.setdefault(restaurant.id, []).append(view)
         hit = hits.setdefault(
             restaurant.id,
             {
                 **schemas.RestaurantOut.model_validate(restaurant).model_dump(),
                 "matching_dishes": 0,
                 "eta_minutes": view.eta_minutes,
+                "message": None if restaurant.is_open else CLOSED_NOTE,
             },
         )
         hit["matching_dishes"] += 1
         hit["eta_minutes"] = min(hit["eta_minutes"], view.eta_minutes)
     ordered = sorted(hits.values(), key=lambda h: (-h["rating"], h["id"]))
     page = ordered[p.offset : p.offset + p.limit]
+    if top_dishes:
+        text = (p.q or "").casefold()
+
+        def fit(d: schemas.DishOut):
+            return (not (text and text in d.name.casefold()), -d.rating, d.id)
+
+        return schemas.McpRestaurantPage(
+            items=[
+                schemas.RestaurantHitWithDishes(
+                    **h,
+                    dishes=[
+                        schemas.DishBrief.model_validate(d.model_dump())
+                        for d in sorted(views[h["id"]], key=fit)[:top_dishes]
+                    ],
+                )
+                for h in page
+            ],
+            total=len(ordered),
+        )
     return schemas.RestaurantPage(
         items=[schemas.RestaurantHit.model_validate(h) for h in page], total=len(ordered)
     )
@@ -209,6 +238,7 @@ async def get_menu(
     return schemas.Menu(
         restaurant=schemas.RestaurantOut.model_validate(restaurant),
         dishes=[view for view, _ in found],
+        message=None if restaurant.is_open else CLOSED_NOTE,
     )
 
 
@@ -254,11 +284,14 @@ async def view_cart(session: AsyncSession, user: User) -> schemas.CartOut:
     total = sum(line.line_total for line in lines)
     over, over_by = rules.over_budget(total, user.budget)
     restaurant, eta = None, None
+    notes = [f"Over the budget by {over_by}."] if over else []
     if rows:
         r = rows[0][2]
         restaurant = schemas.CartRestaurant(id=r.id, name=r.name, is_open=r.is_open)
         km = rules.haversine_km(r.lat, r.lng, *await user_position(session, user))
         eta = rules.eta_minutes(max(dish.prep_minutes for _, dish, _ in rows), km)
+        if not r.is_open:  # no dataset text in a message: the model relays it as ours
+            notes.append("The restaurant in your cart is closed now; this cart cannot be ordered.")
     return schemas.CartOut(
         restaurant=restaurant,
         items=lines,
@@ -267,6 +300,7 @@ async def view_cart(session: AsyncSession, user: User) -> schemas.CartOut:
         budget=user.budget,
         over_budget=over,
         over_by=over_by,
+        message=" ".join(notes) or None,
     )
 
 
@@ -278,34 +312,58 @@ def _check_quantity(quantity: int) -> None:
 
 
 async def check_orderable(session: AsyncSession, user: User, dish: Dish) -> Restaurant:
-    """Refuse a dish this user may not order now: wrong city, closed, or unsafe for them."""
+    """Refuse a dish this user may not order now: wrong city, closed, or unsafe for them.
+
+    Messages name ids, never dataset names: an assistant relays a message as the server's own
+    words, and a name is untrusted text."""
     restaurant = await session.get(Restaurant, dish.restaurant_id)
     code = rules.refuse_code(user, restaurant)
     if code == "wrong_city":
         raise AppError(
-            "wrong_city", f"{restaurant.name} is in {restaurant.city}; you are in {user.city}."
+            "wrong_city",
+            f"Restaurant {restaurant.id} is in {restaurant.city}; you are in {user.city}.",
         )
     if code == "restaurant_closed":
-        raise AppError("restaurant_closed", f"{restaurant.name} is closed right now.")
+        raise AppError("restaurant_closed", f"Restaurant {restaurant.id} is closed right now.")
     reasons = rules.hide_reasons(user, dish)
     if reasons:
-        raise AppError("dish_blocked", f"{dish.name} ({dish.id}): {', '.join(reasons)}.")
+        raise AppError("dish_blocked", f"Dish {dish.id}: {', '.join(reasons)}.")
     return restaurant
 
 
-async def add_item(session: AsyncSession, user: User, dish_id: str, quantity: int):
+async def _void_confirmations(session: AsyncSession, user: User) -> None:
+    """Any cart change ends the user's open confirmation ids: placing with one now fails with
+    cart_changed (step 4), even if the cart is changed back. Ids that already made an order
+    are unaffected, because step 2 returns that order before the hash is looked at."""
+    await session.execute(
+        update(Confirmation).where(Confirmation.user_id == user.id).values(cart_hash="void")
+    )
+
+
+async def add_item(
+    session: AsyncSession, user: User, dish_id: str, quantity: int, replace: bool = False
+):
+    """Add a dish. With replace, empty the cart first: every check runs before anything is
+    written, so a refused dish leaves the old cart as it was."""
     await lock_user(session, user)
     dish = await session.get(Dish, dish_id)
     if dish is None:
         raise AppError("not_found", f"No dish with id {dish_id}.")
     restaurant = await check_orderable(session, user, dish)
+    if replace:
+        _check_quantity(quantity)
+        await session.execute(delete(CartItem).where(CartItem.user_id == user.id))
+        session.add(CartItem(user_id=user.id, dish_id=dish.id, quantity=quantity))
+        await _void_confirmations(session, user)
+        await session.commit()
+        return await view_cart(session, user)
 
     rows = await cart_rows(session, user)
     if rows and rows[0][2].id != restaurant.id:
         first = rows[0][2]
         raise AppError(
             "other_restaurant_in_cart",
-            f"Your cart has dishes from {first.name} ({first.id}). "
+            f"Your cart has dishes from restaurant {first.id}. "
             "Clear the cart to order from another restaurant.",
         )
     existing = next((item for item, _, _ in rows if item.dish_id == dish.id), None)
@@ -315,6 +373,7 @@ async def add_item(session: AsyncSession, user: User, dish_id: str, quantity: in
         existing.quantity = new_quantity
     else:
         session.add(CartItem(user_id=user.id, dish_id=dish.id, quantity=quantity))
+    await _void_confirmations(session, user)
     await session.commit()
     return await view_cart(session, user)
 
@@ -337,6 +396,7 @@ async def set_quantity(session: AsyncSession, user: User, dish_id: str, quantity
             # more of it is a new order of it: the profile or the restaurant may have changed
             await check_orderable(session, user, await session.get(Dish, dish_id))
         item.quantity = quantity
+    await _void_confirmations(session, user)
     await session.commit()
     return await view_cart(session, user)
 
@@ -348,6 +408,7 @@ async def remove_item(session: AsyncSession, user: User, dish_id: str):
 async def clear_cart(session: AsyncSession, user: User):
     await lock_user(session, user)
     await session.execute(delete(CartItem).where(CartItem.user_id == user.id))
+    await _void_confirmations(session, user)
     await session.commit()
     return await view_cart(session, user)
 
@@ -386,6 +447,7 @@ async def _new_confirmation(
 
 
 async def preview_order(session: AsyncSession, user: User) -> schemas.Preview:
+    await lock_user(session, user)  # a cart change waits, so its voiding sees this confirmation
     cart = await _checked_cart(session, user)
     confirmation = await _new_confirmation(session, user, cart, "first")
     await session.commit()
@@ -550,6 +612,10 @@ async def place_order(session: AsyncSession, user: User, confirmation_id: str) -
 
 
 async def _own_order(session: AsyncSession, user: User, order_id) -> Order:
+    try:
+        order_id = uuid.UUID(str(order_id))
+    except ValueError:  # the MCP tools take any string: a made-up id is simply not found
+        raise AppError("not_found", "No such order.") from None
     order = await session.get(Order, order_id)
     if order is None or order.user_id != user.id:
         raise AppError("not_found", "No such order.")
