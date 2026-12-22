@@ -11,19 +11,24 @@ Project: food-ordering backend, remote MCP server (/mcp) and web agent "Genie". 
 Stack: Python 3.13 + uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Alembic, Postgres (Neon), Argon2, pytest, ruff. Frontend: React + Vite in `web/`. Deploy: Render (Dockerfile). Spec Kit lives in `.specify/`. The active spec is in `.specify/feature.json`, not the git branch.
 
 ### Progress
-- [ ] Part 1: repo, Spec Kit, rules, dataset in `data/`, main protected
+- [x] Part 1: repo, Spec Kit, rules, dataset in `data/`, main protected (GitHub protection skipped: private repo needs Pro; protected by rule, no commits on main, I merge myself. Revisit if the repo goes public.)
 - [ ] Part 2: constitution written and merged
 - [ ] Part 3: `docs/dataset-notes.md` written, open decisions settled
 - [ ] Spec 001 Commerce core (feat/commerce-core, target 22 Dec)
 - [ ] Spec 002 MCP server (feat/mcp-server, 23 Dec)
 - [ ] Spec 003 Genie web agent (feat/genie-agent, 24 Dec)
-- [ ] Spec 004 Evals (feat/evals, 25 Dec)
+- [ ] Spec 004 Evals (feat/evals, 25 Dec); also last-day checklist: repo public, README test-token steps and eval results, ARCHITECTURE.md final
 - [ ] Spec 005 Hinglish bonus (feat/hinglish, 25 Dec)
 
 Spec command order: specify > clarify > plan > tasks > analyze > implement > converge (005: specify, plan, tasks, implement).
 
 ### Next step
-Part 1.4: commit the three bootstrap commits on chore/bootstrap, push, open a PR (merge commit), then protect `main`. Done so far: uv, gh, repo, Spec Kit, dataset in `data/`. (Replace this line as work moves on.)
+Spec 001 implementation: Phases 1, 2, US6 and US1 done (T001-T021). Next: US2 test-token endpoint, T022-T023 in specs/001-commerce-core/tasks.md. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
+
+## Code workflow
+- Before writing any code, invoke the `ponytail` skill and follow its ladder (need it at all, reuse, stdlib, native, installed dependency, then minimum code). Add no new dependency without saying why.
+- Before showing a commit, review the diff: run `/code-review` on it and fix what it finds, or list what you left and why. Also run `ruff` and `pytest` when they exist.
+- Before I push, say what was reviewed and the result. Never push without that.
 
 ## Commits
 - Never commit until I type "commit". One "commit" covers only the commit or commits you just showed me, never later work. "Looks good", "ok" or "continue" is not permission.
@@ -33,7 +38,7 @@ Part 1.4: commit the three bootstrap commits on chore/bootstrap, push, open a PR
 - One logical change per commit. Split mixed changes and write a message for each.
 - Stop and tell me if the diff contains secrets, debug output or stray files.
 - Never commit on `main`. Never push, merge or rebase; I do those myself.
-- Branches: short-lived, prefixes feat/ fix/ docs/ chore/ test/. PRs use merge commits, never squash.
+- Branches: all work goes on `development`, not one branch per change. Add another branch only when I ask. I merge `development` into `main` myself, with a merge commit, never a squash. Branch names in Progress are labels only.
 
 ## Commit message format
     <type>(<scope>): <what this commit does>
