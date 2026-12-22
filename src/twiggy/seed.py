@@ -9,7 +9,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from sqlalchemy import tuple_
+from sqlalchemy import text, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,6 +52,8 @@ async def _upsert(session: AsyncSession, model, rows: list[dict]) -> int:
 async def seed(session: AsyncSession, data_dir: Path | None = None) -> int:
     """Insert or update the catalogue. Returns how many rows were written (0 on a repeat)."""
     restaurants, dishes = load(data_dir or config.DATA_DIR)
+    # two instances starting together wait for each other instead of deadlocking
+    await session.execute(text("SELECT pg_advisory_xact_lock(20261226)"))
     # restaurants first: dishes point at them
     changed = await _upsert(session, Restaurant, restaurants)
     changed += await _upsert(session, Dish, dishes)

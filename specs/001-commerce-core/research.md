@@ -75,9 +75,9 @@ considered.
      tied to it and return `second_confirmation_required`, no order;
   6. otherwise insert the order. `orders.confirmation_id` is unique, so two racing calls can
      never create two orders; the loser re-reads and returns the winner's order.
-  Repeating a `first` id after the order exists (above 2,000) finds no order under that id and
-  the cart is empty, so it returns `cart_changed`; the spec only promises the same order for the
-  id that made it, and the same pending second confirmation while the cart is unchanged.
+  Repeating a `first` id after its `second` id made the order gives `invalid_confirmation`:
+  the first id is spent. (Returning the old second id would let a rebuilt cart get the old
+  order back as if it were new.) The id that made the order still returns that order.
 - **Why**: the guarantee is in the database, not in code that could be called twice.
 - **Alternatives**: a per-user lock only (works, but the unique constraint is simpler to
   explain and test); signed stateless ids (cannot be single-use).

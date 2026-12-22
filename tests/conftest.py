@@ -29,7 +29,7 @@ import pytest_asyncio  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 
-from twiggy import db, rules, seed  # noqa: E402
+from twiggy import db, limits, rules, seed  # noqa: E402
 from twiggy.main import app  # noqa: E402
 
 
@@ -52,6 +52,11 @@ def _schema():
 async def _catalogue(_schema):
     async with db.sessionmaker()() as session:
         await seed.seed(session)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    limits.reset()
 
 
 @pytest_asyncio.fixture(autouse=True)

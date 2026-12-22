@@ -92,7 +92,7 @@ always refused with `dish_blocked`.
 |---|---|
 | `contains <allergen>` | dish allergens overlap the user's allergens |
 | `contains egg` | diet is `veg` or `jain` and `veg_type` is `egg` |
-| `not vegetarian` | diet is `veg` or `jain` and `veg_type` is `nonveg` |
+| `contains meat or fish` | diet is `veg`, `jain` or `eggetarian` and `veg_type` is `nonveg` |
 | `not Jain-friendly` | diet is `jain` and `jain_friendly` is false |
 
 `eggetarian` blocks only `nonveg`. `nonveg` blocks nothing for diet.

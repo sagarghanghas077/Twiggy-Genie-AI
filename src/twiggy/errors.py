@@ -22,6 +22,7 @@ CODES = {
     "confirmation_expired": 409,
     "cart_changed": 409,
     "order_not_cancellable": 409,
+    "too_many_requests": 429,
 }
 
 

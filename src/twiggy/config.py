@@ -42,4 +42,9 @@ MAX_QUANTITY = 20
 MIN_PASSWORD_LENGTH = 8
 MAX_POSITION_KM = 50  # a profile position must be this close to its city centre
 LOGIN_TOKEN_DAYS = 7
+EVAL_USER_CAP = 5000  # live test users kept; the oldest make room beyond this
+# 1 only behind a proxy that writes X-Forwarded-For. The Dockerfile sets 1 for Render; off
+# locally, where anyone could forge the header.
+TRUST_FORWARDED_FOR = os.environ.get("TRUST_FORWARDED_FOR", "0") == "1"
+RATE_LIMIT_PER_MINUTE = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "30"))  # per IP, per route
 EVAL_TOKEN_HOURS = 24

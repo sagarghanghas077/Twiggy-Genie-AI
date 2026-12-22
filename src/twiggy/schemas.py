@@ -1,7 +1,8 @@
 """Request and response models. Value rules live in rules.py; these call them."""
 
 import uuid
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import (
     AfterValidator,
@@ -21,7 +22,7 @@ Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
 ]
-Budget = Annotated[int, Field(ge=1)]  # whole rupees
+Budget = Annotated[int, Field(ge=1, le=10_000_000)]  # whole rupees; fits a Postgres integer
 
 
 class _Position(BaseModel):
@@ -45,6 +46,15 @@ class SignupIn(_Position):
     allergens: Allergens = []
     city: City
     address_line: str | None = Field(default=None, max_length=200)
+    budget: Budget | None = None
+
+
+class EvalTokenIn(BaseModel):
+    """The fixed test-token contract: {diet, allergens, city, budget}."""
+
+    diet: Diet
+    allergens: Allergens = []
+    city: City
     budget: Budget | None = None
 
 
@@ -89,3 +99,163 @@ class UserOut(BaseModel):
 class AuthOut(BaseModel):
     token: str
     user: UserOut
+
+
+# --- catalogue ---------------------------------------------------------------------------------
+
+
+class SearchParams(BaseModel):
+    """One filter set for dish search, restaurant search and menus."""
+
+    q: str | None = Field(default=None, max_length=100)
+    cuisine: str | None = Field(default=None, max_length=50)
+    max_price: int | None = Field(default=None, ge=0, le=10_000_000)
+    min_rating: float | None = Field(default=None, ge=0, le=5)
+    min_spice: int | None = Field(default=None, ge=0, le=5)  # dishes.spice_level is 0 to 5
+    max_spice: int | None = Field(default=None, ge=0, le=5)
+    veg_only: bool = False
+    max_eta: int | None = Field(default=None, ge=0)
+    city: City | None = None  # None means the user's city
+    include_blocked: bool = False
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+
+
+class RestaurantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    city: str
+    cuisine: str
+    description: str  # untrusted text from the dataset: display only
+    lat: float
+    lng: float
+    rating: float
+    open_hours: str
+    is_open: bool
+    price_band: int
+
+
+class RestaurantHit(RestaurantOut):
+    matching_dishes: int
+    eta_minutes: int  # of the fastest matching dish
+
+
+class DishOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    restaurant_id: str
+    name: str
+    veg_type: str
+    jain_friendly: bool
+    spice_level: int
+    allergens: list[str]
+    price: int
+    prep_minutes: int
+    rating: float
+    eta_minutes: int
+    orderable: bool
+    blocked_reasons: list[str]  # empty when orderable
+
+
+class DishPage(BaseModel):
+    items: list[DishOut]
+    total: int
+
+
+class RestaurantPage(BaseModel):
+    items: list[RestaurantHit]
+    total: int
+
+
+class Menu(BaseModel):
+    restaurant: RestaurantOut
+    dishes: list[DishOut]
+
+
+# --- cart --------------------------------------------------------------------------------------
+# The 1-to-20 cap (data-model.md cart_items.quantity) is checked in service.py, so going over it
+# gives the named quantity_limit refusal instead of a generic 422. Here: whole and not negative.
+
+
+class AddItemIn(BaseModel):
+    dish_id: str = Field(max_length=10)
+    quantity: int = Field(default=1, ge=1)
+
+
+class SetQuantityIn(BaseModel):
+    quantity: int = Field(ge=0)  # 0 removes the item
+
+
+class CartRestaurant(BaseModel):
+    id: str
+    name: str
+    is_open: bool
+
+
+class CartLine(BaseModel):
+    dish_id: str
+    name: str
+    unit_price: int
+    quantity: int
+    line_total: int
+
+
+class CartOut(BaseModel):
+    restaurant: CartRestaurant | None
+    items: list[CartLine]
+    total: int  # whole rupees, computed here, never sent by a client
+    eta_minutes: int | None
+    budget: int | None
+    over_budget: bool
+    over_by: int
+
+
+# --- orders ------------------------------------------------------------------------------------
+
+
+class Preview(BaseModel):
+    confirmation_id: str
+    expires_at: datetime
+    restaurant: CartRestaurant
+    items: list[CartLine]
+    total: int
+    eta_minutes: int
+    requires_second_confirmation: bool  # total above 2,000
+    over_budget: bool
+    budget: int | None
+    over_by: int
+    message: str | None  # only when the user must be told something before a yes
+
+
+class PlaceIn(BaseModel):
+    confirmation_id: str = Field(max_length=64)
+
+
+class OrderRestaurant(BaseModel):
+    id: str
+    name: str
+
+
+class OrderOut(BaseModel):
+    id: uuid.UUID
+    status: str  # PLACED .. DELIVERED from the clock, or CANCELLED
+    restaurant: OrderRestaurant
+    items: list[CartLine]
+    total: int
+    eta_minutes: int
+    placed_at: datetime
+    cancelled_at: datetime | None
+
+
+class PlaceOut(BaseModel):
+    """Either an order (status "placed") or a request to ask the user once more."""
+
+    status: Literal["placed", "second_confirmation_required"]
+    order: OrderOut | None = None
+    total: int | None = None
+    confirmation_id: str | None = None
+    expires_at: datetime | None = None
+    message: str | None = None

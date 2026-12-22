@@ -29,6 +29,7 @@ Every refusal has this body, with the status shown:
 | `cart_changed` | 409 | cart, a price or a rule changed since the preview |
 | `method_not_allowed` | 405 | wrong HTTP method on a known path |
 | `internal_error` | 500 | unexpected failure; no details are given |
+| `too_many_requests` | 429 | more than 30 calls a minute from one address to sign-up, login or test token |
 | `order_not_cancellable` | 409 | already past PREPARING, delivered or cancelled; message gives the status |
 
 ## Account
@@ -75,6 +76,9 @@ A dish in an answer: `id`, `restaurant_id`, `name`, `veg_type`, `jain_friendly`,
 `orderable` is false, `blocked_reasons` (list of strings). Dishes that break the user's diet or
 allergens are hidden unless `include_blocked=true`; dishes of a closed restaurant or another city
 are never hidden, only marked `orderable: false`.
+Answers: search gives `{"items": [...], "total": n}`; a menu gives `{"restaurant": {...},
+"dishes": [...]}` with every matching dish (no paging, and no city filter: the restaurant is named).
+`min_rating` is the dish rating in dish search and the restaurant rating in restaurant search.
 A restaurant's `description` is plain text for display only.
 
 ## Cart

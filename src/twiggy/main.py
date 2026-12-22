@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from twiggy import db, errors, seed
-from twiggy.api import account
+from twiggy.api import account, cart, catalogue, orders
 
 
 @asynccontextmanager
@@ -28,6 +28,9 @@ app.add_exception_handler(RequestValidationError, errors.validation_error_handle
 
 
 app.include_router(account.router)
+app.include_router(catalogue.router)
+app.include_router(cart.router)
+app.include_router(orders.router)
 
 
 @app.get("/health")
