@@ -17,13 +17,13 @@ Stack: Python 3.13 + uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Ale
 - [ ] Spec 001 Commerce core (feat/commerce-core, target 22 Dec)
 - [ ] Spec 002 MCP server (feat/mcp-server, 23 Dec)
 - [ ] Spec 003 Genie web agent (feat/genie-agent, 24 Dec)
-- [ ] Spec 004 Evals (feat/evals, 25 Dec); also last-day checklist: repo public, README test-token steps and eval results, ARCHITECTURE.md final
+- [ ] Spec 004 Evals (feat/evals, 25 Dec; must cover Spec 003 FR-019a: intents 2 and 6, a no-food request, "make it two" in a fresh chat); also last-day checklist: repo public, README test-token steps and eval results, ARCHITECTURE.md final
 - [ ] Spec 005 Hinglish bonus (feat/hinglish, 25 Dec)
 
 Spec command order: specify > clarify > plan > tasks > analyze > implement > converge (005: specify, plan, tasks, implement).
 
 ### Next step
-Spec 002 committed and pushed (T026 live-client check is mine, after the Render deploy T047). Spec 003 Genie: spec and clarify done (specs/003-genie-agent, uncommitted). Next: /speckit-plan. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
+Spec 002 committed, pushed and live at https://twiggy-genie-sgvu.onrender.com (T047 deploy and T026 live client check done). Spec 003 Genie: spec, clarify (committed), plan and tasks (uncommitted) done. Analyze done and all findings fixed (constitution now v1.1.0). Next: implement from T001. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
 
 ## Code workflow
 - Before writing any code, invoke the `ponytail` skill and follow its ladder (need it at all, reuse, stdlib, native, installed dependency, then minimum code). Add no new dependency without saying why.
