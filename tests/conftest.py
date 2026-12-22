@@ -113,3 +113,54 @@ async def new_user(client):
         return {"Authorization": f"Bearer {r.json()['token']}"}
 
     return make
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def _mcp_running():
+    """The MCP session manager may run once per process; the test client skips the lifespan.
+
+    It runs inside one task we own: anyio requires its task group to be left by the task that
+    entered it, and pytest-asyncio sets up and tears down a fixture in different tasks.
+    """
+    from twiggy import mcp_server
+
+    started, stop = asyncio.Event(), asyncio.Event()
+
+    async def run():
+        async with mcp_server.session_manager.run():
+            started.set()
+            await stop.wait()
+
+    task = asyncio.create_task(run())
+    await started.wait()
+    yield
+    stop.set()
+    await task
+
+
+MCP_HEADERS = {"accept": "application/json, text/event-stream"}
+
+
+@pytest_asyncio.fixture
+async def mcp(client):
+    """Call a tool over /mcp with raw JSON-RPC (stateless mode needs no handshake).
+
+    Returns the JSON-RPC `result`: {"content", "structuredContent", "isError"}.
+    """
+
+    async def call(tool, args=None, headers=None, query_token=None):
+        r = await client.post(
+            "/mcp",
+            params={"token": query_token} if query_token else None,
+            headers={**MCP_HEADERS, **(headers or {})},
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": tool, "arguments": args or {}},
+            },
+        )
+        assert r.status_code == 200, r.text
+        return r.json()["result"]
+
+    return call

@@ -10,6 +10,7 @@ dependencies = [
     "asyncpg",
     "alembic",
     "argon2-cffi",
+    "mcp==2.4.0",
 ]
 
 [dependency-groups]

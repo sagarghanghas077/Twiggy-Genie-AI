@@ -27,4 +27,6 @@ USER app
 
 # Render sets PORT. Migrations run first, so a fresh database gets its tables before the app
 # seeds the dataset at start-up.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn twiggy.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --no-access-log: uvicorn's access log prints the query string, and /mcp?token= carries a
+# token; main.py logs the path only.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn twiggy.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log"]

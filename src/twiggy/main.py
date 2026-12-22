@@ -1,13 +1,19 @@
-"""The Twiggy commerce API."""
+"""The Twiggy commerce API and, at /mcp, its MCP server."""
 
+import logging
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from twiggy import db, errors, seed
+from twiggy import db, errors, mcp_server, seed
 from twiggy.api import account, cart, catalogue, orders
+
+# A child of uvicorn's logger, so lines show under uvicorn. Uvicorn's own access log is off
+# (--no-access-log) because it prints the query string, and /mcp?token= carries a token.
+access_log = logging.getLogger("uvicorn.twiggy")
 
 
 @asynccontextmanager
@@ -15,7 +21,8 @@ async def lifespan(_: FastAPI):
     async with db.sessionmaker()() as session:
         await seed.seed(session)  # idempotent: a restart changes nothing
     try:
-        yield
+        async with mcp_server.session_manager.run():
+            yield
     finally:
         await db.engine().dispose()
 
@@ -31,6 +38,22 @@ app.include_router(account.router)
 app.include_router(catalogue.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+# both spellings, so /mcp/ is never redirected (a redirect would repeat ?token= without our headers)
+for path in ("/mcp", "/mcp/"):
+    app.add_route(path, mcp_server.McpGate(), include_in_schema=False)
+
+
+@app.middleware("http")
+async def log_path_only(request: Request, call_next):
+    """One line per request with the path only: never the query string or a header."""
+    start, status = time.perf_counter(), 500  # 500 unless an answer comes back
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        ms = (time.perf_counter() - start) * 1000
+        access_log.info("%s %s %d %.0fms", request.method, request.url.path, status, ms)
 
 
 @app.get("/health")

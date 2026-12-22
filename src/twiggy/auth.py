@@ -52,20 +52,31 @@ async def issue_token(session: AsyncSession, user: User, lifetime: timedelta) ->
     return token
 
 
+def bearer(authorization: str | None) -> str | None:
+    """The token from an 'Authorization: Bearer <token>' value, or None."""
+    scheme, _, token = (authorization or "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" and token.strip() else None
+
+
+async def user_for_token(session: AsyncSession, token: str) -> User | None:
+    """The one token check (REST and /mcp): known, not expired, and whose user."""
+    return (
+        await session.execute(
+            select(User)
+            .join(ApiToken, ApiToken.user_id == User.id)
+            .where(ApiToken.token_hash == _digest(token), ApiToken.expires_at > rules.now())
+        )
+    ).scalar_one_or_none()
+
+
 async def current_user(
     authorization: str | None = Header(default=None),
     session: AsyncSession = Depends(db.get_session),
 ) -> User:
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
+    token = bearer(authorization)
+    if token is None:
         raise AppError("unauthorized", "Send your token as 'Authorization: Bearer <token>'.")
-    row = (
-        await session.execute(
-            select(User)
-            .join(ApiToken, ApiToken.user_id == User.id)
-            .where(ApiToken.token_hash == _digest(token.strip()), ApiToken.expires_at > rules.now())
-        )
-    ).scalar_one_or_none()
-    if row is None:
+    user = await user_for_token(session, token)
+    if user is None:
         raise AppError("unauthorized", "That token is not valid or has expired.")
-    return row
+    return user
