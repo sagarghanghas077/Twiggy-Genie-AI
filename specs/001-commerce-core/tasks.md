@@ -147,7 +147,7 @@
 - [X] T044 Run `ruff check .` and the full `pytest`; fix every finding
 - [X] T045 Walk through `quickstart.md` Walkthrough steps 1 to 7 by hand against the dev database and note any difference from the contract; count the requests from sign-up to a placed order and confirm it is under 10 (SC-004)
 - [X] T046 Run `/code-review` over the whole Spec 001 diff, fix findings, and prepare grouped commit messages for approval
-- [ ] T047 Deploy (author does this): create the Render web service from the Dockerfile with `DATABASE_URL` set to the Neon URL, then check `/health` and `POST /api/eval/token` on the live URL; record the URL in `README.md`
+- [X] T047 Deploy (author does this): create the Render web service from the Dockerfile with `DATABASE_URL` set to the Neon URL, then check `/health` and `POST /api/eval/token` on the live URL; record the URL in `README.md`
 
 ---
 

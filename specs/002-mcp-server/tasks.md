@@ -109,7 +109,7 @@ cancel.
 - [X] T023 Tests in `tests/test_mcp_e2e.py` with the official client (`streamable_http_client` + `ClientSession` over `httpx2.ASGITransport`): a fresh test token connects, initialises and lists exactly the nine tools, each with a description and an input schema (SC-001); then the full flow search, menu, add, view, preview, place, track to DELIVERED (FR-019, SC-006)
 - [X] T024 [P] README.md: "Connect an MCP client" section (header as the main way; `?token=` only for clients that cannot set headers, test tokens only, do not share), the nine tools, the `claude mcp add` example, and `--no-access-log` in the local run command; ARCHITECTURE.md: the MCP layer (gate, stateless transport, tools as thin wrappers, `message` fields, cart voiding)
 - [X] T025 Run ruff, pytest and `/code-review` over the Spec 002 diff, fix findings, update CLAUDE.md Next step, and prepare grouped commit messages for the author
-- [ ] T026 (Author, after the Render deploy) Connect a real MCP client to the live `/mcp` with the header and with `?token=`, and order once; note the result in the README
+- [X] T026 (Author, after the Render deploy) Connect a real MCP client to the live `/mcp` with the header and with `?token=`, and order once; note the result in the README
 
 ---
 

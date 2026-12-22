@@ -10,16 +10,18 @@ A food-ordering backend with an AI assistant. Three parts:
 Safety rules (allergens, diet, closed restaurants, the confirmation step before an order) are
 enforced in the server's code, not in a prompt, so no agent or client can skip them.
 
+**Live:** https://twiggy-genie-sgvu.onrender.com (REST at `/api/...`, MCP at `/mcp`, health at `/health`). On the free plan
+the first request after a quiet spell can take about a minute while the server wakes.
+
 > **Status (23 Dec 2026):** the commerce API (Spec 001) and the MCP server (Spec 002) are
-> complete. Genie, the evals and the live link follow. This README is updated as each part
-> lands.
+> complete and live. Genie and the evals follow. This README is updated as each part lands.
 
 ## Get a test token
 
 One call, no login. It creates a fresh user with the profile you send and returns a token:
 
 ```bash
-curl -X POST http://localhost:8000/api/eval/token \
+curl -X POST https://twiggy-genie-sgvu.onrender.com/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -41,7 +43,8 @@ curl http://localhost:8000/api/me -H "Authorization: Bearer <token>"
 curl "http://localhost:8000/api/dishes?min_spice=4&max_price=300" -H "Authorization: Bearer <token>"
 ```
 
-The live URL replaces `http://localhost:8000` once it is deployed.
+The examples below use `http://localhost:8000` for a local run; on the live service use the
+URL above instead.
 
 ## Run it locally
 
@@ -97,14 +100,18 @@ The MCP server is at `/mcp` (streamable HTTP, stateless). Authenticate with the 
 in the header:
 
 ```bash
-claude mcp add --transport http twiggy https://<host>/mcp \
+claude mcp add --transport http twiggy https://twiggy-genie-sgvu.onrender.com/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-For a client that cannot set headers, `https://<host>/mcp?token=<token>` also works, but only
+For a client that cannot set headers, `https://twiggy-genie-sgvu.onrender.com/mcp?token=<token>` also works, but only
 with a test token from `/api/eval/token`, never with a login token. A URL ends up in logs and
 browser history, so do not share one. The header wins when both are sent, and two different
 tokens are refused.
+
+Checked on the live URL (23 Dec 2026): MCP Inspector 2.20 connected with the header, listed the
+nine tools and placed and tracked an order (search, add, preview, place, track, cancel); a
+raw request with `?token=` was accepted and one with no token got 401.
 
 | Tool | What it does |
 |---|---|
