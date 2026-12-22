@@ -51,7 +51,16 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
 
 async def http_error_handler(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     """Unknown routes and wrong methods get the same shape as every other refusal."""
-    code = {404: "not_found", 401: "unauthorized", 422: "validation_error"}.get(
-        exc.status_code, "not_found" if exc.status_code < 500 else "validation_error"
-    )
+    known = {
+        401: "unauthorized",
+        404: "not_found",
+        405: "method_not_allowed",
+        422: "validation_error",
+    }
+    code = known.get(exc.status_code, "internal_error" if exc.status_code >= 500 else "bad_request")
     return JSONResponse(_body(code, str(exc.detail)), status_code=exc.status_code)
+
+
+async def unexpected_error_handler(_: Request, __: Exception) -> JSONResponse:
+    """Last resort: same shape, no details leaked."""
+    return JSONResponse(_body("internal_error", "Something went wrong."), status_code=500)

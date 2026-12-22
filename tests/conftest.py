@@ -5,6 +5,7 @@ DATABASE_URL before anything from twiggy is imported, so the app, Alembic and th
 never touch the development database.
 """
 
+import asyncio
 import os
 import subprocess
 import sys
@@ -26,6 +27,7 @@ os.environ["DATABASE_URL"] = _test_url
 import httpx  # noqa: E402
 import pytest_asyncio  # noqa: E402
 from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 
 from twiggy import db, rules, seed  # noqa: E402
 from twiggy.main import app  # noqa: E402
@@ -34,8 +36,16 @@ from twiggy.main import app  # noqa: E402
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
     """Build the schema from the migration, so the migration itself is tested."""
-    for step in ("downgrade base", "upgrade head"):
-        subprocess.run([sys.executable, "-m", "alembic", *step.split()], cwd=ROOT, check=True)
+
+    async def wipe():
+        engine = create_async_engine(os.environ["DATABASE_URL"])
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP SCHEMA public CASCADE"))
+            await conn.execute(text("CREATE SCHEMA public"))
+        await engine.dispose()
+
+    asyncio.run(wipe())  # also clears a half-migrated database
+    subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, check=True)
 
 
 @pytest_asyncio.fixture(scope="session", autouse=True)

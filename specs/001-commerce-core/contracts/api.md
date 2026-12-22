@@ -27,6 +27,8 @@ Every refusal has this body, with the status shown:
 | `invalid_confirmation` | 404 | unknown or not the caller's confirmation id |
 | `confirmation_expired` | 409 | past its expiry |
 | `cart_changed` | 409 | cart, a price or a rule changed since the preview |
+| `method_not_allowed` | 405 | wrong HTTP method on a known path |
+| `internal_error` | 500 | unexpected failure; no details are given |
 | `order_not_cancellable` | 409 | already past PREPARING, delivered or cancelled; message gives the status |
 
 ## Account

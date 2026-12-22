@@ -1,0 +1,150 @@
+"""Accounts and profiles: sign up, log in, read and edit only your own profile."""
+
+from sqlalchemy import select
+
+from twiggy import service
+from twiggy.models import User
+
+SIGNUP = {
+    "email": "Asha@Example.com",
+    "password": "correct horse",
+    "name": "Asha",
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500,
+}
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def signup(client, **changes):
+    return await client.post("/api/auth/signup", json={**SIGNUP, **changes})
+
+
+async def test_signup_then_login(client):
+    r = await signup(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["user"]["email"] == "asha@example.com"  # stored lower-case
+    assert body["user"]["diet"] == "veg" and body["user"]["allergens"] == ["peanut"]
+    assert "password" not in body["user"] and "password_hash" not in body["user"]
+
+    r = await client.post(
+        "/api/auth/login", json={"email": "ASHA@example.com", "password": "correct horse"}
+    )
+    assert r.status_code == 200
+    me = await client.get("/api/me", headers=bearer(r.json()["token"]))
+    assert me.status_code == 200 and me.json()["name"] == "Asha"
+
+
+async def test_wrong_password_and_unknown_email_look_the_same(client):
+    await signup(client)
+    wrong = await client.post(
+        "/api/auth/login", json={"email": SIGNUP["email"], "password": "nope" * 3}
+    )
+    unknown = await client.post(
+        "/api/auth/login", json={"email": "x@y.com", "password": "nope" * 3}
+    )
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json() == unknown.json()
+    assert wrong.json()["error"]["code"] == "invalid_credentials"
+
+
+async def test_duplicate_email(client):
+    await signup(client)
+    r = await signup(client, email="asha@example.com")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "email_taken"
+
+
+async def test_bad_signup_values_are_422(client):
+    for change in (
+        {"password": "short"},
+        {"diet": "vegan"},
+        {"allergens": ["kryptonite"]},
+        {"city": "Atlantis"},
+        {"email": "not-an-email"},
+        {"budget": 0},
+    ):
+        r = await signup(client, **change)
+        assert r.status_code == 422, change
+        assert r.json()["error"]["code"] == "validation_error"
+
+
+async def test_diet_and_city_are_cleaned(client):
+    r = await signup(client, diet="Non-Veg", city="  mumbai ")
+    assert r.json()["user"]["diet"] == "nonveg" and r.json()["user"]["city"] == "Mumbai"
+
+
+async def test_no_token_and_bad_token_are_unauthorized(client):
+    for headers in ({}, bearer("not-a-real-token"), {"Authorization": "Basic abc"}):
+        r = await client.get("/api/me", headers=headers)
+        assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
+
+
+async def test_expired_token_is_unauthorized(client, clock):
+    token = (await signup(client)).json()["token"]
+    assert (await client.get("/api/me", headers=bearer(token))).status_code == 200
+    clock.advance(7 * 24 * 3600 + 1)
+    r = await client.get("/api/me", headers=bearer(token))
+    assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
+
+
+async def test_update_profile_changes_only_what_is_sent(client):
+    token = (await signup(client)).json()["token"]
+    r = await client.put(
+        "/api/me",
+        headers=bearer(token),
+        json={"diet": "jain", "budget": None, "address_line": "12 MG Road"},
+    )
+    assert r.status_code == 200
+    me = r.json()
+    assert (me["diet"], me["budget"], me["address_line"]) == ("jain", None, "12 MG Road")
+    assert me["allergens"] == ["peanut"] and me["city"] == "Bengaluru"  # untouched
+
+
+async def test_bad_update_is_422_and_changes_nothing(client):
+    token = (await signup(client)).json()["token"]
+    r = await client.put("/api/me", headers=bearer(token), json={"diet": "vegan"})
+    assert r.status_code == 422
+    assert (await client.get("/api/me", headers=bearer(token))).json()["diet"] == "veg"
+
+
+async def test_users_only_see_their_own_profile(client):
+    a = (await signup(client)).json()["token"]
+    b = (await signup(client, email="bob@example.com", name="Bob", diet="nonveg")).json()["token"]
+    await client.put("/api/me", headers=bearer(b), json={"name": "Bobby"})
+    me_a = (await client.get("/api/me", headers=bearer(a))).json()
+    assert me_a["name"] == "Asha" and me_a["diet"] == "veg"
+
+
+async def test_user_without_password_cannot_log_in(client, session):
+    session.add(
+        User(email="eval-1@eval.invalid", password_hash=None, is_eval=True, diet="veg", city="Pune")
+    )
+    await session.commit()
+    r = await client.post(
+        "/api/auth/login", json={"email": "eval-1@eval.invalid", "password": "anything goes"}
+    )
+    assert r.status_code == 401 and r.json()["error"]["code"] == "invalid_credentials"
+
+
+async def test_position_both_or_neither(client):
+    token = (await signup(client)).json()["token"]
+    for body in ({"lat": 12.97}, {"lng": 77.59}):
+        r = await client.put("/api/me", headers=bearer(token), json=body)
+        assert r.status_code == 422, body
+
+
+async def test_position_must_be_near_the_city(client, session):
+    lat, lng = await service.city_centre(session, "Bengaluru")
+    ok = await signup(client, lat=lat, lng=lng)
+    assert ok.status_code == 200
+    token = ok.json()["token"]
+    far = await client.put("/api/me", headers=bearer(token), json={"lat": lat + 1, "lng": lng})
+    assert far.status_code == 422  # about 111 km away
+    near = await client.put("/api/me", headers=bearer(token), json={"lat": lat + 0.1, "lng": lng})
+    assert near.status_code == 200  # about 11 km away
+    assert (await session.execute(select(User).where(User.email == "asha@example.com"))).one()
