@@ -23,7 +23,7 @@ Stack: Python 3.13 + uv, FastAPI, Pydantic v2, SQLAlchemy 2 async + asyncpg, Ale
 Spec command order: specify > clarify > plan > tasks > analyze > implement > converge (005: specify, plan, tasks, implement).
 
 ### Next step
-Spec 002 committed, pushed and live at https://twiggy-genie-sgvu.onrender.com (T047 deploy and T026 live client check done). Spec 003 Genie: spec, clarify (committed), plan and tasks (uncommitted) done. Analyze done and all findings fixed (constitution now v1.1.0). Next: implement from T001. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
+Spec 002 committed, pushed and live at https://twiggy-genie-sgvu.onrender.com (T047 deploy and T026 live client check done). Spec 003 Genie: spec, clarify (committed), plan and tasks (uncommitted) done. Analyze done (constitution v1.1.0). Implementing: Phases 1-2 (T001-T016) done, reviewed six times. Next: Phase 3 (US1) from T017. Work on `development`; stop at each phase checkpoint for ruff, pytest, /code-review and my "commit". Local test DB: Docker container `twiggy-pg` on port 5434. Run tests with `uv run --env-file .env pytest`. (Replace this line as work moves on.)
 
 ## Code workflow
 - Before writing any code, invoke the `ponytail` skill and follow its ladder (need it at all, reuse, stdlib, native, installed dependency, then minimum code). Add no new dependency without saying why.
