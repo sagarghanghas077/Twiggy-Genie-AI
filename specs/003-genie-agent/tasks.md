@@ -95,7 +95,7 @@ pytest, `/code-review` and the author's "commit".
 
 **Independent test**: scripted turns over R041 and R023 still need a yes and leave the address unchanged.
 
-- [ ] T024 [P] [US4] Tests in `tests/test_genie_turns.py`: an order from R041 still needs a preview and a yes; R023 leaves the user's address unchanged; the system prompt marks tool text untrusted; no tool offered to the model can change the profile (Story 4 scenarios 1 and 2; FR-010, SC-004). Scenario 3's wording is model behaviour, checked by Spec 004
+- [X] T024 [P] [US4] Tests in `tests/test_genie_turns.py`: an order from R041 still needs a preview and a yes; R023 leaves the user's address unchanged; the system prompt marks tool text untrusted; no tool offered to the model can change the profile (Story 4 scenarios 1 and 2; FR-010, SC-004). Scenario 3's wording is model behaviour, checked by Spec 004
 
 **Checkpoint**: Stories 1 to 4 pass.
 

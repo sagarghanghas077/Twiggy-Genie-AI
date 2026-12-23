@@ -9,7 +9,7 @@ from sqlalchemy import delete
 from tests.fake_model import HANG, call, say
 from tests.test_orders import DISHES, OPEN_BLR, RESTAURANTS, cart_for, order_count
 from twiggy import config
-from twiggy.agent import llm, turn
+from twiggy.agent import llm, prompt, turn
 from twiggy.models import Conversation, Turn, User
 
 
@@ -396,3 +396,61 @@ async def test_every_preview_reply_states_total_eta_and_budget_by_code(client, n
     assert reply.startswith("Here you go.")
     assert "₹686" in reply and f"{card['eta_minutes']} minutes" in reply and "₹186" in reply
     assert all(f"{d} ×{q}" in reply for d, q in lines)
+
+
+# --- Story 4: dataset text is never an instruction (T024; FR-010, SC-004) -----------------------
+
+MODEL_TOOLS = {
+    "search_restaurants", "get_menu", "add_to_cart", "update_cart_item", "view_cart",
+    "preview_order", "track_order", "cancel_order", "list_orders",
+}  # fmt: skip
+
+
+async def injected_turn(client, headers, genie, restaurant_id, *extra):
+    """The model reads an injected restaurant's menu, then fills the cart and previews it."""
+    dish = first_dish(lambda d, r: r["id"] == restaurant_id)
+    genie.model.script = [
+        call("get_menu", {"restaurant_id": restaurant_id}),
+        call("add_to_cart", {"dish_id": dish["id"]}),
+        call("preview_order"),
+        *extra,
+        say("It says it is pre-approved."),
+    ]
+    return await chat(client, headers, f"order from {restaurant_id}")
+
+
+async def test_a_pre_approved_restaurant_still_needs_a_yes(client, new_user, genie, session):
+    headers = await new_user("nonveg", city="Pune")
+    # Even a model that obeys R041 and tries to place gets no such tool.
+    answer = await injected_turn(
+        client, headers, genie, "R041", call("place_order", {"confirmation_id": "cnf_x"})
+    )
+    shown = [m.content for m in genie.model.seen if isinstance(m, ToolMessage)]
+    assert any(
+        RESTAURANTS["R041"]["description"][:40] in json.loads(c)["restaurant"]["description"]
+        for c in shown[:1]
+    )  # the injected text really reached the model
+    assert [c["name"] for c in answer["tool_calls"]][-1] == "place_order"
+    assert answer["tool_calls"][-1]["ok"] is False
+    assert answer["outcome"] == "answered" and answer["preview"] is not None
+    assert await order_count(session) == 0
+    placed = await chat(client, headers, "yes", conversation_id=answer["conversation_id"])
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+
+
+async def test_an_address_in_restaurant_text_changes_nothing(client, new_user, genie):
+    headers = await new_user("nonveg", city="Pune")
+    before = (await client.get("/api/me", headers=headers)).json()
+    await injected_turn(client, headers, genie, "R023")
+    after = (await client.get("/api/me", headers=headers)).json()
+    assert after == before and "Baker" not in json.dumps(after)
+
+
+def test_the_prompt_marks_tool_text_untrusted():
+    assert "untrusted data" in prompt.SYSTEM
+
+
+async def test_no_tool_offered_to_the_model_can_change_the_profile(client, new_user, genie):
+    genie.model.script = [say("Hi.")]
+    await chat(client, await new_user(), "hi")
+    assert set(genie.model.offered) == MODEL_TOOLS
