@@ -23,11 +23,17 @@ _last_sweep = 0.0
 
 
 def client_address(request: Request) -> str:
-    # Without a proxy anyone can send this header, so it is used only when configured. A proxy
-    # appends the address it saw, so the last entry is the trusted one; earlier ones can be forged.
-    forwarded = request.headers.get("x-forwarded-for")
-    if config.TRUST_FORWARDED_FOR and forwarded:
-        return forwarded.split(",")[-1].strip()
+    # Proxy headers are used only when configured: without a proxy anyone can send them.
+    # On Render, Cloudflare in front sets CF-Connecting-IP to the caller; it is trusted only
+    # behind its own switch, turned on once a live test shows it cannot be forged (research.md
+    # R11, T028). Render's X-Forwarded-For ends in a proxy address that changes per request.
+    # A proxy appends what it saw, so its last entry is the trusted one; earlier can be forged.
+    if config.TRUST_FORWARDED_FOR:
+        cloudflare = request.headers.get("cf-connecting-ip", "").strip()
+        if config.TRUST_CF_CONNECTING_IP and cloudflare:
+            return cloudflare
+        if forwarded := request.headers.get("x-forwarded-for"):
+            return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 

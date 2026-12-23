@@ -47,6 +47,8 @@ EVAL_USER_CAP = 5000  # live test users kept; the oldest make room beyond this
 # 1 only behind a proxy that writes X-Forwarded-For. The Dockerfile sets 1 for Render; off
 # locally, where anyone could forge the header.
 TRUST_FORWARDED_FOR = os.environ.get("TRUST_FORWARDED_FOR", "0") == "1"
+# Off until a live test shows Cloudflare always overwrites the header (research.md R11, T028).
+TRUST_CF_CONNECTING_IP = os.environ.get("TRUST_CF_CONNECTING_IP", "0") == "1"
 RATE_LIMIT_PER_MINUTE = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "30"))  # per IP, per route
 EVAL_TOKEN_HOURS = 24
 
