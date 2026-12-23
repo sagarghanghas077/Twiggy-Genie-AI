@@ -156,29 +156,56 @@ def _no_nul(value):
     return value
 
 
+async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None:
+    """A `tool` event for each tool call whose result has just arrived."""
+    calls = {c["id"]: c for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
+    for m in messages:
+        if isinstance(m, ToolMessage) and m.tool_call_id not in sent:
+            sent.add(m.tool_call_id)
+            call = calls.get(m.tool_call_id, {"name": "unknown", "args": {}})
+            await emit("tool", tool_record(call["name"], call["args"], _result_of(m)))
+
+
 def _text(message: BaseMessage) -> str:
     if isinstance(message.content, str):
         return message.content
     return "".join(p.get("text", "") for p in message.content if isinstance(p, dict))
 
 
-async def run_graph(token: str, user: User, history: list, text: str, meter: llm.Meter) -> Result:
+async def run_graph(
+    token: str,
+    user: User,
+    history: list,
+    text: str,
+    meter: llm.Meter,
+    emit=None,
+) -> Result:
+    """`emit(event, data)`, when given, receives `token` and `tool` events as they happen."""
     start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user)), *history]
     question = HumanMessage(text)
     last: list[BaseMessage] = [question]
     outcome = "answered"
+    sent: set[str] = set()  # tool call ids already emitted
     try:
         # The whole turn, client setup and teardown included, ends by the deadline (FR-013).
         async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
             # Errors are caught inside the client's context, so they leave it as themselves.
             try:
                 agent = graph.build(await mcp_tools.model_tools(mcp), meter)
-                async for state in agent.astream(
+                async for mode, chunk in agent.astream(
                     {"messages": [*start, question]},
                     {"recursion_limit": graph.RECURSION_LIMIT},
-                    stream_mode="values",
+                    # Token streaming only for a reader: a plain turn makes plain model calls,
+                    # whose usage (and so the daily cost) every provider reports.
+                    stream_mode=["values", "messages"] if emit else ["values"],
                 ):
-                    last = state["messages"][len(start) :]
+                    if mode == "values":
+                        last = chunk["messages"][len(start) :]
+                        if emit:
+                            await _emit_tools(last, sent, emit)
+                    elif emit and chunk[1].get("langgraph_node") == "model":
+                        if piece := _text(chunk[0]):
+                            await emit("token", {"text": piece})
             except (GraphRecursionError, graph.ToolLimit):
                 outcome = "tool_limit"
             except Exception as error:  # model down, bad answer: a plain error (FR-013)
@@ -219,7 +246,7 @@ async def run_graph(token: str, user: User, history: list, text: str, meter: llm
 _running: set[tuple[uuid.UUID, uuid.UUID]] = set()
 
 
-async def run_turn(token: str, user: User, conversation_id, message, confirm_id) -> dict:
+async def run_turn(token: str, user: User, conversation_id, message, confirm_id, emit=None) -> dict:
     started = asyncio.get_running_loop().time()
     # One turn at a time per conversation, so the open preview follows message order (FR-005a).
     # Claimed before loading: a turn that waited reads the state the previous turn left. Keyed
@@ -248,6 +275,8 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id)
             if reply := reply or limits.genie_minute(user):
                 decision = Result("limited", reply, keep_preview=not uses_model)
             await session.commit()
+        if emit:  # loaded and claimed: a streamed reply can start now
+            await emit("ready", None)
         return await _turn(
             token,
             user,
@@ -258,13 +287,14 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id)
             message,
             confirm_id,
             started,
+            emit,
         )
     finally:
         _running.discard(key)
 
 
 async def _turn(
-    token, user, conversation, open_preview, decision, history, message, pressed, started
+    token, user, conversation, open_preview, decision, history, message, pressed, started, emit
 ) -> dict:
     loop = asyncio.get_running_loop()
     meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
@@ -279,7 +309,11 @@ async def _turn(
         case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
             result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
         case _:  # anything else closes the preview and goes to the model (FR-005a)
-            result = await run_graph(token, user, history, message, meter)
+            result = await run_graph(token, user, history, message, meter, emit)
+            emit = None  # its tool events went out live
+    if emit:  # code-made calls (place_order, a fresh preview_order)
+        for record in result.tool_calls:
+            await emit("tool", record)
 
     latency_ms = int((loop.time() - started) * 1000)
     text = message if message is not None else pressed

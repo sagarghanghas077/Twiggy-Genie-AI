@@ -60,10 +60,13 @@ With `Accept: text/event-stream` the same turn streams Server-Sent Events:
 
 | Event | Data |
 |---|---|
-| `token` | `{"text": "..."}` a chunk of the reply as the model writes it |
+| `token` | `{"text": "..."}` a draft chunk as the model writes it: it can include text from a step that then called a tool, or from a primary model that timed out before the fallback answered |
 | `tool` | one `tool_calls` entry, when that call finishes |
 | `done` | the full JSON answer above |
 | `error` | `{"error": {"code", "message"}}` |
+
+`done.reply` is the reply: the page replaces the draft with it. It also holds the preview line
+code adds (FR-009), which never comes as tokens.
 
 Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`,
 `X-Accel-Buffering: no`.

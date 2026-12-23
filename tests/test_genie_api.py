@@ -1,16 +1,20 @@
 """The chat API Spec 004 drives: shape, auth, failures, limits (specs/003-genie-agent, Story 6)."""
 
+import json
 import logging
+import uuid
 from datetime import UTC, datetime
 
 import httpx
 import openai
+from sqlalchemy import delete
 
 from tests.fake_model import call, say
 from tests.test_genie_turns import chat
-from tests.test_orders import OPEN_BLR, order_count
+from tests.test_orders import OPEN_BLR, cart_for, fill, order_count
 from twiggy import config, limits
-from twiggy.agent import llm
+from twiggy.agent import llm, turn
+from twiggy.api import orders as orders_api
 
 REAL_PROVIDERS = llm.providers  # kept before the genie fixture swaps in the scripted model
 
@@ -177,6 +181,136 @@ def test_the_day_starts_at_midnight_ist():
     assert limits.day_start(early) == datetime(2026, 12, 23, 18, 30, tzinfo=UTC)
 
 
+# --- streaming (T031, T032; research R10, FR-017a) --------------------------------------------
+
+
+def parse_sse(text: str) -> list[tuple[str, dict]]:
+    out = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.splitlines())
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+async def test_a_streamed_turn_ends_with_the_same_answer_as_json(client, new_user, genie):
+    headers = await new_user()
+    genie.model.script = [call("view_cart"), say("Your cart is empty.")]
+    r = await client.post(
+        "/api/genie/chat",
+        headers={**headers, "accept": "text/event-stream"},
+        json={"message": "my cart?"},
+    )
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    assert r.headers["cache-control"] == "no-cache" and r.headers["x-accel-buffering"] == "no"
+    events = parse_sse(r.text)
+    kinds = [kind for kind, _ in events]
+    assert kinds[-1] == "done" and kinds.count("done") == 1
+    done = events[-1][1]
+    assert set(done) == ANSWER_KEYS and done["reply"] == "Your cart is empty."
+    tools = [data for kind, data in events if kind == "tool"]
+    assert (
+        tools == done["tool_calls"] == [{"name": "view_cart", "args": {}, "ok": True, "code": None}]
+    )
+    assert "".join(d["text"] for k, d in events if k == "token") == "Your cart is empty."
+    # the same turn, recorded once: the JSON route sees it as history
+    genie.model.script = [say("Still empty.")]
+    again = await chat(client, headers, "and now?", conversation_id=done["conversation_id"])
+    assert again["outcome"] == "answered"
+
+
+async def test_a_streamed_request_keeps_the_real_error_status(client, new_user, genie):
+    headers = await new_user()
+    streamed = {**headers, "accept": "text/event-stream"}
+    unknown = {"message": "hi", "conversation_id": "00000000-0000-0000-0000-000000000000"}
+    r = await client.post("/api/genie/chat", headers=streamed, json=unknown)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
+    genie.model.script = [say("Hi.")]
+    first = await chat(client, headers, "hi")
+    me = (await client.get("/api/me", headers=headers)).json()["id"]
+    turn._running.add((uuid.UUID(me), uuid.UUID(first["conversation_id"])))
+    try:
+        body = {"message": "again", "conversation_id": first["conversation_id"]}
+        busy = await client.post("/api/genie/chat", headers=streamed, json=body)
+    finally:
+        turn._running.clear()
+    assert busy.status_code == 409 and busy.json()["error"]["code"] == "turn_in_progress"
+
+
+async def placed_order(client, headers):
+    lines = cart_for(OPEN_BLR[0]["price"])
+    await fill(client, headers, lines)
+    preview = (await client.post("/api/orders/preview", headers=headers)).json()
+    r = await client.post(
+        "/api/orders", headers=headers, json={"confirmation_id": preview["confirmation_id"]}
+    )
+    return r.json()["order"]["id"]
+
+
+async def test_order_events_follow_the_clock_and_close_when_delivered(
+    client, new_user, clock, monkeypatch
+):
+    headers = await new_user("nonveg")
+    order_id = await placed_order(client, headers)
+
+    async def tick(seconds):  # a second of waiting moves the order clock one step
+        clock.advance(config.ORDER_STEP_SECONDS)
+
+    monkeypatch.setattr(orders_api, "pause", tick)
+    r = await client.get(f"/api/orders/{order_id}/events", headers=headers)
+    assert [d["status"] for _, d in parse_sse(r.text)] == [
+        "PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED",
+    ]  # fmt: skip
+    assert not orders_api._open  # the slot is given back when the stream ends
+
+
+async def test_order_events_close_after_cancelled_and_hide_other_users(client, new_user):
+    headers = await new_user("nonveg")
+    order_id = await placed_order(client, headers)
+    await client.post(f"/api/orders/{order_id}/cancel", headers=headers)
+    r = await client.get(f"/api/orders/{order_id}/events", headers=headers)
+    assert parse_sse(r.text) == [("status", {"status": "CANCELLED"})]
+    me = (await client.get("/api/me", headers=headers)).json()["id"]
+    orders_api._open[uuid.UUID(me)] = orders_api.STREAMS_PER_USER  # five already open
+    try:
+        crowded = await client.get(f"/api/orders/{order_id}/events", headers=headers)
+    finally:
+        orders_api._open.clear()
+    assert crowded.status_code == 429
+    stranger = await client.get(f"/api/orders/{order_id}/events", headers=await new_user())
+    assert stranger.status_code == 404
+    assert (await client.get(f"/api/orders/{order_id}/events")).status_code == 401
+
+
+async def test_only_a_streamed_turn_asks_the_model_for_tokens(client, new_user, genie, monkeypatch):
+    """A plain turn makes plain model calls, whose usage every provider reports (daily cost)."""
+    from twiggy.agent import graph
+
+    modes, real_build = [], graph.build
+
+    def build(*args):
+        agent = real_build(*args)
+        real_astream = agent.astream
+
+        def astream(state, config, stream_mode):
+            modes.append(stream_mode)
+            return real_astream(state, config, stream_mode=stream_mode)
+
+        agent.astream = astream
+        return agent
+
+    monkeypatch.setattr(graph, "build", build)
+    headers = await new_user()
+    genie.model.script = [say("Hi.")]
+    await chat(client, headers, "hi")
+    genie.model.script = [say("Hi.")]
+    await client.post(
+        "/api/genie/chat",
+        headers={**headers, "accept": "text/event-stream"},
+        json={"message": "hi"},
+    )
+    assert modes == [["values"], ["values", "messages"]]
+
+
 async def test_a_yes_still_places_while_genie_rests(client, new_user, genie, monkeypatch):
     headers = await new_user("nonveg")
     genie.model.script = [
@@ -228,3 +362,23 @@ async def test_the_minute_limit_meets_every_kind_of_turn(client, new_user, genie
     assert stale["outcome"] == "confirm_refused"
     flood = await chat(client, headers, confirm="cnf_x", conversation_id=first["conversation_id"])
     assert flood["outcome"] == "limited" and flood["reply"] == limits.MINUTE
+
+
+async def test_an_order_stream_ends_cleanly_if_the_order_goes(
+    client, new_user, monkeypatch, session
+):
+    from twiggy.models import User
+
+    headers = await new_user("nonveg")
+    order_id = await placed_order(client, headers)
+
+    async def gone(seconds):
+        await session.execute(delete(User))
+        await session.commit()
+
+    monkeypatch.setattr(orders_api, "pause", gone)
+    r = await client.get(f"/api/orders/{order_id}/events", headers=headers)
+    events = parse_sse(r.text)
+    assert events[0] == ("status", {"status": "PLACED"})
+    assert events[-1][0] == "error" and events[-1][1]["error"]["code"] == "not_found"
+    assert not orders_api._open
