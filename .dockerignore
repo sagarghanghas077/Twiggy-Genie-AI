@@ -11,5 +11,6 @@
 tests
 specs
 docs
-web
+web/node_modules
+web/dist
 *.zip

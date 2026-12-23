@@ -1,4 +1,14 @@
 # Twiggy Genie API. Render builds this file; locally: docker build -t twiggy .
+
+# The web page (web/): built here, so web/dist never needs to be in git (research.md R13)
+FROM node:24-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/index.html web/vite.config.js ./
+COPY web/src ./src
+RUN npm run build
+
 FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
@@ -21,6 +31,8 @@ COPY alembic ./alembic
 COPY data ./data
 COPY src ./src
 RUN uv sync --frozen --no-dev
+# main.py serves it at / when this folder exists (the app starts in /app)
+COPY --from=web /web/dist ./web/dist
 
 RUN useradd --create-home app && chown -R app /app
 USER app

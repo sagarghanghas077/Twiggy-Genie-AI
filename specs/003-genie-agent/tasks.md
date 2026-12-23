@@ -132,7 +132,7 @@ pytest, `/code-review` and the author's "commit".
 - [X] T036 [P] [US5] `web/src/SignIn.jsx` (sign up, log in, get or paste a test token) and `web/src/Profile.jsx` (see and edit diet, allergens, city, budget) (FR-017)
 - [X] T037 [US5] `web/src/Chat.jsx`, `PreviewCard.jsx` (items, total, ETA, budget warning, Confirm button sending `confirm`), `ToolTrace.jsx`, `CartPanel.jsx`, live order status from the events stream, and `App.jsx` with sign-out (FR-017, FR-017a)
 - [X] T038 [US5] Serve `web/dist` at `/` from `src/twiggy/main.py` with `StaticFiles(html=True)` when the folder exists, after the API routes; a test that `/api/...` and `/mcp` still win
-- [ ] T039 [US5] (Needs the author's go-ahead: a deployment file) Add a Node build stage to `Dockerfile` that runs `npm ci && npm run build` and copies `web/dist` into the image (research.md R13)
+- [X] T039 [US5] (Needs the author's go-ahead: a deployment file) Add a Node build stage to `Dockerfile` that runs `npm ci && npm run build` and copies `web/dist` into the image (research.md R13)
 
 **Checkpoint**: the page works locally with a real model (quickstart.md section 2).
 
