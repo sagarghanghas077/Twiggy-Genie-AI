@@ -1,6 +1,6 @@
 """One chat turn, end to end (plan "Design notes"; research R8, R9).
 
-    load the conversation -> (yes check) -> graph over /mcp -> open or close the preview
+    load the conversation -> yes check (confirm.py) -> graph over /mcp -> open or close the preview
     -> record the turn -> answer
 
 No database session is held while the model runs: Genie's tool calls come back into this same
@@ -27,7 +27,8 @@ from langgraph.errors import GraphRecursionError
 from sqlalchemy import delete, select
 
 from twiggy import config, db, rules
-from twiggy.agent import graph, llm, mcp_tools, prompt
+from twiggy.agent import confirm, graph, llm, mcp_tools, prompt
+from twiggy.agent.confirm import tool_record
 from twiggy.errors import AppError
 from twiggy.models import Conversation, Turn, User
 
@@ -36,7 +37,6 @@ log = logging.getLogger("uvicorn.twiggy")
 FAILED = "Sorry, I could not answer just now. Nothing was ordered; please try again."
 TOOL_LIMIT = "I could not finish that in one go, so I stopped. Nothing was ordered."
 CART_TOUCHED = " Your cart did change before I stopped, so check it first."
-CONFIRM_REFUSED = "That preview is no longer open, so nothing was placed. Ask me for a new one."
 CART_CHANGERS = {"add_to_cart", "update_cart_item"}
 UNFINISHED = {
     "error": {"code": "not_finished", "message": "The turn stopped first; check the cart."}
@@ -145,11 +145,6 @@ def _close_open_calls(messages: list[BaseMessage]) -> list[BaseMessage]:
     return out
 
 
-def tool_record(name: str, args: dict, result: dict) -> dict:
-    error = result.get("error")
-    return {"name": name, "args": args, "ok": error is None, "code": (error or {}).get("code")}
-
-
 def _no_nul(value):
     """Postgres refuses NUL in text and JSONB; dataset text in tool results could hold one."""
     if isinstance(value, str):
@@ -217,39 +212,66 @@ async def run_graph(token: str, user: User, history: list, text: str, meter: llm
     return result
 
 
+# (user id, conversation id) of turns running now.
 # ponytail: memory of one process, like the per-minute limits; fine for one Render instance.
-_running: set[uuid.UUID] = set()
+_running: set[tuple[uuid.UUID, uuid.UUID]] = set()
 
 
-async def run_turn(token: str, user: User, conversation_id, message, confirm) -> dict:
+async def run_turn(token: str, user: User, conversation_id, message, confirm_id) -> dict:
     started = asyncio.get_running_loop().time()
-    async with db.sessionmaker()() as session:
-        conversation = await _conversation(session, user, conversation_id)
-        history = await _history(session, conversation.id)
-        await session.commit()
     # One turn at a time per conversation, so the open preview follows message order (FR-005a).
-    if conversation.id in _running:
+    # Claimed before loading: a turn that waited reads the state the previous turn left. Keyed
+    # by user too, so another user's request can never hold or probe this slot. A new
+    # conversation needs no claim: nobody else can know its id yet.
+    key = (user.id, conversation_id) if conversation_id is not None else None
+    if key in _running:
         raise AppError("turn_in_progress", "Genie is still answering your last message.")
-    _running.add(conversation.id)
+    if key:
+        _running.add(key)
     try:
-        return await _turn(token, user, conversation, history, message, confirm, started)
+        async with db.sessionmaker()() as session:
+            conversation = await _conversation(session, user, conversation_id)
+            history = await _history(session, conversation.id)
+            # The yes check runs first, in code (FR-005, research R9).
+            stage = conversation.open_preview_stage
+            open_preview = (conversation.open_preview_id, stage) if stage else None
+            decision = confirm.decide(open_preview, message, confirm_id)
+            await session.commit()
+        return await _turn(
+            token,
+            user,
+            conversation,
+            open_preview,
+            decision,
+            history,
+            message,
+            confirm_id,
+            started,
+        )
     finally:
-        _running.discard(conversation.id)
+        _running.discard(key)
 
 
-async def _turn(token, user, conversation, history, message, confirm, started) -> dict:
+async def _turn(
+    token, user, conversation, open_preview, decision, history, message, pressed, started
+) -> dict:
     loop = asyncio.get_running_loop()
     meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
 
-    if confirm is not None:
-        # The Confirm button places only through the yes check (FR-005, FR-005b).
-        result = Result("confirm_refused", CONFIRM_REFUSED, keep_preview=True)
-    else:
-        # Any message that is not a yes closes an open preview (FR-005a).
-        result = await run_graph(token, user, history, message, meter)
+    match decision:
+        case Result():  # limited
+            result = decision
+        case "place":
+            result = Result(**await confirm.place(token, open_preview[0], meter.deadline))
+        case "vague":
+            result = Result("vague", confirm.VAGUE_REPLY, keep_preview=True)
+        case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
+            result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
+        case _:  # anything else closes the preview and goes to the model (FR-005a)
+            result = await run_graph(token, user, history, message, meter)
 
     latency_ms = int((loop.time() - started) * 1000)
-    text = message if message is not None else confirm
+    text = message if message is not None else pressed
     stored = result.messages or [HumanMessage(text), AIMessage(result.reply)]
     turn = Turn(
         id=uuid.uuid4(),

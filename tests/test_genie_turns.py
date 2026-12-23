@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from sqlalchemy import delete
 
 from tests.fake_model import HANG, call, say
-from tests.test_orders import OPEN_BLR
+from tests.test_orders import OPEN_BLR, order_count
 from twiggy import config
 from twiggy.agent import llm, turn
 from twiggy.models import Conversation, Turn, User
@@ -171,16 +171,21 @@ async def test_a_second_turn_on_a_busy_conversation_is_refused(client, new_user,
     headers = await new_user()
     genie.model.script = [say("Hi.")]
     first = await chat(client, headers, "hi")
-    turn._running.add(uuid.UUID(first["conversation_id"]))
+    me = (await client.get("/api/me", headers=headers)).json()["id"]
+    turn._running.add((uuid.UUID(me), uuid.UUID(first["conversation_id"])))
+    other = await new_user()
     try:
-        r = await client.post(
-            "/api/genie/chat",
-            headers=headers,
-            json={"message": "again", "conversation_id": first["conversation_id"]},
-        )
+        body = {"message": "again", "conversation_id": first["conversation_id"]}
+        r = await client.post("/api/genie/chat", headers=headers, json=body)
+        # another user gets the same 404 as ever, busy or not
+        stranger = await client.post("/api/genie/chat", headers=other, json=body)
+        genie.model.script = [say("Hello.")]
+        fresh = await client.post("/api/genie/chat", headers=other, json={"message": "hi"})
     finally:
         turn._running.clear()
     assert r.status_code == 409 and r.json()["error"]["code"] == "turn_in_progress"
+    assert stranger.status_code == 404
+    assert fresh.status_code == 200  # new chats never wait on anyone
 
 
 async def test_a_turn_whose_conversation_vanished_is_still_recorded(
@@ -220,3 +225,114 @@ async def test_a_slow_primary_leaves_time_for_the_fallback(client, new_user, gen
     genie.fallback.script = [say("From the fallback.")]
     answer = await chat(client, await new_user(), "hi")
     assert answer["outcome"] == "answered" and answer["provider"] == "fallback"
+
+
+# --- Story 1: order food by chatting (T017) ----------------------------------------------------
+
+
+async def preview_then(client, headers, genie, reply="yes", conversation_id=None):
+    """A scripted turn that fills the cart and opens a preview, then the user's reply to it."""
+    genie.model.script = [
+        call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"]}),
+        call("preview_order"),
+        say("Here is your order; check the card."),
+    ]
+    first = await chat(client, headers, "one please", conversation_id=conversation_id)
+    calls = genie.model.calls
+    answer = await chat(client, headers, reply, conversation_id=first["conversation_id"])
+    assert genie.model.calls == calls  # a yes never reaches the model
+    return first, answer
+
+
+async def test_request_words_reach_mcp_as_filters(client, new_user, genie):
+    args = {"min_spice": 4, "max_price": 300, "max_eta": 30, "veg_only": True}
+    genie.model.script = [call("search_restaurants", args), say("Here are some.")]
+    answer = await chat(client, await new_user(), "something spicy under 300 in 30 minutes")
+    assert answer["tool_calls"] == [
+        {"name": "search_restaurants", "args": args, "ok": True, "code": None}
+    ]
+
+
+async def test_preview_then_yes_places_exactly_one_order(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    first, placed = await preview_then(client, headers, genie, "Yes!")
+    card = first["preview"]
+    assert card["stage"] == "first" and card["confirmation_id"].startswith("cnf_")
+    assert placed["outcome"] == "placed" and placed["preview"] is None
+    assert placed["order"]["total"] == card["total"] and placed["order"]["status"] == "PLACED"
+    assert placed["tool_calls"] == [
+        {
+            "name": "place_order",
+            "args": {"confirmation_id": card["confirmation_id"]},
+            "ok": True,
+            "code": None,
+        }
+    ]
+    assert str(placed["order"]["id"]) in placed["reply"]
+    assert placed["order"]["restaurant"]["name"] not in placed["reply"]  # untrusted text
+    assert await order_count(session) == 1
+    row = await session.get(Conversation, first["conversation_id"])
+    assert row.open_preview_id is None
+
+
+async def test_the_confirm_button_places_the_open_preview(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    genie.model.script = [
+        call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"]}),
+        call("preview_order"),
+        say("Check the card."),
+    ]
+    first = await chat(client, headers, "one please")
+    card = first["preview"]
+    placed = await chat(
+        client, headers, confirm=card["confirmation_id"], conversation_id=first["conversation_id"]
+    )
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+
+
+async def test_a_new_conversation_finds_and_tracks_the_order(client, new_user, genie):
+    headers = await new_user("nonveg")
+    _, placed = await preview_then(client, headers, genie)
+    order_id = str(placed["order"]["id"])
+    genie.model.script = [
+        call("list_orders"),
+        call("track_order", {"order_id": order_id}),
+        say("It is being placed."),
+    ]
+    answer = await chat(client, headers, "where is my food?")  # no conversation id: a new one
+    assert answer["conversation_id"] != placed["conversation_id"]
+    assert [(c["name"], c["ok"]) for c in answer["tool_calls"]] == [
+        ("list_orders", True),
+        ("track_order", True),
+    ]
+
+
+async def test_cancel_works_until_preparing_and_not_after(client, new_user, genie, clock):
+    headers = await new_user("nonveg")
+    for steps, ok in ((2, True), (3, False)):  # PREPARING can cancel; OUT_FOR_DELIVERY cannot
+        _, placed = await preview_then(client, headers, genie)
+        clock.advance(config.ORDER_STEP_SECONDS * steps + 1)
+        genie.model.script = [
+            call("cancel_order", {"order_id": str(placed["order"]["id"])}),
+            say("Done."),
+        ]
+        answer = await chat(client, headers, "cancel it", conversation_id=placed["conversation_id"])
+        [record] = answer["tool_calls"]
+        assert record["ok"] is ok
+        assert ok or record["code"] == "order_not_cancellable"
+
+
+async def test_your_usual_still_needs_a_preview_and_a_yes(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    await preview_then(client, headers, genie)
+    genie.model.script = [
+        call("list_orders"),
+        call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"]}),
+        call("preview_order"),
+        say("Your usual again? Check the card."),
+    ]
+    usual = await chat(client, headers, "the usual please")
+    assert usual["outcome"] == "answered" and usual["preview"] is not None
+    assert await order_count(session) == 1  # suggesting placed nothing
+    placed = await chat(client, headers, "yes", conversation_id=usual["conversation_id"])
+    assert placed["outcome"] == "placed" and await order_count(session) == 2

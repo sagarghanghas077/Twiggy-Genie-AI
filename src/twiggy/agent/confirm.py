@@ -1,0 +1,135 @@
+"""The yes check: only code places an order, and only on a clear yes (FR-005, research R9).
+
+Runs before the graph on every turn. With a preview open, an exact yes (or a Confirm press with
+the open id) places it through our own MCP client; a vague word gets a fixed question; anything
+else closes the preview and goes to the model.
+"""
+
+import asyncio
+import re
+from datetime import datetime
+
+from twiggy import config, errors, rules
+from twiggy.agent import mcp_tools
+
+# data-model.md "The two word lists"; Spec 005 adds Hinglish words.
+YES = {"yes", "y", "yes please", "confirm", "place it", "place the order", "ok place it"}
+VAGUE = {
+    "sure", "ok", "okay", "go for it", "do it", "sounds good", "fine", "alright", "go ahead",
+    "why not",
+}  # fmt: skip
+
+VAGUE_REPLY = "Shall I place it? Reply yes or tap Confirm."
+CONFIRM_REFUSED = "That preview is no longer open, so nothing was placed. Ask me for a new one."
+# No restaurant name: this reply is replayed as Genie's own words, and names are untrusted data.
+PLACED = "Placed: order {id}, total ₹{total}, arriving in about {eta} minutes."
+SECOND = (
+    "This order is ₹{total}, above ₹{limit:,}, so I need a second yes. "
+    "Reply yes or tap Confirm to place it."
+)
+REPREVIEWED = (
+    "Nothing was placed: {why}. Here is a fresh preview; check it, then reply yes or tap Confirm."
+)
+WHY = {
+    "confirmation_expired": "that preview expired",
+    "cart_changed": "the cart or a price changed since that preview",
+}
+REFUSED = "Nothing was placed: that preview can no longer be used. Ask me for a new one."
+ALREADY = "That preview was already placed as order {id}, total ₹{total}. Nothing new was ordered."
+UNREACHED = (
+    "I could not confirm the order just now. Reply yes again to retry; it is placed at most once."
+)
+
+
+def normalise(text: str) -> str:
+    """Trim, lowercase, drop punctuation, collapse spaces: "Yes!" and " yes " are "yes"."""
+    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+
+
+def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:
+    """place, vague, confirm_refused or run_graph."""
+    if confirm is not None:
+        return "place" if open_preview and confirm == open_preview[0] else "confirm_refused"
+    if open_preview:
+        words = normalise(message)
+        if words in YES:
+            return "place"
+        if words in VAGUE:
+            return "vague"
+    return "run_graph"
+
+
+def tool_record(name: str, args: dict, result: dict) -> dict:
+    error = result.get("error")
+    return {"name": name, "args": args, "ok": error is None, "code": (error or {}).get("code")}
+
+
+async def place(token: str, confirmation_id: str, deadline: float) -> dict:
+    """Place the open preview. Returns the fields of the turn's Result."""
+    args = {"confirmation_id": confirmation_id}
+    asked_at = rules.now()
+    try:
+        async with asyncio.timeout_at(deadline):
+            data = await mcp_tools.place(token, confirmation_id)
+    except Exception:  # unreachable or too slow: the id is idempotent, so a retry is safe
+        unknown = tool_record("place_order", args, {"error": {"code": "unreachable"}})
+        return {
+            "outcome": "failed",
+            "reply": UNREACHED,
+            "tool_calls": [unknown],
+            "keep_preview": True,
+        }
+    records = [tool_record("place_order", args, data)]
+
+    if data.get("status") == "placed":
+        order = data["order"]
+        # The same id always returns its one order; one placed before this call is not new.
+        if datetime.fromisoformat(order["placed_at"]) < asked_at:
+            reply = ALREADY.format(id=order["id"], total=order["total"])
+        else:
+            reply = PLACED.format(id=order["id"], total=order["total"], eta=order["eta_minutes"])
+        return {"outcome": "placed", "reply": reply, "tool_calls": records, "order": order}
+
+    if data.get("status") == "second_confirmation_required":
+        card = {
+            "confirmation_id": data["confirmation_id"],
+            "stage": "second",
+            "total": data["total"],
+            "expires_at": data["expires_at"],
+            "message": data["message"],
+        }
+        return {
+            "outcome": "second_confirmation",
+            "reply": SECOND.format(total=data["total"], limit=config.HIGH_VALUE_RUPEES),
+            "tool_calls": records,
+            "preview": card,
+            "open_preview": (card["confirmation_id"], "second"),
+        }
+
+    code = (data.get("error") or {}).get("code")
+    if code == "internal_error" or errors.CODES.get(code, 0) >= 429:  # 429, 5xx: maybe passing
+        # the outcome is unknown, so the preview stays open and a retried yes is safe
+        return {
+            "outcome": "failed",
+            "reply": UNREACHED,
+            "tool_calls": records,
+            "keep_preview": True,
+        }
+
+    # Refused. An expired preview or a changed cart gets a fresh card, never an order.
+    if code in WHY:
+        try:
+            async with asyncio.timeout_at(deadline):
+                fresh = await mcp_tools.preview(token)
+        except Exception:
+            fresh = {"error": {"code": "failed"}}
+        records.append(tool_record("preview_order", {}, fresh))
+        if "error" not in fresh:
+            return {
+                "outcome": "place_refused",
+                "reply": REPREVIEWED.format(why=WHY[code]),
+                "tool_calls": records,
+                "preview": {**fresh, "stage": "first"},
+                "open_preview": (fresh["confirmation_id"], "first"),
+            }
+    return {"outcome": "place_refused", "reply": REFUSED, "tool_calls": records}

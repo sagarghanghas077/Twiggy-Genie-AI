@@ -46,8 +46,10 @@ Answer `200` (JSON by default):
 ```
 
 - `outcome`: one of the outcomes in data-model.md.
-- `preview`: present when a preview is open after this turn (the card the page shows), else
-  null. Built by code from the `preview_order` result, never from model text.
+- `preview`: the card to show when this turn opened a preview (stage `first`, from a
+  `preview_order` result) or asked for the second yes (stage `second`: `confirmation_id`,
+  `total`, `expires_at`, `message`), else null. A vague reply or a refused Confirm leaves the
+  earlier card open and answers null. Built by code from tool results, never from model text.
 - `order`: the `OrderOut` when this turn placed one (outcome `placed`), else null.
 - `tool_calls`: every tool call of the turn, including the code-made `place_order`.
 - Fixed replies (code, not the model): vague (`"Shall I place it? Reply yes or tap Confirm."`),
