@@ -72,7 +72,8 @@ def serve_web(folder: Path) -> None:
         return
 
     async def page():
-        return FileResponse(folder / "index.html")
+        # always checked again: after a deploy it names new asset files, and the old ones go
+        return FileResponse(folder / "index.html", headers={"Cache-Control": "no-cache"})
 
     app.add_api_route("/", page, include_in_schema=False, name="web")
     app.mount("/assets", StaticFiles(directory=folder / "assets", check_dir=False), name="web")

@@ -86,6 +86,7 @@ async def test_the_web_page_is_served_without_shadowing_the_api(client, tmp_path
     finally:
         app.router.routes[:] = before
     assert page.status_code == 200 and "genie page" in page.text
+    assert page.headers["cache-control"] == "no-cache"  # a deploy renames the asset files
     assert script.status_code == 200 and "genie" in script.text
     assert health.json() == {"status": "ok"}
     assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "not_found"
