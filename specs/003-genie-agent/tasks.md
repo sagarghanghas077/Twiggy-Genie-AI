@@ -82,8 +82,8 @@ pytest, `/code-review` and the author's "commit".
 
 **Independent test**: allergen trap refused by the server; over-budget preview carries the amount.
 
-- [ ] T022 [P] [US3] Tests in `tests/test_genie_turns.py` (code guarantees only, FR-019): a shellfish user whose script tries to add a prawn dish gets the server's refusal in `tool_calls` and no prawn in the cart; a script that asks a question changes nothing; a 686 cart with budget 500 has `over_budget` and the amount in the reply; a script that tries a closed restaurant or another city adds nothing. Picking, the clarifying question, refusal wording and intent 6 are model behaviour, checked by Spec 004 (FR-019a)
-- [ ] T023 [US3] Make the reply for an open preview always state items, total, ETA and the over-budget amount from the `preview_order` result, appended by code in `src/twiggy/agent/turn.py`, not trusted to the model (FR-009, SC-003)
+- [X] T022 [P] [US3] Tests in `tests/test_genie_turns.py` (code guarantees only, FR-019): a shellfish user whose script tries to add a prawn dish gets the server's refusal in `tool_calls` and no prawn in the cart; a script that asks a question changes nothing; a 686 cart with budget 500 has `over_budget` and the amount in the reply; a script that tries a closed restaurant or another city adds nothing. Picking, the clarifying question, refusal wording and intent 6 are model behaviour, checked by Spec 004 (FR-019a)
+- [X] T023 [US3] Make the reply for an open preview always state items, total, ETA and the over-budget amount from the `preview_order` result, appended by code in `src/twiggy/agent/turn.py`, not trusted to the model (FR-009, SC-003)
 
 **Checkpoint**: Stories 1 to 3 pass.
 

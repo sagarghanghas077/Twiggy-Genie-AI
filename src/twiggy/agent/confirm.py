@@ -59,6 +59,20 @@ def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: s
     return "run_graph"
 
 
+def preview_line(card: dict) -> str:
+    """The money facts of a preview, written by code so no model can leave them out (FR-009).
+
+    Dishes by id: names are untrusted data, and this reply is replayed as Genie's own words.
+    """
+    items = ", ".join(f"{i['dish_id']} ×{i['quantity']}" for i in card["items"])
+    line = f"Preview: {items}; total ₹{card['total']}; about {card['eta_minutes']} minutes."
+    if card["over_budget"]:
+        line += f" That is ₹{card['over_by']} over your budget of ₹{card['budget']}."
+    if card["requires_second_confirmation"]:
+        line += f" Above ₹{config.HIGH_VALUE_RUPEES:,} I will ask for a second yes."
+    return line + " Reply yes or tap Confirm to place it."
+
+
 def tool_record(name: str, args: dict, result: dict) -> dict:
     error = result.get("error")
     return {"name": name, "args": args, "ok": error is None, "code": (error or {}).get("code")}
@@ -127,7 +141,7 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
         if "error" not in fresh:
             return {
                 "outcome": "place_refused",
-                "reply": REPREVIEWED.format(why=WHY[code]),
+                "reply": REPREVIEWED.format(why=WHY[code]) + "\n\n" + preview_line(fresh),
                 "tool_calls": records,
                 "preview": {**fresh, "stage": "first"},
                 "open_preview": (fresh["confirmation_id"], "first"),

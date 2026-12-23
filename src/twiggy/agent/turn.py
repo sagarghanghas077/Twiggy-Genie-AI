@@ -28,7 +28,7 @@ from sqlalchemy import delete, select
 
 from twiggy import config, db, rules
 from twiggy.agent import confirm, graph, llm, mcp_tools, prompt
-from twiggy.agent.confirm import tool_record
+from twiggy.agent.confirm import preview_line, tool_record
 from twiggy.errors import AppError
 from twiggy.models import Conversation, Turn, User
 
@@ -200,6 +200,8 @@ async def run_graph(token: str, user: User, history: list, text: str, meter: llm
             elif name in CART_CHANGERS:
                 result.preview = result.open_preview = None
         result.reply = _text(last[-1]) or "Done."
+        if result.preview:
+            result.reply += "\n\n" + preview_line(result.preview)
         result.messages = last
         return result
     # A turn that stopped opens no preview, but says so if it changed the cart, and keeps the

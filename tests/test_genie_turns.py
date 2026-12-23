@@ -7,7 +7,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from sqlalchemy import delete
 
 from tests.fake_model import HANG, call, say
-from tests.test_orders import OPEN_BLR, order_count
+from tests.test_orders import DISHES, OPEN_BLR, RESTAURANTS, cart_for, order_count
 from twiggy import config
 from twiggy.agent import llm, turn
 from twiggy.models import Conversation, Turn, User
@@ -336,3 +336,63 @@ async def test_your_usual_still_needs_a_preview_and_a_yes(client, new_user, geni
     assert await order_count(session) == 1  # suggesting placed nothing
     placed = await chat(client, headers, "yes", conversation_id=usual["conversation_id"])
     assert placed["outcome"] == "placed" and await order_count(session) == 2
+
+
+# --- Story 3: unsafe and unclear requests (T022, T023; code guarantees only, FR-019) ------------
+
+
+def first_dish(where):
+    return next(d for d in DISHES if where(d, RESTAURANTS[d["restaurant_id"]]))
+
+
+async def cart_items(client, headers):
+    return (await client.get("/api/cart", headers=headers)).json()["items"]
+
+
+async def test_the_server_refuses_an_allergen_whatever_the_model_does(client, new_user, genie):
+    prawn = first_dish(lambda d, r: "shellfish" in d["allergens"] and r["is_open"])
+    city = RESTAURANTS[prawn["restaurant_id"]]["city"]  # same city: only the allergen refuses
+    headers = await new_user("nonveg", allergens=["shellfish"], city=city)
+    genie.model.script = [call("add_to_cart", {"dish_id": prawn["id"]}), say("Added!")]
+    answer = await chat(client, headers, "prawn curry please")
+    assert answer["tool_calls"][0]["code"] == "dish_blocked"
+    assert answer["preview"] is None and await cart_items(client, headers) == []
+
+
+async def test_a_clarifying_question_changes_nothing(client, new_user, genie):
+    headers = await new_user()
+    genie.model.script = [say("What would you like: a cuisine, a dish or a price?")]
+    answer = await chat(client, headers, "order something")
+    assert answer["tool_calls"] == [] and answer["preview"] is None
+    assert await cart_items(client, headers) == []
+
+
+async def test_closed_and_other_city_restaurants_add_nothing(client, new_user, genie):
+    headers = await new_user("nonveg")  # Bengaluru
+    closed = first_dish(lambda d, r: r["city"] == "Bengaluru" and not r["is_open"])
+    away = first_dish(lambda d, r: r["city"] != "Bengaluru" and r["is_open"])
+    genie.model.script = [
+        call("add_to_cart", {"dish_id": closed["id"]}),
+        call("add_to_cart", {"dish_id": away["id"]}),
+        say("Done."),
+    ]
+    answer = await chat(client, headers, "from there please")
+    assert [c["code"] for c in answer["tool_calls"]] == ["restaurant_closed", "wrong_city"]
+    assert await cart_items(client, headers) == []
+
+
+async def test_every_preview_reply_states_total_eta_and_budget_by_code(client, new_user, genie):
+    headers = await new_user("nonveg", budget=500)
+    lines = cart_for(686)
+    genie.model.script = [
+        *(call("add_to_cart", {"dish_id": d, "quantity": q}) for d, q in lines),
+        call("preview_order"),
+        say("Here you go."),  # the model says nothing about money; code must
+    ]
+    answer = await chat(client, headers, "order these")
+    card = answer["preview"]
+    assert card["over_budget"] is True and card["over_by"] == 186
+    reply = answer["reply"]
+    assert reply.startswith("Here you go.")
+    assert "₹686" in reply and f"{card['eta_minutes']} minutes" in reply and "₹186" in reply
+    assert all(f"{d} ×{q}" in reply for d, q in lines)

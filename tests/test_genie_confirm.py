@@ -81,6 +81,7 @@ async def test_a_cart_changed_after_the_preview_places_nothing(client, new_user,
     fresh = answer["preview"]
     assert fresh["confirmation_id"] != card["preview"]["confirmation_id"]
     assert fresh["total"] == OPEN_BLR[0]["price"] * 3
+    assert f"total ₹{fresh['total']}" in answer["reply"]  # the new money, stated by code
     placed = await say_to(client, headers, card, "yes", genie)  # the fresh card, after a yes
     assert placed["outcome"] == "placed" and placed["order"]["total"] == fresh["total"]
 
