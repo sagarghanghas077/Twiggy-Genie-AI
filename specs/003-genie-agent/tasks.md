@@ -69,8 +69,8 @@ pytest, `/code-review` and the author's "commit".
 
 **Independent test**: every Story 2 scenario with a scripted model; no order without a valid yes.
 
-- [ ] T020 [P] [US2] Tests in `tests/test_genie_confirm.py`: `place_order` never among the tools offered to the model; "yes" and Confirm place; "yes, make it two" closes and goes to the model; "go for it" and "ok" get the fixed reply and keep the preview open, then "yes" places; a changed cart then yes places nothing; an expired preview then yes places nothing and shows a fresh card; above 2,000 one yes gives stage `second` and a second yes places; a stale Confirm id is refused; "no wait" then "yes" and a question then "yes" place nothing; two quick yeses make one order (Story 2 scenarios 1 to 10; FR-005 to FR-006)
-- [ ] T021 [US2] Fix whatever T020 finds in `src/twiggy/agent/confirm.py` and `src/twiggy/agent/turn.py`; the open preview closes on any successful `add_to_cart` or `update_cart_item` in the turn (data-model.md `Conversation.open_preview_id`)
+- [X] T020 [P] [US2] Tests in `tests/test_genie_confirm.py`: `place_order` never among the tools offered to the model; "yes" and Confirm place; "yes, make it two" closes and goes to the model; "go for it" and "ok" get the fixed reply and keep the preview open, then "yes" places; a changed cart then yes places nothing; an expired preview then yes places nothing and shows a fresh card; above 2,000 one yes gives stage `second` and a second yes places; a stale Confirm id is refused; "no wait" then "yes" and a question then "yes" place nothing; two quick yeses make one order (Story 2 scenarios 1 to 10; FR-005 to FR-006)
+- [X] T021 [US2] Fix whatever T020 finds in `src/twiggy/agent/confirm.py` and `src/twiggy/agent/turn.py`; the open preview closes on any successful `add_to_cart` or `update_cart_item` in the turn (data-model.md `Conversation.open_preview_id`)
 
 **Checkpoint**: Stories 1 and 2 pass.
 
