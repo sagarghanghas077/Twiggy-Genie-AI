@@ -26,7 +26,7 @@ from langchain_core.messages import (
 from langgraph.errors import GraphRecursionError
 from sqlalchemy import delete, select
 
-from twiggy import config, db, rules
+from twiggy import config, db, limits, rules
 from twiggy.agent import confirm, graph, llm, mcp_tools, prompt
 from twiggy.agent.confirm import preview_line, tool_record
 from twiggy.errors import AppError
@@ -238,6 +238,15 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id)
             stage = conversation.open_preview_stage
             open_preview = (conversation.open_preview_id, stage) if stage else None
             decision = confirm.decide(open_preview, message, confirm_id)
+            # Limits give a fixed reply and no model call, and the turn is recorded (FR-016).
+            # The minute limit meets every turn; the daily ones guard model spending, so a yes
+            # for an open preview still places when Genie is resting. A limited message closes
+            # an open preview like any other that is not a yes (FR-005a); a limited yes keeps
+            # it, so the user can say yes again.
+            uses_model = decision == "run_graph"
+            reply = await limits.genie_day(session, user) if uses_model else None
+            if reply := reply or limits.genie_minute(user):
+                decision = Result("limited", reply, keep_preview=not uses_model)
             await session.commit()
         return await _turn(
             token,

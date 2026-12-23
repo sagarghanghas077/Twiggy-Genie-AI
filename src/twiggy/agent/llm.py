@@ -1,6 +1,7 @@
 """The language model: Doubleword first, one optional fallback (research R4, R5, R6)."""
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from functools import cache
 
@@ -10,6 +11,8 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_openai import ChatOpenAI
 
 from twiggy import config
+
+log = logging.getLogger("uvicorn.twiggy")
 
 # The primary gets at most this long per call, and never the last FALLBACK_RESERVE seconds of
 # the turn, so a configured fallback always has time inside the 30-second turn.
@@ -118,8 +121,16 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
             if last or not _worth_falling_back(error):
                 raise
             continue
-        usage = message.usage_metadata or {}
-        tokens_in, tokens_out = usage.get("input_tokens", 0), usage.get("output_tokens", 0)
+        usage = message.usage_metadata
+        if usage:
+            tokens_in, tokens_out = usage["input_tokens"], usage["output_tokens"]
+        else:  # no usage reported (some providers when streaming): never count a call as free
+            # ponytail: about 4 characters a token; under-counts tool schemas. Fine as a floor
+            # that keeps the daily cap moving; the warning says to check the provider.
+            log.warning("model %s sent no token usage; estimating", provider.name)
+            tokens_in = -(-sum(len(str(m.content)) for m in messages) // 4)
+            written = str(message.content) + (str(message.tool_calls) if message.tool_calls else "")
+            tokens_out = -(-len(written) // 4)
         meter.input_tokens += tokens_in
         meter.output_tokens += tokens_out
         meter.cost_micro_usd += cost_micro_usd(provider, tokens_in, tokens_out)

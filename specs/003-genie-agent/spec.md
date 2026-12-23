@@ -366,13 +366,15 @@ token is refused.
   success) so Spec 004 can report average tool calls, latency and cost.
 - **FR-016**: Chat turns MUST be limited to 20 a minute and 100 a day per user. Past either, the
   turn gets a fixed reply and no model call. Turns refused by a limit, vague-reply turns and
-  refused Confirm actions do not count toward the 100.
+  refused Confirm actions do not count toward the 100. The minute limit applies to every turn;
+  the 100 a day applies to turns that would call the model, so a yes or Confirm for an open
+  preview, which spends no model tokens, still places.
 - **FR-016a**: The service MUST keep a daily estimate of model spending in US dollars, the
   providers' currency (provider-reported input and output tokens times a dated price table),
   kept as integer micro-dollars (Principle V), reset at midnight IST. Past the cap
-  (an environment variable; first value 5 times the cost of one full eval run), every turn gets
-  the fixed reply "Genie is resting until tomorrow. You can still order through the API." with
-  no model call; REST and MCP keep working. A warning MUST be logged once when the day passes
+  (an environment variable; first value 5 times the cost of one full eval run), every turn that
+  would call the model gets the fixed reply "Genie is resting until tomorrow. You can still
+  order through the API." with no model call; REST and MCP keep working. A warning MUST be logged once when the day passes
   50% and once at 80% of the cap.
 - **FR-016b**: `POST /api/eval/token` MUST also be limited to 60 calls an hour per IP. The
   caller's address MUST come from a header that a live test on Render shows is the real client
