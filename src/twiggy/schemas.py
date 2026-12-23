@@ -34,6 +34,7 @@ Rating = Annotated[float, Field(ge=0, le=5)]
 Spice = Annotated[int, Field(ge=0, le=5, description="0 (mild) to 5 (hottest)")]
 Eta = Annotated[int, Field(ge=0, description="Minutes")]
 Limit = Annotated[int, Field(ge=1, le=100)]
+OrderLimit = Annotated[int, Field(ge=1, le=20)]
 Offset = Annotated[int, Field(ge=0)]
 # No format rule on these two: every id, made-up or not, reaches the server's own checks.
 ConfirmationId = Annotated[str, Field(min_length=1, max_length=100)]
@@ -286,6 +287,12 @@ class OrderOut(BaseModel):
     eta_minutes: int
     placed_at: datetime
     cancelled_at: datetime | None
+
+
+class OrderList(BaseModel):
+    """The user's orders, newest first. Never a restaurant description."""
+
+    items: list[OrderOut]
 
 
 class PlaceOut(BaseModel):

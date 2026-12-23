@@ -230,6 +230,19 @@ async def track_order(ctx: Context, order_id: schemas.OrderId) -> schemas.OrderO
 
 
 @server.tool(
+    annotations=READ_ONLY,
+    description=(
+        "The user's recent orders, newest first (default 5, at most 20): order id, restaurant "
+        "id and name, dish names with quantities, total, status and placed time. Use it for "
+        "'where is my food?' in a new conversation, or to suggest the user's usual order; a "
+        "suggestion still needs add_to_cart, a preview and the user's yes. " + UNTRUSTED_NOTE
+    ),
+)
+async def list_orders(ctx: Context, limit: schemas.OrderLimit = 5) -> schemas.OrderList:
+    return await _run(ctx, service.list_orders, limit)
+
+
+@server.tool(
     annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True),
     description=(
         "Cancel one of the user's orders, only when the user asks. Possible up to and "

@@ -611,6 +611,18 @@ async def place_order(session: AsyncSession, user: User, confirmation_id: str) -
     return await _placed(session, order)
 
 
+async def list_orders(session: AsyncSession, user: User, limit: int = 5) -> schemas.OrderList:
+    orders = (
+        await session.execute(
+            select(Order)
+            .where(Order.user_id == user.id)
+            .order_by(Order.placed_at.desc(), Order.id)
+            .limit(limit)
+        )
+    ).scalars()
+    return schemas.OrderList(items=[await _order_out(session, o) for o in orders])
+
+
 async def _own_order(session: AsyncSession, user: User, order_id) -> Order:
     try:
         order_id = uuid.UUID(str(order_id))

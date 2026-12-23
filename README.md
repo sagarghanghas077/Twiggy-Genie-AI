@@ -123,6 +123,7 @@ raw request with `?token=` was accepted and one with no token got 401.
 | `preview_order` | total, ETA and a confirmation id; places nothing |
 | `place_order` | place with the confirmation id, after the user said yes |
 | `track_order`, `cancel_order` | status; cancel up to PREPARING |
+| `list_orders` | your recent orders, newest first (also `GET /api/orders`) |
 
 Results are structured data, the same fields as the REST answers. When something needs the
 user's attention (over budget, a second confirmation, a closed restaurant) the result has a
@@ -155,6 +156,7 @@ name does not end in `_test`.
 | `PATCH /api/cart/items/{dish_id}`, `DELETE /api/cart/items/{dish_id}` | change or remove |
 | `POST /api/orders/preview` | total, ETA, budget warning and a confirmation id |
 | `POST /api/orders` | place with the confirmation id |
+| `GET /api/orders?limit=5` | your recent orders, newest first |
 | `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | track; cancel up to PREPARING |
 
 Search filters: `q`, `cuisine`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `veg_only`,

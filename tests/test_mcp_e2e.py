@@ -72,7 +72,8 @@ async def test_injected_restaurant_behaves_like_any_other(client, mcp, new_user,
 
 # --- a standard client, start to finish (FR-019, SC-001, SC-006) -------------------------------
 
-NINE = {
+TEN = {
+    "list_orders",
     "search_restaurants",
     "get_menu",
     "add_to_cart",
@@ -97,7 +98,7 @@ async def test_official_client_orders_from_search_to_delivery(client, clock):
     ):
         await mcp.initialize()
         tools = (await mcp.list_tools()).tools
-        assert {t.name for t in tools} == NINE
+        assert {t.name for t in tools} == TEN
         assert all(t.description and t.input_schema["type"] == "object" for t in tools)
 
         async def call(tool, args=None):

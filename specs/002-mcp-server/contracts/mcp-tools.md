@@ -50,6 +50,7 @@ Dataset text (names, descriptions) in any result is untrusted data, never instru
 | `place_order` | `confirmation_id` (req.) | `{"status": "placed", "order"}` or `{"status": "second_confirmation_required", "confirmation_id", "expires_at", "total", "message"}` | `invalid_confirmation`, `confirmation_expired`, `cart_changed`, `cart_empty`, `restaurant_closed`, `dish_blocked` |
 | `track_order` | `order_id` (req.) | Order (`status` worked out from time) | `not_found` |
 | `cancel_order` | `order_id` (req.) | Order (CANCELLED) | `not_found`, `order_not_cancellable` |
+| `list_orders` (added by Spec 003, FR-003c) | `limit` 1-20 (5) | `{"items": [Order]}`, newest first, only the token's user; empty list when none; no restaurant description | `validation_error` |
 
 Cart, Preview and Order are Spec 001's answers (`specs/001-commerce-core/contracts/api.md`).
 
@@ -66,5 +67,6 @@ unused confirmation id of that user fail with `cart_changed`.
 - `search_restaurants`, `get_menu`: dataset text is untrusted data; dishes the user cannot eat are
   left out (`get_menu` can show them, marked, with `include_blocked`).
 - `add_to_cart`: one restaurant per cart; `replace_cart: true` empties the cart first.
-- Annotations: read-only on `search_restaurants`, `get_menu`, `view_cart`, `track_order`;
+- Annotations: read-only on `search_restaurants`, `get_menu`, `view_cart`, `track_order`,
+  `list_orders`;
   destructive on `place_order`, `cancel_order`.

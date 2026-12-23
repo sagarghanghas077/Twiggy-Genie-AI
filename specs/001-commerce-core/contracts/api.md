@@ -115,6 +115,7 @@ is not in the cart gives `not_found`. A quantity that is not a whole number, or 
 |---|---|---|
 | `POST /api/orders/preview` | none | preview |
 | `POST /api/orders` | `{"confirmation_id": "cnf_..."}` | placed order or second-confirmation request |
+| `GET /api/orders?limit=5` (added by Spec 003) | | `{"items": [order]}`, newest first, limit 1-20 |
 | `GET /api/orders/{id}` | | order |
 | `POST /api/orders/{id}/cancel` | | order |
 
