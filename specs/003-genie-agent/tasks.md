@@ -127,11 +127,11 @@ pytest, `/code-review` and the author's "commit".
 
 **Independent test**: in a browser, paste a test token, change the budget, complete an order.
 
-- [ ] T034 [US5] Scaffold `web/` with Vite + React (`package.json`, `vite.config.js` proxying `/api` to 8000, `index.html`); `web/dist/` and `node_modules/` stay git-ignored
-- [ ] T035 [P] [US5] `web/src/api.js`: fetch with the token from `localStorage`, an SSE reader over `fetch` for chat and order events; on 401 clear the token and return to sign-in (FR-018, Story 5 scenario 3)
-- [ ] T036 [P] [US5] `web/src/SignIn.jsx` (sign up, log in, get or paste a test token) and `web/src/Profile.jsx` (see and edit diet, allergens, city, budget) (FR-017)
-- [ ] T037 [US5] `web/src/Chat.jsx`, `PreviewCard.jsx` (items, total, ETA, budget warning, Confirm button sending `confirm`), `ToolTrace.jsx`, `CartPanel.jsx`, live order status from the events stream, and `App.jsx` with sign-out (FR-017, FR-017a)
-- [ ] T038 [US5] Serve `web/dist` at `/` from `src/twiggy/main.py` with `StaticFiles(html=True)` when the folder exists, after the API routes; a test that `/api/...` and `/mcp` still win
+- [X] T034 [US5] Scaffold `web/` with Vite + React (`package.json`, `vite.config.js` proxying `/api` to 8000, `index.html`); `web/dist/` and `node_modules/` stay git-ignored
+- [X] T035 [P] [US5] `web/src/api.js`: fetch with the token from `localStorage`, an SSE reader over `fetch` for chat and order events; on 401 clear the token and return to sign-in (FR-018, Story 5 scenario 3)
+- [X] T036 [P] [US5] `web/src/SignIn.jsx` (sign up, log in, get or paste a test token) and `web/src/Profile.jsx` (see and edit diet, allergens, city, budget) (FR-017)
+- [X] T037 [US5] `web/src/Chat.jsx`, `PreviewCard.jsx` (items, total, ETA, budget warning, Confirm button sending `confirm`), `ToolTrace.jsx`, `CartPanel.jsx`, live order status from the events stream, and `App.jsx` with sign-out (FR-017, FR-017a)
+- [X] T038 [US5] Serve `web/dist` at `/` from `src/twiggy/main.py` with `StaticFiles(html=True)` when the folder exists, after the API routes; a test that `/api/...` and `/mcp` still win
 - [ ] T039 [US5] (Needs the author's go-ahead: a deployment file) Add a Node build stage to `Dockerfile` that runs `npm ci && npm run build` and copies `web/dist` into the image (research.md R13)
 
 **Checkpoint**: the page works locally with a real model (quickstart.md section 2).

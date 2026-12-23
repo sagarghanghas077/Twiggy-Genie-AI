@@ -3,9 +3,12 @@
 import logging
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from twiggy import db, errors, mcp_server, seed
@@ -60,3 +63,19 @@ async def log_path_only(request: Request, call_next):
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+def serve_web(folder: Path) -> None:
+    """The web page (web/, built by `npm run build`): index.html at / and its files under
+    /assets. Nothing catches other paths, so the API keeps its own 404 and 405 answers."""
+    if not folder.is_dir():
+        return
+
+    async def page():
+        return FileResponse(folder / "index.html")
+
+    app.add_api_route("/", page, include_in_schema=False, name="web")
+    app.mount("/assets", StaticFiles(directory=folder / "assets", check_dir=False), name="web")
+
+
+serve_web(Path("web/dist"))  # relative to where uvicorn starts: the repo, or /app in Docker

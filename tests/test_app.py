@@ -59,3 +59,37 @@ def test_no_header_is_trusted_without_a_proxy(monkeypatch):
     monkeypatch.setattr(config, "TRUST_CF_CONNECTING_IP", True)
     forged = {"CF-Connecting-IP": "203.0.113.7", "X-Forwarded-For": "198.51.100.1"}
     assert limits.client_address(request_with(forged)) == "10.9.9.9"
+
+
+# --- the web page (T038) -----------------------------------------------------------------------
+
+
+async def test_the_web_page_is_served_without_shadowing_the_api(client, tmp_path):
+    from twiggy.main import app, serve_web
+
+    (tmp_path / "index.html").write_text("<p>genie page</p>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("let genie = 1;")
+    before = list(app.router.routes)
+    # this test's page, not a real build that may sit in web/dist
+    app.router.routes[:] = [r for r in before if getattr(r, "name", None) != "web"]
+    serve_web(tmp_path)
+    try:
+        page = await client.get("/")
+        script = await client.get("/assets/app.js")
+        health = await client.get("/health")
+        unknown = await client.get("/api/nothing-here")
+        posted = await client.post("/api/nothing-here")
+        wrong_method = await client.get("/api/genie/chat")
+        me = await client.get("/api/me")
+        mcp = await client.post("/mcp", json={})
+    finally:
+        app.router.routes[:] = before
+    assert page.status_code == 200 and "genie page" in page.text
+    assert script.status_code == 200 and "genie" in script.text
+    assert health.json() == {"status": "ok"}
+    assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "not_found"
+    assert posted.status_code == 404
+    assert wrong_method.status_code == 405
+    assert me.status_code == 401 and me.json()["error"]["code"] == "unauthorized"
+    assert mcp.status_code == 401  # the MCP gate, not a static file
