@@ -304,3 +304,54 @@ class PlaceOut(BaseModel):
     confirmation_id: str | None = None
     expires_at: datetime | None = None
     message: str | None = None
+
+
+# --- Genie chat (specs/003-genie-agent/contracts/genie-api.md) ---------------------------------
+
+
+class ChatIn(BaseModel):
+    """One turn: a message, or the Confirm button's confirmation id. Never both."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: uuid.UUID | None = None
+    message: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+        | None
+    ) = None
+    confirm: ConfirmationId | None = None
+
+    @model_validator(mode="after")
+    def one_of(self):
+        if (self.message is None) == (self.confirm is None):
+            raise ValueError("send exactly one of message or confirm")
+        if "\x00" in (self.message or self.confirm):  # Postgres cannot store it
+            raise ValueError("text must not contain a NUL character")
+        return self
+
+
+class ToolCall(BaseModel):
+    name: str
+    args: dict
+    ok: bool
+    code: str | None = None  # the refusal code when ok is false
+
+
+class Usage(BaseModel):
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cost_micro_usd: int = 0
+
+
+class ChatOut(BaseModel):
+    conversation_id: uuid.UUID
+    turn_id: uuid.UUID
+    outcome: str
+    reply: str
+    preview: dict | None = None  # the card to show: preview_order's result plus "stage"
+    order: dict | None = None  # the order, when this turn placed one
+    tool_calls: list[ToolCall]
+    usage: Usage
+    provider: str | None = None
+    model: str | None = None
+    latency_ms: int

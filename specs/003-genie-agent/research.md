@@ -94,16 +94,18 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
 
 ## R7. Turn limit
 
-- **Decision**: LangGraph `recursion_limit = 1 + 2 × 8 = 17`. `GraphRecursionError` ends the
-  turn with the outcome `tool_limit` and a fixed reply.
-- **Rationale**: Proven: a model that always asks for a tool was stopped by
-  `recursion_limit=17` after 8 tool rounds.
+- **Decision**: the model step counts tool calls and stops the turn when the model asks for a 9th, with outcome `tool_limit`; LangGraph's `recursion_limit` (18) stays as a backstop. Code review found the step arithmetic off by one either way (17 allows 7 calls and an answer, 18 runs 9 calls); a test pins both edges. Either stop ends the turn with
+  the outcome `tool_limit` and a fixed reply.
+- **Rationale**: counting in our own code makes "8 tool calls" exact and readable, instead of
+  depending on how LangGraph counts steps.
 
 ## R8. Conversation state: our tables, no checkpointer
 
 - **Decision**: `conversations` and `turns` tables (data-model.md). The model's context is
-  rebuilt each turn from the last 10 turns' stored LangChain messages (`messages_to_dict`). No
-  LangGraph checkpointer.
+  rebuilt each turn from the last 10 turns' stored LangChain messages (`messages_to_dict`): the
+  latest two with their tool results, older ones as the user's words and Genie's replies only,
+  so the context stays small and cheap. A tool call cut off by the deadline is stored with a
+  `not_finished` result, so the history stays valid to replay. No LangGraph checkpointer.
 - **Rationale**: The open preview and ownership checks must be ours (FR-005, FR-011); turn
   records also give the daily limits and cost (FR-015, FR-016a), so one store serves all.
 

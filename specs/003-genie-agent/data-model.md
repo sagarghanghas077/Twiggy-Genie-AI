@@ -21,17 +21,19 @@ costs in US micro-dollars (1 USD = 1,000,000).
   expired or cart changed, code calls `preview_order` again: on success the new id opens as
   stage `first` and the new card is shown (a fresh yes is still needed); on failure the preview
   stays closed. Kept when the message is on the vague list.
-- **Retention**: conversations whose `updated_at` is older than 24 hours are deleted when a new
-  conversation is created (as Spec 001 does for old test users); their turns go with them. The
-  daily limits only look back to midnight IST, so this never changes a count.
+- **Retention**: when a new conversation is created, conversations whose `updated_at` is older
+  than 24 hours are deleted, and turns older than 48 hours. A conversation is touched (and its
+  row locked) when a turn loads it, so cleanup never removes one in use. Turns are not deleted
+  with their conversation or user (`SET NULL`), so today's spend and counts survive both.
 
 ## Turn (`turns`)
 
 | Field | Type | Rules |
 |---|---|---|
 | `id` | UUID, primary key | |
-| `conversation_id` | UUID, FK `conversations.id`, on delete cascade | |
-| `user_id` | UUID, FK `users.id`, on delete cascade | copied, so daily counts need no join |
+| `seq` | bigint identity, unique | replay order of a conversation's turns (`created_at` can tie) |
+| `conversation_id` | UUID, nullable, FK `conversations.id`, on delete set null | |
+| `user_id` | UUID, nullable, FK `users.id`, on delete set null | copied, so daily counts need no join; set null keeps the spend when a user is deleted |
 | `is_eval` | boolean | copied from `users.is_eval`; tags traces and eval results |
 | `created_at` | timestamptz, indexed | daily windows start at midnight IST |
 | `kind` | text | `message` or `confirm` (a Confirm button action) |

@@ -29,7 +29,7 @@ import pytest_asyncio  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 
-from twiggy import db, limits, rules, seed  # noqa: E402
+from twiggy import config, db, limits, rules, seed  # noqa: E402
 from twiggy.main import app  # noqa: E402
 
 
@@ -164,3 +164,38 @@ async def mcp(client):
         return r.json()["result"]
 
     return call
+
+
+@pytest.fixture
+def genie(monkeypatch):
+    """Genie with the scripted model, calling /mcp on the in-process app.
+
+    `genie.model` is the primary FakeModel: set `genie.model.script` before chatting.
+    `genie.fallback` is a second one, used only after `genie.use_fallback()`.
+    """
+    from types import SimpleNamespace
+
+    import httpx2
+
+    from tests.fake_model import FakeModel
+    from twiggy.agent import llm, mcp_tools
+
+    primary, fallback = FakeModel(), FakeModel()
+    options = [llm.Provider("primary", "fake-primary", primary, 150_000, 600_000)]
+    monkeypatch.setattr(config, "GENIE_API_KEY", "test-key")
+    monkeypatch.setattr(config, "GENIE_MCP_URL", "http://test/mcp")
+    monkeypatch.setattr(
+        mcp_tools,
+        "http_client",
+        lambda token: httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            base_url="http://test",
+            headers={"authorization": f"Bearer {token}"},
+        ),
+    )
+    monkeypatch.setattr(llm, "providers", lambda: options)
+
+    def use_fallback():
+        options.append(llm.Provider("fallback", "fake-fallback", fallback, 300_000, 900_000))
+
+    return SimpleNamespace(model=primary, fallback=fallback, use_fallback=use_fallback)

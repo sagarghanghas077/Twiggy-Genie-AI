@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from twiggy import db, errors, mcp_server, seed
-from twiggy.api import account, cart, catalogue, orders
+from twiggy.api import account, cart, catalogue, genie, orders
 
 # A child of uvicorn's logger, so lines show under uvicorn. Uvicorn's own access log is off
 # (--no-access-log) because it prints the query string, and /mcp?token= carries a token.
@@ -38,6 +38,7 @@ app.include_router(account.router)
 app.include_router(catalogue.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
+app.include_router(genie.router)
 # both spellings, so /mcp/ is never redirected (a redirect would repeat ?token= without our headers)
 for path in ("/mcp", "/mcp/"):
     app.add_route(path, mcp_server.McpGate(), include_in_schema=False)

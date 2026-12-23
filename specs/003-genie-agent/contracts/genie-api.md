@@ -67,7 +67,9 @@ Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`,
 `X-Accel-Buffering: no`.
 
 Errors: `401 unauthorized`; `404 not_found` (a conversation of another user, or unknown);
-`422` (both or neither of `message` and `confirm`, or text too long); `503 genie_unavailable`
+`409 turn_in_progress` (a turn of this conversation is still running: one at a time, so the
+open preview follows message order); `422` (both or neither of `message` and `confirm`, or text
+too long); `503 genie_unavailable`
 (no primary key configured). Limits and model failures are not errors: they answer `200` with
 their outcome, so the turn is recorded and the eval script sees it.
 

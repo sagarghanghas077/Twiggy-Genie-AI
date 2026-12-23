@@ -4,11 +4,13 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     String,
@@ -161,3 +163,71 @@ class OrderItem(Base):
     name: Mapped[str] = mapped_column(String)
     unit_price: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer)
+
+
+# Genie (specs/003-genie-agent/data-model.md)
+OUTCOMES = (
+    "answered",
+    "placed",
+    "second_confirmation",
+    "place_refused",
+    "vague",
+    "confirm_refused",
+    "limited",
+    "tool_limit",
+    "failed",
+)
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        CheckConstraint(
+            "open_preview_stage IS NULL OR open_preview_stage IN ('first', 'second')",
+            name="conversations_stage",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    open_preview_id: Mapped[str | None] = mapped_column(String)
+    open_preview_stage: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class Turn(Base):
+    __tablename__ = "turns"
+    __table_args__ = (
+        CheckConstraint(_in("kind", ("message", "confirm")), name="turns_kind"),
+        CheckConstraint(_in("outcome", OUTCOMES), name="turns_outcome"),
+        CheckConstraint(
+            "provider IS NULL OR provider IN ('primary', 'fallback')", name="turns_provider"
+        ),
+        CheckConstraint("char_length(user_text) <= 1000", name="turns_user_text"),
+        Index("turns_user_created", "user_id", "created_at"),
+        Index("turns_created", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)  # replay order
+    # SET NULL, not CASCADE: today's spend must survive deleting a user or a conversation, or
+    # the daily cost cap could be reset by evicting test users (FR-016a).
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    is_eval: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    kind: Mapped[str] = mapped_column(String)
+    user_text: Mapped[str] = mapped_column(String)
+    reply: Mapped[str] = mapped_column(String)
+    outcome: Mapped[str] = mapped_column(String)
+    messages: Mapped[list] = mapped_column(JSONB, default=list)  # replayed as context
+    tool_calls: Mapped[list] = mapped_column(JSONB, default=list)
+    provider: Mapped[str | None] = mapped_column(String)
+    model: Mapped[str | None] = mapped_column(String)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micro_usd: Mapped[int] = mapped_column(Integer, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
