@@ -339,12 +339,14 @@ async def _turn(
     )
     async with db.sessionmaker()() as session:
         row = await session.get(Conversation, conversation.id, with_for_update=True)
+        open_id = None
         if row is None:  # deleted with its user while the turn ran; the spend still counts
             turn.conversation_id = turn.user_id = None
         else:
             if not result.keep_preview:
                 row.open_preview_id, row.open_preview_stage = result.open_preview or (None, None)
             row.updated_at = rules.now()
+            open_id = row.open_preview_id
         session.add(turn)
         await session.commit()
 
@@ -354,6 +356,7 @@ async def _turn(
         "outcome": result.outcome,
         "reply": result.reply,
         "preview": result.preview,
+        "open_preview_id": open_id,
         "order": result.order,
         "tool_calls": result.tool_calls,
         "usage": {

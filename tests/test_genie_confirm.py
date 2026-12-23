@@ -63,9 +63,11 @@ async def test_vague_words_ask_again_and_keep_the_preview(client, new_user, geni
     for word in ("go for it", "OK"):
         answer = await say_to(client, headers, card, word, genie)
         assert answer["outcome"] == "vague" and answer["reply"] == confirm.VAGUE_REPLY
+        assert answer["open_preview_id"] == card["preview"]["confirmation_id"]  # still open
     assert genie.model.calls == calls and await order_count(session) == 0
     placed = await say_to(client, headers, card, "yes", genie)
     assert placed["outcome"] == "placed" and await order_count(session) == 1
+    assert placed["open_preview_id"] is None
 
 
 async def test_a_cart_changed_after_the_preview_places_nothing(client, new_user, genie, session):

@@ -349,6 +349,7 @@ class ChatOut(BaseModel):
     outcome: str
     reply: str
     preview: dict | None = None  # the card to show: preview_order's result plus "stage"
+    open_preview_id: str | None = None  # the preview a yes or Confirm would place now
     order: dict | None = None  # the order, when this turn placed one
     tool_calls: list[ToolCall]
     usage: Usage

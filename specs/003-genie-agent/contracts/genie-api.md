@@ -32,6 +32,7 @@ Answer `200` (JSON by default):
     "total": 520, "eta_minutes": 34,
     "over_budget": false, "over_by": 0, "requires_second_confirmation": false, "message": null
   },
+  "open_preview_id": "cnf_...",
   "order": null,
   "tool_calls": [
     {"name": "search_restaurants", "args": {"q": "chicken biryani"}, "ok": true, "code": null},
@@ -50,6 +51,8 @@ Answer `200` (JSON by default):
   `preview_order` result) or asked for the second yes (stage `second`: `confirmation_id`,
   `total`, `expires_at`, `message`), else null. A vague reply or a refused Confirm leaves the
   earlier card open and answers null. Built by code from tool results, never from model text.
+- `open_preview_id`: the preview a yes or Confirm would place after this turn, else null. The
+  page enables Confirm only on that card.
 - `order`: the `OrderOut` when this turn placed one (outcome `placed`), else null.
 - `tool_calls`: every tool call of the turn, including the code-made `place_order`.
 - Fixed replies (code, not the model): vague (`"Shall I place it? Reply yes or tap Confirm."`),

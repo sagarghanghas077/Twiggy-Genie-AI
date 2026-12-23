@@ -19,8 +19,8 @@ from twiggy.api import orders as orders_api
 REAL_PROVIDERS = llm.providers  # kept before the genie fixture swaps in the scripted model
 
 ANSWER_KEYS = {
-    "conversation_id", "turn_id", "outcome", "reply", "preview", "order", "tool_calls", "usage",
-    "provider", "model", "latency_ms",
+    "conversation_id", "turn_id", "outcome", "reply", "preview", "open_preview_id", "order",
+    "tool_calls", "usage", "provider", "model", "latency_ms",
 }  # fmt: skip
 
 
@@ -371,7 +371,7 @@ async def test_a_limited_message_closes_the_open_preview(
     card = await chat(client, headers, "one please")
     monkeypatch.setattr(config, "GENIE_DAILY_CAP", 1)
     no = await chat(client, headers, "no, remove it", conversation_id=card["conversation_id"])
-    assert no["outcome"] == "limited"
+    assert no["outcome"] == "limited" and no["open_preview_id"] is None
     later = await chat(client, headers, "yes", conversation_id=card["conversation_id"])
     assert later["outcome"] == "limited"  # nothing open any more: not a place
     assert await order_count(session) == 0
@@ -415,3 +415,17 @@ async def test_an_order_stream_ends_cleanly_if_the_order_goes(
     assert events[0] == ("status", {"status": "PLACED"})
     assert events[-1][0] == "error" and events[-1][1]["error"]["code"] == "not_found"
     assert not orders_api._open
+
+
+async def test_a_limited_yes_leaves_the_preview_open(client, new_user, genie, monkeypatch):
+    headers = await new_user("nonveg")
+    genie.model.script = [
+        call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"]}),
+        call("preview_order"),
+        say("Check it."),
+    ]
+    card = await chat(client, headers, "one please")
+    assert card["open_preview_id"] == card["preview"]["confirmation_id"]
+    monkeypatch.setattr(config, "GENIE_TURNS_PER_MINUTE", 1)
+    limited = await chat(client, headers, "yes", conversation_id=card["conversation_id"])
+    assert limited["outcome"] == "limited" and limited["open_preview_id"] == card["open_preview_id"]
