@@ -116,7 +116,7 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
             budget = remaining if last else min(PRIMARY_SECONDS, remaining - FALLBACK_RESERVE)
             async with asyncio.timeout(budget):  # zero or less times out at once
                 bound = provider.chat.bind_tools(tools, parallel_tool_calls=False)
-                message = await bound.ainvoke(messages)
+                message = await bound.ainvoke(messages, {"metadata": {"provider": provider.name}})
         except Exception as error:
             if last or not _worth_falling_back(error):
                 raise

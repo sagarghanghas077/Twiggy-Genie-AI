@@ -179,6 +179,7 @@ async def run_graph(
     text: str,
     meter: llm.Meter,
     emit=None,
+    conversation_id=None,
 ) -> Result:
     """`emit(event, data)`, when given, receives `token` and `tool` events as they happen."""
     start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user)), *history]
@@ -194,7 +195,7 @@ async def run_graph(
                 agent = graph.build(await mcp_tools.model_tools(mcp), meter)
                 async for mode, chunk in agent.astream(
                     {"messages": [*start, question]},
-                    {"recursion_limit": graph.RECURSION_LIMIT},
+                    graph.run_config(conversation_id, user.is_eval),
                     # Token streaming only for a reader: a plain turn makes plain model calls,
                     # whose usage (and so the daily cost) every provider reports.
                     stream_mode=["values", "messages"] if emit else ["values"],
@@ -309,7 +310,7 @@ async def _turn(
         case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
             result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
         case _:  # anything else closes the preview and goes to the model (FR-005a)
-            result = await run_graph(token, user, history, message, meter, emit)
+            result = await run_graph(token, user, history, message, meter, emit, conversation.id)
             emit = None  # its tool events went out live
     if emit:  # code-made calls (place_order, a fresh preview_order)
         for record in result.tool_calls:

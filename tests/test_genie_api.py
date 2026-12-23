@@ -281,6 +281,39 @@ async def test_order_events_close_after_cancelled_and_hide_other_users(client, n
     assert (await client.get(f"/api/orders/{order_id}/events")).status_code == 401
 
 
+# --- tracing (T033; research R12, FR-014) -----------------------------------------------------
+
+
+async def test_traced_inputs_never_hold_the_token(client, new_user, genie, monkeypatch):
+    """Everything a tracer would be handed: chain, model and tool inputs, and run metadata."""
+    from langchain_core.callbacks import AsyncCallbackHandler
+
+    from twiggy.agent import graph
+
+    seen: list[str] = []
+
+    class Recorder(AsyncCallbackHandler):
+        async def on_chain_start(self, serialized, inputs, **kw):
+            seen.append(repr((inputs, kw.get("metadata"))))
+
+        async def on_chat_model_start(self, serialized, messages, **kw):
+            seen.append(repr((messages, kw.get("metadata"))))
+
+        async def on_tool_start(self, serialized, input_str, **kw):
+            seen.append(repr((input_str, kw.get("inputs"), kw.get("metadata"))))
+
+    real = graph.run_config
+    monkeypatch.setattr(graph, "run_config", lambda *a: {**real(*a), "callbacks": [Recorder()]})
+    headers = await new_user()
+    token = headers["Authorization"].removeprefix("Bearer ")
+    genie.model.script = [call("view_cart"), say("Empty.")]
+    answer = await chat(client, headers, "my cart?")
+    traced = "\n".join(seen)
+    assert "view_cart" in traced and answer["conversation_id"] in traced  # it did record
+    assert "'is_eval': True" in traced and "'provider': 'primary'" in traced
+    assert token not in traced
+
+
 async def test_only_a_streamed_turn_asks_the_model_for_tokens(client, new_user, genie, monkeypatch):
     """A plain turn makes plain model calls, whose usage every provider reports (daily cost)."""
     from twiggy.agent import graph

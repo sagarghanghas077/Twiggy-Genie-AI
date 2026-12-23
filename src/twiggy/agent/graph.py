@@ -13,6 +13,17 @@ from twiggy.agent import llm
 RECURSION_LIMIT = 2 * config.GENIE_MAX_TOOL_CALLS + 2
 
 
+def run_config(conversation_id, is_eval: bool) -> dict:
+    """The run's settings. Tracing (LangSmith) is off unless LANGSMITH_TRACING and
+    LANGSMITH_API_KEY are set; LangChain reads them itself (research R12). The metadata names
+    the conversation, never the user's token, which lives only in the MCP client's headers."""
+    return {
+        "recursion_limit": RECURSION_LIMIT,
+        "run_name": "genie_turn",
+        "metadata": {"conversation_id": str(conversation_id), "is_eval": is_eval},
+    }
+
+
 class ToolLimit(Exception):
     """The model asked for one tool call more than a turn allows (FR-012)."""
 

@@ -115,7 +115,7 @@ pytest, `/code-review` and the author's "commit".
 - [X] T030 [P] [US6] Tests for T026 in `tests/test_genie_api.py`: the 21st turn in a minute and the 101st counted turn in a day get `limited` with no model call; `vague` turns do not count; a day over the cap gets the resting reply while REST and MCP still work
 - [X] T031 [US6] Add SSE to `POST /api/genie/chat` when `Accept: text/event-stream` (events `token`, `tool`, `done`, `error`; headers of contracts/genie-api.md) using `StreamingResponse`, and `GET /api/orders/{id}/events` in `src/twiggy/api/orders.py` (research.md R10; FR-017a)
 - [X] T032 [P] [US6] Tests for T031 in `tests/test_genie_api.py`: the stream ends with `done` holding the same answer as JSON; order events send the current status and close after `CANCELLED`; another user's order is 404
-- [ ] T033 [US6] Optional LangSmith tracing in `src/twiggy/agent/graph.py`: run metadata with conversation id, provider and `is_eval`, never the token; a test that no bearer token appears in the traced inputs (research.md R12; FR-014)
+- [X] T033 [US6] Optional LangSmith tracing in `src/twiggy/agent/graph.py`: run metadata with conversation id, provider and `is_eval`, never the token; a test that no bearer token appears in the traced inputs (research.md R12; FR-014)
 
 **Checkpoint**: all backend stories pass; Spec 004 can drive the API.
 
