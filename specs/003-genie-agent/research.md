@@ -159,6 +159,13 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
   forged, and that `True-Client-IP` and `CF-Connecting-IP` come from Cloudflare in front of
   Render (undocumented by Render). Tasks T027 and T028 fix `client_address` and prove the fix
   live before the hourly limit is turned on.
+- **Live result after T027 (2026-12-26, `TRUST_CF_CONNECTING_IP=1`, main 34f8d27)**: 31 calls
+  to `/api/eval/token` within 11 seconds from one address: calls 1-30 got 200, the 31st got
+  429 `too_many_requests`. One more with a forged `X-Forwarded-For` got 429 from the app. One
+  more carrying a forged `CF-Connecting-IP` (alone, or with forged `X-Forwarded-For` and
+  `True-Client-IP`) got 403 "error code: 1000" from Cloudflare itself (`Server: cloudflare`):
+  Cloudflare refuses a caller that sends that header, so it never reaches Render and cannot be
+  forged. T028 passes; T029 may add the hourly limit.
 
 ## R12. Tracing: LangSmith, optional
 
