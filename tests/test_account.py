@@ -24,6 +24,32 @@ async def signup(client, **changes):
     return await client.post("/api/auth/signup", json={**SIGNUP, **changes})
 
 
+async def test_allergen_names_are_forgiving_at_signup_update_and_test_token(client):
+    r = await signup(client, allergens=["Groundnuts", "milk"])
+    assert r.status_code == 200 and r.json()["user"]["allergens"] == ["dairy", "peanut"]
+    headers = bearer(r.json()["token"])
+    me = await client.put("/api/me", headers=headers, json={"allergens": ["Tree nuts", "eggs"]})
+    assert me.status_code == 200 and me.json()["allergens"] == ["egg", "tree_nut"]
+    token = await client.post(
+        "/api/eval/token", json={"diet": "veg", "allergens": ["soya"], "city": "Pune"}
+    )
+    me = await client.get("/api/me", headers=bearer(token.json()["token"]))
+    assert me.json()["allergens"] == ["soy"]
+
+
+async def test_an_unknown_allergen_is_422_everywhere(client):
+    assert (await signup(client, allergens=["nutmeg"])).status_code == 422
+    headers = bearer((await signup(client)).json()["token"])
+    r = await client.put("/api/me", headers=headers, json={"allergens": ["peanut", "nutmeg"]})
+    assert r.status_code == 422 and "allowed: dairy" in r.text
+    token = await client.post(
+        "/api/eval/token", json={"diet": "veg", "allergens": ["nutmeg"], "city": "Pune"}
+    )
+    assert token.status_code == 422
+    me = await client.get("/api/me", headers=headers)
+    assert me.json()["allergens"] == ["peanut"]  # the refused update changed nothing
+
+
 async def test_signup_then_login(client):
     r = await signup(client)
     assert r.status_code == 200

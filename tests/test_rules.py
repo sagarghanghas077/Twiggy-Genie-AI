@@ -107,6 +107,37 @@ def test_allergens_cleaned_and_unknown_rejected():
         rules.normalise_allergens(["gluten", "kryptonite"])
 
 
+@pytest.mark.parametrize(
+    ("written", "meant"),
+    [
+        ("Peanut", "peanut"), ("peanuts", "peanut"), ("Groundnut", "peanut"),
+        ("groundnuts", "peanut"), ("Tree nuts", "tree_nut"), ("tree-nut", "tree_nut"),
+        ("cashew", "tree_nut"), ("Almonds", "tree_nut"), ("walnut", "tree_nut"),
+        ("pistachio", "tree_nut"), ("eggs", "egg"), ("milk", "dairy"), ("Lactose", "dairy"),
+        ("paneer", "dairy"), ("cheese", "dairy"), ("butter", "dairy"), ("ghee", "dairy"),
+        ("curd", "dairy"), ("wheat", "gluten"), ("MAIDA", "gluten"), ("soya", "soy"),
+        ("soybean", "soy"), ("prawns", "shellfish"), ("shrimp", "shellfish"),
+        ("crab", "shellfish"), ("lobster", "shellfish"),
+    ],
+)  # fmt: skip
+def test_allergen_aliases_cases_and_plurals(written, meant):
+    assert rules.normalise_allergens([written]) == [meant]
+
+
+def test_nuts_means_both_nuts_and_duplicates_go():
+    assert rules.normalise_allergens(["nuts"]) == ["peanut", "tree_nut"]
+    assert rules.normalise_allergens(["Nut"]) == ["peanut", "tree_nut"]
+    assert rules.normalise_allergens(["milk", "Paneer", "dairy", "groundnut"]) == [
+        "dairy",
+        "peanut",
+    ]
+
+
+def test_an_unknown_allergen_lists_the_accepted_names():
+    with pytest.raises(ValueError, match="allowed: dairy, gluten, soy, peanut, tree_nut"):
+        rules.normalise_allergens(["nutmeg"])
+
+
 # --- distance and ETA --------------------------------------------------------------------------
 
 
