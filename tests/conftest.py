@@ -181,7 +181,7 @@ def genie(monkeypatch):
     from twiggy.agent import llm, mcp_tools
 
     primary, fallback = FakeModel(), FakeModel()
-    options = [llm.Provider("primary", "fake-primary", primary, 150_000, 600_000)]
+    options = [llm.Provider("primary", "fake-primary", primary, 150_000, 600_000, 30_000)]
     monkeypatch.setattr(config, "GENIE_API_KEY", "test-key")
     monkeypatch.setattr(config, "GENIE_MCP_URL", "http://test/mcp")
     monkeypatch.setattr(
@@ -196,6 +196,8 @@ def genie(monkeypatch):
     monkeypatch.setattr(llm, "providers", lambda: options)
 
     def use_fallback():
-        options.append(llm.Provider("fallback", "fake-fallback", fallback, 300_000, 900_000))
+        options.append(
+            llm.Provider("fallback", "fake-fallback", fallback, 300_000, 900_000, 300_000)
+        )
 
     return SimpleNamespace(model=primary, fallback=fallback, use_fallback=use_fallback)

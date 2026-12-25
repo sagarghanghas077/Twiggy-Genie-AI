@@ -27,6 +27,7 @@ class Provider:
     chat: BaseChatModel
     price_in: int  # micro-USD per million tokens
     price_out: int
+    price_cache: int  # for input tokens read from the provider's cache
 
 
 @dataclass
@@ -38,6 +39,7 @@ class Meter:
     model: str | None = None
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0  # part of input_tokens
     cost_micro_usd: int = 0
     tool_calls: int = 0
 
@@ -65,7 +67,12 @@ def providers() -> list[Provider]:
         chat = _chat(config.GENIE_BASE_URL, config.GENIE_API_KEY, config.GENIE_MODEL)
         out.append(
             Provider(
-                "primary", config.GENIE_MODEL, chat, config.GENIE_PRICE_IN, config.GENIE_PRICE_OUT
+                "primary",
+                config.GENIE_MODEL,
+                chat,
+                config.GENIE_PRICE_IN,
+                config.GENIE_PRICE_OUT,
+                config.GENIE_PRICE_CACHE,
             )
         )
     if out and all(
@@ -83,14 +90,24 @@ def providers() -> list[Provider]:
                 chat,
                 config.GENIE_FALLBACK_PRICE_IN,
                 config.GENIE_FALLBACK_PRICE_OUT,
+                config.GENIE_FALLBACK_PRICE_IN,  # ponytail: no cache price for the fallback
             )
         )
     return out
 
 
-def cost_micro_usd(provider: Provider, input_tokens: int, output_tokens: int) -> int:
-    """Rounded up, in integers only (constitution V)."""
-    return -(-(input_tokens * provider.price_in + output_tokens * provider.price_out) // 1_000_000)
+def cost_micro_usd(
+    provider: Provider, input_tokens: int, output_tokens: int, cached: int = 0
+) -> int:
+    """Rounded up, in integers only (constitution V). `cached` is the part of input read from
+    the provider's cache, at its lower price."""
+    cached = min(max(cached, 0), input_tokens)
+    total = (
+        (input_tokens - cached) * provider.price_in
+        + cached * provider.price_cache
+        + output_tokens * provider.price_out
+    )
+    return -(-total // 1_000_000)
 
 
 def _worth_falling_back(error: BaseException) -> bool:
@@ -134,8 +151,10 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
                 raise
             continue
         usage = message.usage_metadata
+        cached = 0
         if usage:
             tokens_in, tokens_out = usage["input_tokens"], usage["output_tokens"]
+            cached = (usage.get("input_token_details") or {}).get("cache_read") or 0
         else:  # no usage reported (some providers when streaming): never count a call as free
             # ponytail: about 4 characters a token; under-counts tool schemas. Fine as a floor
             # that keeps the daily cap moving; the warning says to check the provider.
@@ -145,7 +164,8 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
             tokens_out = -(-len(written) // 4)
         meter.input_tokens += tokens_in
         meter.output_tokens += tokens_out
-        meter.cost_micro_usd += cost_micro_usd(provider, tokens_in, tokens_out)
+        meter.cache_read_tokens += min(cached, tokens_in)
+        meter.cost_micro_usd += cost_micro_usd(provider, tokens_in, tokens_out, cached)
         if meter.provider != "fallback":  # a turn the fallback helped is a fallback turn
             meter.provider = provider.name
         meter.model = provider.model

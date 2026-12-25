@@ -65,6 +65,11 @@ GENIE_API_KEY = os.environ.get("GENIE_API_KEY", "")
 GENIE_MODEL = os.environ.get("GENIE_MODEL", "")
 GENIE_PRICE_IN = micro_usd(os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15"))
 GENIE_PRICE_OUT = micro_usd(os.environ.get("GENIE_PRICE_OUT_USD_PER_M", "0.60"))
+# Input tokens the provider reports as cache reads; unset, they cost the full input price.
+GENIE_PRICE_CACHE = micro_usd(
+    os.environ.get("GENIE_PRICE_CACHE_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15")
+)
 GENIE_FALLBACK_BASE_URL = os.environ.get("GENIE_FALLBACK_BASE_URL", "")
 GENIE_FALLBACK_API_KEY = os.environ.get("GENIE_FALLBACK_API_KEY", "")  # empty: no fallback
 GENIE_FALLBACK_MODEL = os.environ.get("GENIE_FALLBACK_MODEL", "")

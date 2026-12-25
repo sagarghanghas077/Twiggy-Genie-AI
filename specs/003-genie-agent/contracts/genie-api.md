@@ -39,7 +39,7 @@ Answer `200` (JSON by default):
     {"name": "add_to_cart", "args": {"dish_id": "D0412", "quantity": 2}, "ok": true, "code": null},
     {"name": "preview_order", "args": {}, "ok": true, "code": null}
   ],
-  "usage": {"input_tokens": 9120, "output_tokens": 210, "cost_micro_usd": 1494},
+  "usage": {"input_tokens": 9120, "output_tokens": 210, "cache_read_tokens": 0, "cost_micro_usd": 1494},
   "provider": "primary",
   "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
   "latency_ms": 4210

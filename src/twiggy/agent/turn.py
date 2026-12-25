@@ -383,6 +383,7 @@ async def _turn(
         "usage": {
             "input_tokens": meter.input_tokens,
             "output_tokens": meter.output_tokens,
+            "cache_read_tokens": meter.cache_read_tokens,
             "cost_micro_usd": meter.cost_micro_usd,
         },
         "provider": meter.provider,

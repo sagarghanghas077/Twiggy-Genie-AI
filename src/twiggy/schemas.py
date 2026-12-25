@@ -340,6 +340,7 @@ class ToolCall(BaseModel):
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0  # part of input_tokens, priced lower
     cost_micro_usd: int = 0
 
 

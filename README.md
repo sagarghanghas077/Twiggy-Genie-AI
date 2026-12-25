@@ -205,6 +205,7 @@ production); `.env.example` lists them all.
 | `GENIE_API_KEY`, `GENIE_MODEL` | the model key and id; without a key the chat answers 503 |
 | `GENIE_BASE_URL` | any OpenAI-compatible endpoint; default Doubleword |
 | `GENIE_PRICE_IN_USD_PER_M`, `GENIE_PRICE_OUT_USD_PER_M` | the model's price, for the cost cap |
+| `GENIE_PRICE_CACHE_USD_PER_M` | the price of input tokens the provider reads from its cache (empty: the input price) |
 | `GENIE_DAILY_CAP_USD` | the day's model spending for all users; default 1.00 |
 | `GENIE_FALLBACK_*` | an optional second model, used after a 429, 503 or timeout; set its prices, or the primary's are used |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | optional tracing |

@@ -33,7 +33,12 @@ async def test_the_answer_has_the_contract_shape(client, new_user, genie):
     genie.model.script = [say("Hello.")]
     answer = await chat(client, await new_user(), "hi")
     assert set(answer) == ANSWER_KEYS
-    assert set(answer["usage"]) == {"input_tokens", "output_tokens", "cost_micro_usd"}
+    assert set(answer["usage"]) == {
+        "input_tokens",
+        "output_tokens",
+        "cache_read_tokens",
+        "cost_micro_usd",
+    }
     assert answer["latency_ms"] >= 0 and answer["outcome"] == "answered"
 
 
@@ -387,6 +392,28 @@ async def test_a_call_with_no_usage_is_estimated_not_free(client, new_user, geni
     assert answer["usage"]["cost_micro_usd"] > 0
 
 
+async def test_cache_reads_cost_the_cache_price(client, new_user, genie):
+    from langchain_core.messages import AIMessage
+
+    usage = {
+        "input_tokens": 1000,
+        "output_tokens": 20,
+        "total_tokens": 1020,
+        "input_token_details": {"cache_read": 800},
+    }
+    genie.model.script = [AIMessage(content="Hello.", usage_metadata=usage)]
+    answer = await chat(client, await new_user(), "hi")
+    # 200 x 0.15 + 800 x 0.03 + 20 x 0.60 per million: 30 + 24 + 12 micro-USD
+    assert answer["usage"]["cache_read_tokens"] == 800
+    assert answer["usage"]["cost_micro_usd"] == 66
+
+
+def test_cache_reads_are_never_more_than_the_input():
+    provider = llm.Provider("primary", "m", None, 150_000, 600_000, 30_000)
+    assert llm.cost_micro_usd(provider, 1000, 0, cached=5000) == 30  # all 1000 at the cache price
+    assert llm.cost_micro_usd(provider, 1000, 0, cached=-5) == 150  # nonsense counts as none
+
+
 async def test_the_minute_limit_meets_every_kind_of_turn(client, new_user, genie, monkeypatch):
     monkeypatch.setattr(config, "GENIE_TURNS_PER_MINUTE", 2)
     headers = await new_user()
@@ -477,7 +504,7 @@ async def test_a_provider_that_refuses_parallel_tool_calls_is_asked_without_it(
 
     picky = Picky()
     picky.script = [say("Hello.")]
-    options = [llm.Provider("primary", "picky", picky, 150_000, 600_000)]
+    options = [llm.Provider("primary", "picky", picky, 150_000, 600_000, 150_000)]
     monkeypatch.setattr(llm, "providers", lambda: options)  # after the genie fixture's own
     answer = await chat(client, await new_user(), "hi")
     assert answer["outcome"] == "answered" and answer["reply"] == "Hello."

@@ -73,6 +73,7 @@ costs in US micro-dollars (1 USD = 1,000,000).
 | `GENIE_API_KEY` | empty | primary key; empty means chat answers `genie_unavailable` |
 | `GENIE_MODEL` | empty | primary model id, confirmed with `GET /v1/models` |
 | `GENIE_PRICE_IN_USD_PER_M`, `GENIE_PRICE_OUT_USD_PER_M` | `0.15`, `0.60` | at or above the listed prices of `deepseek-ai/DeepSeek-V4-Flash-0731` (research R6, changed 2026-12-24); read with `Decimal` into integer micro-USD per million tokens (150000, 600000), never a float |
+| `GENIE_PRICE_CACHE_USD_PER_M` | empty (the input price) | input tokens the provider reports as cache reads (`input_token_details.cache_read`) cost this instead; the answer's `usage.cache_read_tokens` shows how many (added 2026-12-25) |
 | `GENIE_FALLBACK_BASE_URL`, `GENIE_FALLBACK_API_KEY`, `GENIE_FALLBACK_MODEL`, `GENIE_FALLBACK_PRICE_IN_USD_PER_M`, `GENIE_FALLBACK_PRICE_OUT_USD_PER_M` | empty | the fallback; off while its key is empty; unset prices take the primary's, so it is never counted as free |
 | `GENIE_DAILY_CAP_USD` | `1.00` | daily spend cap, 5 × one estimated eval run (research R6); read with `Decimal` into integer micro-USD |
 | `GENIE_MCP_URL` | `http://127.0.0.1:{PORT}/mcp` | where Genie's MCP client connects |

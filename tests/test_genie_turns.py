@@ -33,7 +33,12 @@ async def test_a_scripted_turn_runs_through_mcp(client, new_user, genie):
         {"name": "search_restaurants", "args": {"q": "dosa", "limit": 1}, "ok": True, "code": None}
     ]
     assert "place_order" not in genie.model.offered and "list_orders" in genie.model.offered
-    assert answer["usage"] == {"input_tokens": 2000, "output_tokens": 40, "cost_micro_usd": 324}
+    assert answer["usage"] == {
+        "input_tokens": 2000,
+        "output_tokens": 40,
+        "cache_read_tokens": 0,
+        "cost_micro_usd": 324,
+    }
     assert answer["provider"] == "primary" and answer["model"] == "fake-primary"
 
 
