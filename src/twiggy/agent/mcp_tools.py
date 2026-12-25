@@ -17,6 +17,9 @@ from mcp.client.streamable_http import streamable_http_client
 from twiggy import config
 
 HIDDEN = {"place_order"}  # only code places an order, never the model (FR-003, FR-005)
+# Tools that only read: the same call again in one turn returns the earlier result without
+# calling /mcp. Any other tool may change the cart or an order, so it forgets those results.
+READ_ONLY = {"search_restaurants", "get_menu", "view_cart", "track_order", "list_orders"}
 
 # FR-010b: cancel_order runs only when the user's own latest message asks to cancel the order,
 # so text inside a tool result cannot cancel one. One cancel_order call a turn, and never
@@ -94,9 +97,18 @@ async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool
     `user_text` is the user's latest message, the only thing that can ask for a cancel."""
 
     cancels = [asks_to_cancel(user_text)]  # one cancel_order call a turn, whatever its result
+    reads = {}  # (name, arguments) -> result, for READ_ONLY calls since the last change
 
     def wrap(tool) -> StructuredTool:
         async def run(**kwargs) -> str:
+            if tool.name in READ_ONLY:
+                key = (tool.name, json.dumps(kwargs, sort_keys=True))
+                if key not in reads:
+                    reads[key] = json.dumps(
+                        without_descriptions(await call(mcp, tool.name, kwargs))
+                    )
+                return reads[key]
+            reads.clear()  # the cart or an order may change: earlier reads may be stale
             if tool.name != "cancel_order":
                 return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
             if not cancels[0]:

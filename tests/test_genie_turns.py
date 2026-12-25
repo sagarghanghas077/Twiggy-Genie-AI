@@ -567,3 +567,31 @@ async def test_one_cancel_call_a_turn_whatever_its_result(client, new_user, geni
     ]
     status = (await client.get(f"/api/orders/{order_id}", headers=headers)).json()["status"]
     assert status != "CANCELLED"
+
+
+async def test_a_repeated_read_in_one_turn_does_not_call_mcp_again(
+    client, new_user, genie, monkeypatch
+):
+    sent = []
+    real = mcp_tools.call
+
+    async def counted(mcp, name, args):
+        sent.append(name)
+        return await real(mcp, name, args)
+
+    monkeypatch.setattr(mcp_tools, "call", counted)
+    headers = await new_user("nonveg")
+    search = call("search_restaurants", {"q": "biryani"})
+    genie.model.script = [
+        search,
+        call("search_restaurants", {"q": "biryani"}),  # the same call: the earlier result
+        call("view_cart", {}),
+        call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"], "quantity": 1}),
+        call("view_cart", {}),  # after a change: /mcp again, so the cart is not stale
+        say("Done."),
+    ]
+    answer = await chat(client, headers, "biryani")
+    assert [c["ok"] for c in answer["tool_calls"]] == [True] * 5
+    assert sent == ["search_restaurants", "view_cart", "add_to_cart", "view_cart"]
+    cart = json.loads(genie.model.seen[-1].content)
+    assert [i["dish_id"] for i in cart["items"]] == [OPEN_BLR[0]["id"]]
