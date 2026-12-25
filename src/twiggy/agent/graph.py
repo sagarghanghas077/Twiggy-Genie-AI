@@ -49,13 +49,22 @@ class ToolLimit(Exception):
     """The model asked for one tool call more than a turn allows (FR-012)."""
 
 
+class Stuck(ToolLimit):
+    """The forced answer failed: an error, or a tool call when none was allowed."""
+
+
 def build(tools: list, meter: llm.Meter):
     async def model(state: MessagesState) -> dict:
-        stuck = repeating(state["messages"])  # then answer with what it has, in words
-        message = await llm.invoke(state["messages"], tools, meter, answer_only=stuck)
+        if repeating(state["messages"]):  # then answer with what it has, in words
+            try:
+                message = await llm.invoke(state["messages"], tools, meter, answer_only=True)
+            except Exception as error:  # any failure ends the turn with a fixed reply
+                raise Stuck from error
+            if message.tool_calls:
+                raise Stuck
+            return {"messages": [message]}
+        message = await llm.invoke(state["messages"], tools, meter)
         if message.tool_calls:
-            if stuck:
-                raise ToolLimit  # called a tool when told not to: stop as at the limit
             if meter.tool_calls == config.GENIE_MAX_TOOL_CALLS:
                 raise ToolLimit  # the 9th call never runs
             meter.tool_calls += 1

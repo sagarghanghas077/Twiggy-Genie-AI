@@ -633,6 +633,20 @@ async def test_three_identical_reads_make_the_next_model_call_answer_in_words(
     assert sent == ["search_restaurants"]  # the repeats came from the turn's reuse cache
 
 
+async def test_a_failed_forced_answer_ends_with_the_fixed_reply(client, session, new_user, genie):
+    genie.model.script = [biryani_search(), biryani_search(), biryani_search(), RuntimeError()]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "failed" and answer["reply"] == turn.STUCK  # an error, counted
+    assert answer["preview"] is None and await order_count(session) == 0
+
+
+async def test_a_tool_call_on_the_forced_answer_ends_with_the_fixed_reply(client, new_user, genie):
+    genie.model.script = [biryani_search() for _ in range(4)]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "tool_limit" and answer["reply"] == turn.STUCK
+    assert len(answer["tool_calls"]) == 3  # the fourth never ran
+
+
 async def test_two_identical_calls_and_a_different_one_keep_the_tools(client, new_user, genie):
     genie.model.script = [biryani_search(), biryani_search(), call("view_cart"), say("Done.")]
     answer = await chat(client, await new_user("nonveg"), "biryani")
