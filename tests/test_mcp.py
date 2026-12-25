@@ -3,7 +3,7 @@
 import json
 import logging
 
-from twiggy import config, mcp_server
+from twiggy import config, mcp_server, schemas
 
 RESTAURANTS = {
     r["id"]: r for r in json.loads((config.DATA_DIR / "restaurants.json").read_text("utf-8"))
@@ -263,6 +263,8 @@ async def test_every_tool_is_described_and_search_cannot_show_blocked(client, ne
         assert tool["description"] and tool["inputSchema"]["type"] == "object"
     assert "include_blocked" not in listed["search_restaurants"]["inputSchema"]["properties"]
     assert "include_blocked" in listed["get_menu"]["inputSchema"]["properties"]
+    for name in ("search_restaurants", "get_menu"):  # the safety note is part of the contract
+        assert "note" in listed[name]["outputSchema"]["properties"]
 
 
 async def test_menu_hides_allergens_and_shows_them_marked_when_asked(mcp, new_user):
@@ -275,12 +277,14 @@ async def test_menu_hides_allergens_and_shows_them_marked_when_asked(mcp, new_us
     assert shellfish
     menu = ok(await mcp("get_menu", {"restaurant_id": "R099"}, headers=headers))
     assert not shellfish & {d["id"] for d in menu["dishes"]}
+    assert menu["note"] == schemas.SAFE_NOTE
     full = ok(
         await mcp("get_menu", {"restaurant_id": "R099", "include_blocked": True}, headers=headers)
     )
     for d in full["dishes"]:
         if d["id"] in shellfish:
             assert not d["orderable"] and "contains shellfish" in d["blocked_reasons"]
+    assert full["note"] == schemas.BLOCKED_NOTE  # not "safe": unsafe dishes are listed
 
 
 async def test_closed_restaurant_is_marked_with_a_message(mcp, new_user):
@@ -289,6 +293,7 @@ async def test_closed_restaurant_is_marked_with_a_message(mcp, new_user):
     page = ok(await mcp("search_restaurants", {"limit": 100}, headers=headers))
     hit = next(h for h in page["items"] if h["id"] == "R013")
     assert hit["is_open"] is False and hit["message"] == note
+    assert page["note"] == schemas.SAFE_NOTE
     menu = ok(await mcp("get_menu", {"restaurant_id": "R013"}, headers=headers))
     assert menu["message"] == note
     assert all(d["blocked_reasons"] == ["restaurant closed"] for d in menu["dishes"])
@@ -305,7 +310,7 @@ async def test_menu_ids_are_checked(mcp, new_user):
 
 async def test_no_match_is_an_empty_page(mcp, new_user):
     page = ok(await mcp("search_restaurants", {"q": "zzzz-nothing"}, headers=await new_user()))
-    assert page == {"items": [], "total": 0}
+    assert page == {"items": [], "total": 0, "note": schemas.SAFE_NOTE}
 
 
 async def test_menu_tool_matches_the_rest_menu(client, mcp, new_user):

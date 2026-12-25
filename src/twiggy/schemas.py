@@ -202,15 +202,29 @@ class RestaurantHitWithDishes(RestaurantHit):
     dishes: list[DishBrief]  # up to 5, all safe for the user and within every filter
 
 
+SAFE_NOTE = (
+    "Every dish listed is already filtered for this user's diet and allergies and is safe for "
+    "them to eat. A closed restaurant or another city can still stop an order: check is_open, "
+    "orderable and message before offering a dish."
+)
+BLOCKED_NOTE = (
+    "Dishes with orderable false cannot be ordered; blocked_reasons says why, and only a diet or "
+    "allergy reason means the dish is unsafe for this user. Every other dish listed is safe for "
+    "them to eat and can be ordered."
+)
+
+
 class McpRestaurantPage(BaseModel):
     items: list[RestaurantHitWithDishes]
     total: int
+    note: str = SAFE_NOTE  # search never lists a dish the user cannot eat
 
 
 class Menu(BaseModel):
     restaurant: RestaurantOut
     dishes: list[DishOut]
     message: str | None = None  # set when the user must know something (closed)
+    note: str = SAFE_NOTE  # BLOCKED_NOTE when unsafe dishes were asked for
 
 
 # --- cart --------------------------------------------------------------------------------------

@@ -239,6 +239,7 @@ async def get_menu(
         restaurant=schemas.RestaurantOut.model_validate(restaurant),
         dishes=[view for view, _ in found],
         message=None if restaurant.is_open else CLOSED_NOTE,
+        note=schemas.BLOCKED_NOTE if p.include_blocked else schemas.SAFE_NOTE,
     )
 
 

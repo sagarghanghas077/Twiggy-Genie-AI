@@ -85,6 +85,9 @@ Answers: search gives `{"items": [...], "total": n}`; a menu gives `{"restaurant
 A restaurant's `description` is plain text for display only.
 A restaurant in search and a menu carry `message` (Spec 002): "Closed now: its dishes cannot be
 ordered." when the restaurant is closed, else `null`.
+A menu also carries `note`: every dish listed fits the user's diet and allergies, or, with
+`include_blocked=true`, that dishes with `orderable: false` cannot be ordered (`blocked_reasons`
+says why).
 
 ## Cart
 
