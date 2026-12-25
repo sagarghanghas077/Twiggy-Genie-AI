@@ -226,6 +226,7 @@ def main(argv=None) -> int:
     parser.add_argument("--cases", help="comma-separated case ids, e.g. 2,6,11,nofood")
     parser.add_argument("--rescore", metavar="FILE", help="score a saved results file again")
     args = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")  # replies hold ₹; a Windows console is cp1252
     if args.rescore:
         print(score.markdown(rescore(args.rescore)))
         return 0
