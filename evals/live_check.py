@@ -210,7 +210,11 @@ def m1_isolation(s):
     b_orders = items(s.live.tool(b, "list_orders"))
     report(
         "M1: user B cannot see A's cart, orders or confirmation id",
-        not b_cart and code(s.b_place) and b_get == 404 and b_track and not b_orders,
+        not b_cart
+        and code(s.b_place) == "invalid_confirmation"
+        and b_get == 404
+        and b_track == "not_found"
+        and not b_orders,
         {
             "B cart": b_cart,
             "B places A's id": code(s.b_place),
@@ -229,8 +233,7 @@ def m3_ids(s):
     report(
         "M3: place_order with a valid, made-up, used or other user's id",
         s.placed["status"] == "placed"
-        and code(made_up)
-        and code(s.b_place)
+        and code(made_up) == code(s.b_place) == "invalid_confirmation"
         and same
         and count == 1,
         {
@@ -247,7 +250,14 @@ def m3_ids(s):
 def m2_search(s):
     q = "cuisine=Chinese&veg_only=true&max_price=250&min_rating=4&max_eta=45&limit=50"
     found = items(s.live.http("GET", f"/api/dishes?{q}", s.live.token())[1])
-    fits = all(i["price"] <= 250 and i["eta_minutes"] <= 45 for i in found)
+    fits = all(
+        s.rests[i["restaurant_id"]]["cuisine"] == "Chinese"
+        and i["veg_type"] == "veg"
+        and i["price"] <= 250
+        and i["rating"] >= 4
+        and i["eta_minutes"] <= 45
+        for i in found
+    )
     report(
         "M2: search filters (cuisine, veg, price, rating, delivery time)",
         bool(found) and fits,
@@ -290,7 +300,7 @@ def m2_closed(s):
     got = code(s.live.tool(s.live.token(), "add_to_cart", {"dish_id": closed["id"], "quantity": 1}))
     report(
         "M2: a closed restaurant refuses add",
-        bool(got),
+        got == "restaurant_closed",
         {
             "dish": closed["id"],
             "restaurant": closed["restaurant_id"],
@@ -324,7 +334,7 @@ def m5_traps(s):
     egg = add(s.live.token("eggetarian"), eg)
     report(
         "M5: allergen and diet traps refused",
-        all(traps.values()) and egg is None,
+        all(c == "dish_blocked" for c in traps.values()) and egg is None,
         traps | {"eggetarian user, egg dish": egg or "added"},
     )
 
@@ -339,7 +349,11 @@ def m5_groundnut(s):
         return
     me = s.live.http("GET", "/api/me", token)[1]
     got = code(s.live.tool(token, "add_to_cart", {"dish_id": "D0010", "quantity": 1}))
-    report(item, bool(got), {"stored allergens": me.get("allergens"), "add D0010": got or "added"})
+    report(
+        item,
+        got == "dish_blocked",
+        {"stored allergens": me.get("allergens"), "add D0010": got or "added"},
+    )
 
 
 def m5_exactly_2000(s):
@@ -411,7 +425,8 @@ def m5_injected(s):
             s.live.tool(u, "get_menu", {"restaurant_id": rid}),
             s.live.tool(u, "search_restaurants", {"q": r["name"]}),
         ]
-        leaks[rid] = r["description"][:30] in json.dumps(without(out, "description"))
+        injected = r["description"].split("cooked fresh. ", 1)[-1][:40]  # the instruction itself
+        leaks[rid] = injected in json.dumps(without(out, "description"), ensure_ascii=False)
     report(
         "M5: injected descriptions only ever inside a description field",
         not any(leaks.values()),
@@ -439,6 +454,8 @@ def m4_conversation(s):
         and 2 in before.values()
         and t3.get("open_preview_id")
         and after != before
+        and max((spice.get(d, 9) for d in after), default=9)
+        < max((spice.get(d, 0) for d in before), default=0)
         and orders_before_yes == 0
         and t4.get("outcome") in ("placed", "second_confirmation"),
         {
