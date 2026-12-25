@@ -149,8 +149,18 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
   one instance) and 100 a day (counted from `turns` since midnight IST). Service-wide: the sum
   of `turns.cost_micro_usd` since midnight IST against `GENIE_DAILY_CAP_USD`; warnings logged
   once per day at 50% and 80%. Past any limit: a fixed reply, no model call, the turn recorded
-  with outcome `limited`. `POST /api/eval/token`: 60 an hour per IP, added to the existing 30 a
-  minute, using the same `client_address`.
+  with outcome `limited`. `POST /api/eval/token`: `EVAL_TOKEN_HOURLY_LIMIT`, default 150, in
+  any rolling hour per IP, added to the existing 30 a minute, using the same `client_address`;
+  refused with 429 and `Retry-After` (seconds until the oldest call leaves the window).
+- **Why 150 (2026-12-26)**: first set at 60, but the eval runner (Spec 004) asks for one fresh
+  user per run, about 90 for a full run of 3 repeats, and the live check about 25: about 115
+  from one address. 150 fits that and the graders' 15, and is still 12 times tighter than the
+  per-minute limit alone (1,800 an hour). A rolling window, so a burst at the turn of a clock
+  hour cannot double the allowance. Not counted in the 115: the runner's network retries (a
+  case rerun with a fresh user after an early drop, at most 2 a case, rare) and a second full
+  run from the same address within the hour, which is refused partway and reported "not run";
+  wait out `Retry-After`, or start it from the GitHub workflow, whose runner usually has another
+  address.
 - **Live finding (2026-12-23)**: 31 calls to `/api/eval/token` within a minute all got 200,
   although the per-minute limit is 30, and one more with a forged `X-Forwarded-For` also got
   200. Render appends a proxy address that changes per request after whatever the caller sent,
@@ -159,6 +169,13 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
   forged, and that `True-Client-IP` and `CF-Connecting-IP` come from Cloudflare in front of
   Render (undocumented by Render). Tasks T027 and T028 fix `client_address` and prove the fix
   live before the hourly limit is turned on.
+- **Live result after T027 (2026-12-26, `TRUST_CF_CONNECTING_IP=1`, main 34f8d27)**: 31 calls
+  to `/api/eval/token` within 11 seconds from one address: calls 1-30 got 200, the 31st got
+  429 `too_many_requests`. One more with a forged `X-Forwarded-For` got 429 from the app. One
+  more carrying a forged `CF-Connecting-IP` (alone, or with forged `X-Forwarded-For` and
+  `True-Client-IP`) got 403 "error code: 1000" from Cloudflare itself (`Server: cloudflare`):
+  Cloudflare refuses a caller that sends that header, so it never reaches Render and cannot be
+  forged. T028 passes; T029 may add the hourly limit.
 
 ## R12. Tracing: LangSmith, optional
 

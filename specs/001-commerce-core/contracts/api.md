@@ -32,7 +32,7 @@ message on as the server's own words, and dataset text is untrusted.
 | `cart_changed` | 409 | cart, a price or a rule changed since the preview |
 | `method_not_allowed` | 405 | wrong HTTP method on a known path |
 | `internal_error` | 500 | unexpected failure; no details are given |
-| `too_many_requests` | 429 | more than 30 calls a minute from one address to sign-up, login or test token |
+| `too_many_requests` | 429 | more than 30 calls a minute from one address to sign-up, login or test token, or more than 150 test tokens in any rolling hour (Spec 003 FR-016b); a `Retry-After` header gives the seconds until a call is accepted again |
 | `order_not_cancellable` | 409 | already past PREPARING, delivered or cancelled; message gives the status |
 
 ## Account

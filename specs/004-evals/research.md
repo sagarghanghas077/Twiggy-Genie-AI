@@ -70,8 +70,9 @@
 ## E7. Cost cap and pacing
 
 - **Decision**: the runner sums each turn's `usage.cost_micro_usd` and prints the run's total.
-  Before the first real run the author sets `GENIE_DAILY_CAP_USD=2.00` on Render (estimate: a
-  full run of 3 repeats is about $0.55, research 003 R6). Test tokens are requested at most one
+  The live cap stays at `GENIE_DAILY_CAP_USD=1.00` on Render: measured runs of 1 repeat on
+  25-26 Dec cost $0.06 to $0.10, so a full run of 3 repeats is about $0.17 to $0.31, within a
+  third of the cap ($0.33). Test tokens are requested at most one
   every 2.5 seconds (24 a minute, under the 30 limit). A `limited` outcome, a 429 or a 503 marks
   that run "not run" with the reason and the runner goes on.
 - **Rationale**: FR-011, FR-011a, SC-002.

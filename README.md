@@ -60,7 +60,9 @@ curl -X POST https://twiggy-genie-sgvu.onrender.com/api/eval/token \
 - `city`: `Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai` or `Pune` (any case)
 - `budget`: whole rupees, optional
 
-The token lasts 24 hours. One address may ask for 30 tokens a minute. Send it as
+The token lasts 24 hours. One address may ask for 30 tokens a minute and 150 in any rolling
+hour (enough for a full eval run plus a live check, not two full runs back to back); past
+either, the answer is 429 with a `Retry-After` header giving the seconds to wait. Send it as
 `Authorization: Bearer <token>`:
 
 ```bash
@@ -214,13 +216,15 @@ production); `.env.example` lists them all.
 | `GENIE_FALLBACK_*` | an optional second model, used after a 429, 503 or timeout; set its prices, or the primary's are used |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | optional tracing |
 | `TRUST_FORWARDED_FOR`, `TRUST_CF_CONNECTING_IP` | which proxy header names the caller (below) |
+| `RATE_LIMIT_PER_MINUTE`, `EVAL_TOKEN_HOURLY_LIMIT` | calls a minute per address on sign-up, login and test tokens (30); test tokens per address in any rolling hour (150) |
 
-**Per-address limits on Render:** the 30-a-minute limit on sign-up, login and test tokens counts
-each caller's address. On Render the usual header (`X-Forwarded-For`) ends in a proxy address
-that changes with each request, so this limit does not hold there yet. Reading
-`CF-Connecting-IP` instead is built but switched off until a live test shows callers cannot
-forge it. The per-user Genie limits and the spending cap do not depend on addresses and always
-hold.
+**Per-address limits on Render:** the limits on sign-up, login and test tokens count each
+caller's address. On Render the usual header (`X-Forwarded-For`) ends in a proxy address that
+changes with each request, so the address comes from `CF-Connecting-IP`, set by Cloudflare in
+front of Render (`TRUST_CF_CONNECTING_IP=1`). A live test on 26 Dec 2026 showed the 31st call
+in a minute is refused and a forged header does not get around it: Cloudflare itself refuses a
+caller that sends `CF-Connecting-IP`. The per-user Genie limits and the spending cap do not
+depend on addresses and always hold.
 
 ## Known limitations
 

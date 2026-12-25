@@ -272,6 +272,8 @@ alone, so nothing is kept between requests and any instance can answer.
 | Tool calls per turn | 8 | a confused model cannot loop |
 | Turn time | 30 seconds | a slow provider gives a plain error, not a hung page |
 | Open order-status streams per user | 5 | each one reads the database once a second |
+| Calls per address per minute | 30 on sign-up, login and test tokens (`RATE_LIMIT_PER_MINUTE`) | open routes cannot be flooded |
+| Test tokens per address per hour | 150 in any rolling hour (`EVAL_TOKEN_HOURLY_LIMIT`); 429 with `Retry-After` | each makes a user; 150 fits a full eval run plus a live check (about 115) and the graders (about 15) |
 
 - A turn past a limit gets a fixed reply and no model call, and is recorded as `limited`.
   Limited, vague and refused-Confirm turns do not count toward the 100.
@@ -282,9 +284,12 @@ alone, so nothing is kept between requests and any instance can answer.
   per million tokens times the reported tokens, rounded up), so no float is ever summed. If a
   provider reports no usage, the call is estimated at four characters a token and a warning is
   logged; it is never counted as free. Warnings are logged at 50% and 80% of the cap.
-- The per-minute limit and the stream count live in the process's memory. They are correct
-  only while the service runs as one instance (it does, on Render). With more instances, move
-  them to Postgres or Redis.
+- The per-minute and hourly address limits and the stream count live in the process's memory.
+  They are correct only while the service runs as one instance (it does, on Render), and a
+  restart forgets them. With more instances, move them to Postgres or Redis.
+- Only the first refusal per address in each window is logged, with the limit it hit and only
+  the first half of the address, never a token; when the window resets, one more line gives how
+  many were refused. A flood cannot fill the log.
 
 ## Limits we chose to live with
 
@@ -292,15 +297,16 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
 
 - Search filters one city's 500 dishes in Python after a SQL pre-filter, so each rule has one
   copy. Move ETA into SQL if the catalogue grows.
-- The rate limit on sign-up, login and test tokens is kept in the process's memory: right for
-  one instance, reset on restart.
+- The rate limits on sign-up, login and test tokens (30 a minute; test tokens also 150 in a
+  rolling hour) are kept in the process's memory: right for one instance, reset on restart.
 - `X-Forwarded-For` is trusted only when `TRUST_FORWARDED_FOR=1`; without it, everyone shares
   one limit, which is safe but strict.
 - **Per-IP limits on Render (research R11).** A live test on 23 Dec 2026 showed that the last
   `X-Forwarded-For` entry on Render is a proxy address that changes with each request, so the
   30-a-minute limit per address never triggered there. `CF-Connecting-IP`, set by Cloudflare
   in front of Render, names the real caller. It is read only when `TRUST_CF_CONNECTING_IP=1`,
-  and that switch stays off until a live test shows a caller cannot forge it (T028).
+  set on Render since the live test on 26 Dec 2026 (T028): the 31st call in a minute got 429,
+  a forged `X-Forwarded-For` got 429, and a forged `CF-Connecting-IP` got 403 from Cloudflare.
 - `/api/eval/token` is open by design. Beyond 5,000 live test users the oldest are removed, so
   a flood cannot lock the endpoint for others.
 

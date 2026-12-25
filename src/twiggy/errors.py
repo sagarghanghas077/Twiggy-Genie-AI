@@ -29,11 +29,12 @@ CODES = {
 
 
 class AppError(Exception):
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, headers: dict[str, str] | None = None):
         super().__init__(message)
         self.code = code
         self.status = CODES[code]
         self.message = message
+        self.headers = headers  # such as Retry-After on a 429
 
 
 def _body(code: str, message: str) -> dict:
@@ -41,7 +42,7 @@ def _body(code: str, message: str) -> dict:
 
 
 async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(_body(exc.code, exc.message), status_code=exc.status)
+    return JSONResponse(_body(exc.code, exc.message), status_code=exc.status, headers=exc.headers)
 
 
 async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:

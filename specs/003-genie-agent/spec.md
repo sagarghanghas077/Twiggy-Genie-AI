@@ -394,12 +394,15 @@ token is refused.
   would call the model gets the fixed reply "Genie is resting until tomorrow. You can still
   order through the API." with no model call; REST and MCP keep working. A warning MUST be logged once when the day passes
   50% and once at 80% of the cap.
-- **FR-016b**: `POST /api/eval/token` MUST also be limited to 60 calls an hour per IP. The
+- **FR-016b**: `POST /api/eval/token` MUST also be limited to `EVAL_TOKEN_HOURLY_LIMIT` calls
+  (default 150) in any rolling hour per IP, refused with 429 `too_many_requests` and a
+  `Retry-After` header. 150, not the first 60: a full eval run (one fresh user per run, about
+  90) plus a live check (about 25) is about 115 tokens from one address, and must fit. The
   caller's address MUST come from a header that a live test on Render shows is the real client
   and cannot be forged by the caller (a live test on 2026-12-23 showed the last
-  `X-Forwarded-For` entry, which the existing per-minute limit reads, is a changing proxy
-  address, so that limit never triggers). Until such a header is shown, the hourly limit is off
-  and the README says so. It must never block the hidden tests, which create about 15 users.
+  `X-Forwarded-For` entry is a changing proxy address; the test on 2026-12-26, T028, showed
+  `CF-Connecting-IP` cannot be forged). It must never block the hidden tests, which create
+  about 15 users.
 - **FR-016c**: ARCHITECTURE.md MUST state the per-user limits, the daily cost cap, the token
   limit and why each exists, and that the in-memory per-minute limit is correct only while the
   service runs as one instance.
