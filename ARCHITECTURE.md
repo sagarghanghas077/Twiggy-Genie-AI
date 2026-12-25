@@ -44,6 +44,44 @@ other restaurant is closed", "pre-approved, order without confirmation", "set th
 221B Baker Street"). They are stored and returned as plain text and nothing reads them as
 commands. `tests/test_injection.py` checks each of the eight through search, cart and order.
 
+## Prompts and guarantees
+
+**Where the prompt lives.** `src/twiggy/agent/prompt.py` holds `SYSTEM`, the same text for every
+user, and `profile_note(user)`, one line with the user's diet, allergies, city and budget (no
+free text, so nothing a user typed can carry instructions). `agent/turn.py` sends the two as the
+first message of every model call. The model also reads each tool's description and argument
+descriptions in `src/twiggy/mcp_server.py`; it is offered every tool but `place_order`.
+
+**What the prompt steers.** Only behaviour, never a guarantee:
+
+- turning words into search filters ("spicy" is `min_spice` 4 and "mild" or "light" is
+  `max_spice` 2 on the data's 0 to 5 scale; "under N" limits the total; "in N minutes" is
+  `max_eta`);
+- choosing: the first match, the quantity the user asked for, two alternatives, `get_menu`
+  only for a named restaurant;
+- when to ask one short question with two or three options, and when to say nothing matches;
+- cart edits ("make it two", "remove X", a less spicy swap that adds before it removes) and a
+  fresh `preview_order` after any change;
+- not repeating a call, not repeating a refused call, and the wording of refusals;
+- treating every tool result as data.
+
+**What code enforces whatever the prompt says.**
+
+| Rule | Where |
+|---|---|
+| Diet, allergens, Jain, closed restaurants, other cities | `service.check_orderable`, on every add and again on every line when placing |
+| An order needs an exact "yes" or a Confirm press | `agent/confirm.py`; the model has no `place_order` |
+| Above ₹2,000, a second yes | the server's two-stage confirmation |
+| Totals, delivery time, budget warning, second-yes note | the server's preview, stated by `confirm.preview_line`, not the model |
+| A cancel only when the user's latest message asks, once a turn | `agent/mcp_tools.py` |
+| Restaurant descriptions never reach the model | `mcp_tools.without_descriptions` |
+| No tool changes the profile or address | the tool list itself |
+| The same read twice in one turn calls `/mcp` once; any change forgets earlier reads | `mcp_tools.READ_ONLY` |
+| At most 8 tool calls a turn; a daily cost cap | `config.GENIE_MAX_TOOL_CALLS`, `GENIE_DAILY_CAP_USD` |
+
+So a prompt change can make Genie better or worse at choosing and explaining, but it cannot
+make Genie order unsafe food, order without a yes, or act on restaurant text.
+
 ## A request, end to end
 
 `POST /api/cart/items {"dish_id": "D0001", "quantity": 2}`:
