@@ -148,3 +148,14 @@ async def test_position_must_be_near_the_city(client, session):
     near = await client.put("/api/me", headers=bearer(token), json={"lat": lat + 0.1, "lng": lng})
     assert near.status_code == 200  # about 11 km away
     assert (await session.execute(select(User).where(User.email == "asha@example.com"))).one()
+
+
+async def test_changing_city_with_an_old_position_says_what_to_do(client, session):
+    lat, lng = await service.city_centre(session, "Bengaluru")
+    token = (await signup(client, lat=lat, lng=lng)).json()["token"]
+    r = await client.put("/api/me", headers=bearer(token), json={"city": "Mumbai"})
+    assert r.status_code == 422 and "new lat/lng" in r.json()["error"]["message"]
+    r = await client.put(
+        "/api/me", headers=bearer(token), json={"city": "Mumbai", "lat": None, "lng": None}
+    )
+    assert r.status_code == 200 and r.json()["city"] == "Mumbai" and r.json()["lat"] is None

@@ -1,0 +1,48 @@
+# Run the Genie evals against a deployed URL from GitHub's network, started by hand.
+# No secrets: the runner uses only the public test-token endpoint of the URL given.
+name: eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Live URL to evaluate
+        default: https://twiggy-genie-sgvu.onrender.com
+        required: true
+      repeats:
+        description: Runs per case
+        default: "1"
+        required: true
+      cases:
+        description: Optional comma-separated case ids (empty runs every case)
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350  # GitHub's limit is 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Run the evals
+        timeout-minutes: 320  # stops before the job does, so the upload still runs
+        env:  # inputs go through the environment, never pasted into the script
+          BASE_URL: ${{ inputs.base_url }}
+          REPEATS: ${{ inputs.repeats }}
+          CASES: ${{ inputs.cases }}
+        run: |
+          args=(--base-url "$BASE_URL" --repeats "$REPEATS")
+          if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi
+          uv run python -m evals.run "${args[@]}"
+      - name: Keep the results file
+        if: always()  # a run with "not run" cases exits 1 but its file is still wanted
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ github.run_number }}
+          path: evals/results/*.json
+          if-no-files-found: warn

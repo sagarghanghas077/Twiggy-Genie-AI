@@ -1,13 +1,22 @@
-"""The Twiggy commerce API."""
+"""The Twiggy commerce API and, at /mcp, its MCP server."""
 
+import logging
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from twiggy import db, errors, seed
-from twiggy.api import account
+from twiggy import db, errors, mcp_server, seed
+from twiggy.api import account, cart, catalogue, genie, orders
+
+# A child of uvicorn's logger, so lines show under uvicorn. Uvicorn's own access log is off
+# (--no-access-log) because it prints the query string, and /mcp?token= carries a token.
+access_log = logging.getLogger("uvicorn.twiggy")
 
 
 @asynccontextmanager
@@ -15,7 +24,8 @@ async def lifespan(_: FastAPI):
     async with db.sessionmaker()() as session:
         await seed.seed(session)  # idempotent: a restart changes nothing
     try:
-        yield
+        async with mcp_server.session_manager.run():
+            yield
     finally:
         await db.engine().dispose()
 
@@ -28,8 +38,45 @@ app.add_exception_handler(RequestValidationError, errors.validation_error_handle
 
 
 app.include_router(account.router)
+app.include_router(catalogue.router)
+app.include_router(cart.router)
+app.include_router(orders.router)
+app.include_router(genie.router)
+# both spellings, so /mcp/ is never redirected (a redirect would repeat ?token= without our headers)
+for path in ("/mcp", "/mcp/"):
+    app.add_route(path, mcp_server.McpGate(), include_in_schema=False)
+
+
+@app.middleware("http")
+async def log_path_only(request: Request, call_next):
+    """One line per request with the path only: never the query string or a header."""
+    start, status = time.perf_counter(), 500  # 500 unless an answer comes back
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        ms = (time.perf_counter() - start) * 1000
+        access_log.info("%s %s %d %.0fms", request.method, request.url.path, status, ms)
 
 
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+def serve_web(folder: Path) -> None:
+    """The web page (web/, built by `npm run build`): index.html at / and its files under
+    /assets. Nothing catches other paths, so the API keeps its own 404 and 405 answers."""
+    if not folder.is_dir():
+        return
+
+    async def page():
+        # always checked again: after a deploy it names new asset files, and the old ones go
+        return FileResponse(folder / "index.html", headers={"Cache-Control": "no-cache"})
+
+    app.add_api_route("/", page, include_in_schema=False, name="web")
+    app.mount("/assets", StaticFiles(directory=folder / "assets", check_dir=False), name="web")
+
+
+serve_web(Path("web/dist"))  # relative to where uvicorn starts: the repo, or /app in Docker

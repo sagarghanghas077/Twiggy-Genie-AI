@@ -5,6 +5,7 @@ change a value with monkeypatch.
 """
 
 import os
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -42,4 +43,53 @@ MAX_QUANTITY = 20
 MIN_PASSWORD_LENGTH = 8
 MAX_POSITION_KM = 50  # a profile position must be this close to its city centre
 LOGIN_TOKEN_DAYS = 7
+EVAL_USER_CAP = 5000  # live test users kept; the oldest make room beyond this
+# 1 only behind a proxy that writes X-Forwarded-For. The Dockerfile sets 1 for Render; off
+# locally, where anyone could forge the header.
+TRUST_FORWARDED_FOR = os.environ.get("TRUST_FORWARDED_FOR", "0") == "1"
+# Off until a live test shows Cloudflare always overwrites the header (research.md R11, T028).
+TRUST_CF_CONNECTING_IP = os.environ.get("TRUST_CF_CONNECTING_IP", "0") == "1"
+RATE_LIMIT_PER_MINUTE = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "30"))  # per IP, per route
 EVAL_TOKEN_HOURS = 24
+
+
+def micro_usd(value: str) -> int:
+    """A dollar amount from the environment as integer micro-dollars (constitution V)."""
+    return int(Decimal(value or "0") * 1_000_000)
+
+
+# Genie's language model (specs/003-genie-agent/data-model.md "Config"). Prices are micro-USD
+# per million tokens, so 0.15 becomes 150000 and no float is ever summed.
+GENIE_BASE_URL = os.environ.get("GENIE_BASE_URL") or "https://api.doubleword.ai/v1"
+GENIE_API_KEY = os.environ.get("GENIE_API_KEY", "")
+GENIE_MODEL = os.environ.get("GENIE_MODEL", "")
+GENIE_PRICE_IN = micro_usd(os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15"))
+GENIE_PRICE_OUT = micro_usd(os.environ.get("GENIE_PRICE_OUT_USD_PER_M", "0.60"))
+# Input tokens the provider reports as cache reads; unset, they cost the full input price.
+GENIE_PRICE_CACHE = micro_usd(
+    os.environ.get("GENIE_PRICE_CACHE_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15")
+)
+GENIE_FALLBACK_BASE_URL = os.environ.get("GENIE_FALLBACK_BASE_URL", "")
+GENIE_FALLBACK_API_KEY = os.environ.get("GENIE_FALLBACK_API_KEY", "")  # empty: no fallback
+GENIE_FALLBACK_MODEL = os.environ.get("GENIE_FALLBACK_MODEL", "")
+# Unset fallback prices take the primary's, so a fallback is never counted as free.
+GENIE_FALLBACK_PRICE_IN = micro_usd(
+    os.environ.get("GENIE_FALLBACK_PRICE_IN_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15")
+)
+GENIE_FALLBACK_PRICE_OUT = micro_usd(
+    os.environ.get("GENIE_FALLBACK_PRICE_OUT_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_OUT_USD_PER_M", "0.60")
+)
+GENIE_DAILY_CAP = micro_usd(os.environ.get("GENIE_DAILY_CAP_USD", "1.00"))
+GENIE_MCP_URL = (
+    os.environ.get("GENIE_MCP_URL") or f"http://127.0.0.1:{os.environ.get('PORT') or 8000}/mcp"
+)
+
+# Fixed by the Spec 003 spec.
+GENIE_MAX_TOOL_CALLS = 8
+GENIE_TURN_SECONDS = 30
+GENIE_TURNS_PER_MINUTE = 20
+GENIE_TURNS_PER_DAY = 100
+GENIE_CONTEXT_TURNS = 10

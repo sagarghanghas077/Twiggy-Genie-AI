@@ -15,6 +15,8 @@ from twiggy import config
 
 @lru_cache
 def engine() -> AsyncEngine:
+    if not config.DATABASE_URL:
+        raise SystemExit("DATABASE_URL is not set (see .env.example)")
     # pool_pre_ping: Neon suspends idle connections; test them before use.
     return create_async_engine(config.DATABASE_URL, pool_pre_ping=True)
 

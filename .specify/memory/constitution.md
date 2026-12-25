@@ -35,8 +35,9 @@ contains a secret MUST NOT be committed.
 Rationale: the repo will be public, and leaked keys are hard to undo.
 
 ### V. Money Is An Integer
-Prices, totals and limits MUST be whole rupees and MUST NEVER be floats. The server MUST compute
-all totals.
+Order prices, totals and budgets MUST be whole rupees and MUST NEVER be floats. The server MUST
+compute all totals. Language-model spending (provider prices, turn costs, the daily cap) is in US
+dollars, the providers' currency, and MUST be kept as integer micro-dollars, never floats.
 Rationale: float rounding and client-side totals are a common source of wrong bills.
 
 ### VI. Dataset Ids Are Fixed
@@ -97,4 +98,4 @@ Versioning follows semver: MAJOR for removing or redefining a principle, MINOR f
 widening it, PATCH for wording fixes. Every spec, plan and review MUST check compliance with
 these principles. Runtime guidance lives in `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
+**Version**: 1.1.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-23

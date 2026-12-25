@@ -26,7 +26,7 @@ def now() -> datetime:
 
 
 def normalise_diet(value: str) -> str:
-    key = value.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+    key = _fold(value)
     if key not in DIETS:
         raise ValueError(f"diet must be one of {', '.join(DIETS)}")
     return key
@@ -40,13 +40,22 @@ def normalise_city(value: str) -> str:
     raise ValueError(f"city must be one of {', '.join(CITIES)}")
 
 
+def _fold(value: str) -> str:
+    return value.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
+
+
+_ALLERGEN_KEYS = {_fold(a): a for a in ALLERGENS}
+
+
 def normalise_allergens(values: list[str]) -> list[str]:
-    cleaned = {v.strip().lower() for v in values}
-    unknown = cleaned - set(ALLERGENS)
+    cleaned, unknown = set(), []
+    for value in values:
+        if _fold(value) in _ALLERGEN_KEYS:
+            cleaned.add(_ALLERGEN_KEYS[_fold(value)])
+        else:
+            unknown.append(value)
     if unknown:
-        raise ValueError(
-            f"unknown allergen {', '.join(sorted(unknown))}; allowed: {', '.join(ALLERGENS)}"
-        )
+        raise ValueError(f"unknown allergen {', '.join(unknown)}; allowed: {', '.join(ALLERGENS)}")
     return sorted(cleaned)
 
 
@@ -63,7 +72,7 @@ def hide_reasons(user, dish) -> list[str]:
     if user.diet in ("veg", "jain") and dish.veg_type == "egg":
         reasons.append("contains egg")
     if user.diet in ("veg", "jain", "eggetarian") and dish.veg_type == "nonveg":
-        reasons.append("not vegetarian")
+        reasons.append("contains meat or fish")
     if user.diet == "jain" and not dish.jain_friendly:
         reasons.append("not Jain-friendly")
     return list(dict.fromkeys(reasons))  # same reason twice (egg allergy on an egg dish) once

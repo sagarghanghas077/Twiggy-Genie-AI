@@ -1,0 +1,255 @@
+"""Story 2: money never moves without a clear yes (specs/003-genie-agent, FR-005 to FR-006)."""
+
+import asyncio
+
+from tests.fake_model import call, say
+from tests.test_genie_turns import chat
+from tests.test_orders import OPEN_BLR, cart_for, fill, order_count, place
+from twiggy import config
+from twiggy.agent import confirm, mcp_tools
+from twiggy.models import Conversation
+
+CHEAP = OPEN_BLR[0]["id"]
+
+
+async def opened(client, headers, genie, lines=((CHEAP, 1),)):
+    """The model fills the cart and previews it; returns the answer with the open card."""
+    genie.model.script = [*(call("add_to_cart", {"dish_id": d, "quantity": q}) for d, q in lines)]
+    genie.model.script += [call("preview_order"), say("Check the card.")]
+    answer = await chat(client, headers, "order it")
+    assert answer["preview"]["stage"] == "first"
+    return answer
+
+
+async def say_to(client, headers, answer, text, genie, model_reply="OK."):
+    genie.model.script = [say(model_reply)]
+    return await chat(client, headers, text, conversation_id=answer["conversation_id"])
+
+
+def test_the_word_lists():
+    assert confirm.normalise("  Yes,   PLEASE! ") == "yes please"
+    open_ = ("cnf_a", "first")
+    assert confirm.decide(open_, "Place it.", None) == "place"
+    assert confirm.decide(open_, "go for it", None) == "vague"
+    assert confirm.decide(open_, "yes, make it two", None) == "run_graph"
+    assert confirm.decide(None, "yes", None) == "run_graph"  # nothing open: the model answers
+    assert confirm.decide(open_, None, "cnf_a") == "place"
+    assert confirm.decide(open_, None, "cnf_b") == "confirm_refused"
+    assert confirm.decide(None, None, "cnf_a") == "confirm_refused"
+
+
+async def test_place_order_is_never_offered_to_the_model(client, new_user, genie):
+    await opened(client, await new_user("nonveg"), genie)
+    assert "place_order" not in genie.model.offered
+
+
+async def test_yes_with_a_change_closes_the_preview_and_asks_the_model(
+    client, new_user, genie, session
+):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    calls = genie.model.calls
+    answer = await say_to(client, headers, card, "yes, make it two", genie, "Two it is?")
+    assert answer["outcome"] == "answered" and genie.model.calls == calls + 1
+    assert await order_count(session) == 0
+    again = await say_to(client, headers, card, "yes", genie, "Nothing is open to place.")
+    assert again["outcome"] == "answered" and await order_count(session) == 0
+
+
+async def test_vague_words_ask_again_and_keep_the_preview(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    calls = genie.model.calls
+    for word in ("go for it", "OK"):
+        answer = await say_to(client, headers, card, word, genie)
+        assert answer["outcome"] == "vague" and answer["reply"] == confirm.VAGUE_REPLY
+        assert answer["open_preview_id"] == card["preview"]["confirmation_id"]  # still open
+    assert genie.model.calls == calls and await order_count(session) == 0
+    placed = await say_to(client, headers, card, "yes", genie)
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+    assert placed["open_preview_id"] is None
+
+
+async def test_a_cart_changed_after_the_preview_places_nothing(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    await fill(client, headers, [(CHEAP, 2)])  # changed elsewhere (another tab, the API): 1 + 2
+    answer = await say_to(client, headers, card, "yes", genie)
+    assert answer["outcome"] == "place_refused" and await order_count(session) == 0
+    assert [(c["name"], c["code"]) for c in answer["tool_calls"]] == [
+        ("place_order", "cart_changed"),
+        ("preview_order", None),
+    ]
+    fresh = answer["preview"]
+    assert fresh["confirmation_id"] != card["preview"]["confirmation_id"]
+    assert fresh["total"] == OPEN_BLR[0]["price"] * 3
+    assert f"total {confirm.rupees(fresh['total'])}" in answer["reply"]  # new money, by code
+    placed = await say_to(client, headers, card, "yes", genie)  # the fresh card, after a yes
+    assert placed["outcome"] == "placed" and placed["order"]["total"] == fresh["total"]
+
+
+async def test_an_expired_preview_places_nothing_and_shows_a_fresh_card(
+    client, new_user, genie, session, clock
+):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    clock.advance(config.CONFIRMATION_MINUTES * 60 + 1)
+    answer = await say_to(client, headers, card, "yes", genie)
+    assert answer["outcome"] == "place_refused" and "expired" in answer["reply"]
+    assert answer["preview"]["stage"] == "first" and await order_count(session) == 0
+
+
+async def test_above_2000_needs_a_second_yes(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie, cart_for(2400))
+    assert card["preview"]["total"] == 2400
+    second = await say_to(client, headers, card, "yes", genie)
+    assert second["outcome"] == "second_confirmation" and await order_count(session) == 0
+    assert second["preview"]["stage"] == "second" and second["preview"]["total"] == 2400
+    row = await session.get(Conversation, card["conversation_id"])
+    assert (row.open_preview_id, row.open_preview_stage) == (
+        second["preview"]["confirmation_id"],
+        "second",
+    )
+    placed = await chat(
+        client,
+        headers,
+        confirm=second["preview"]["confirmation_id"],
+        conversation_id=card["conversation_id"],
+    )
+    assert placed["outcome"] == "placed" and placed["order"]["total"] == 2400
+    assert "total ₹2,400, arriving" in placed["reply"]  # the Placed reply has the comma too
+    assert await order_count(session) == 1
+
+
+async def test_the_first_id_cannot_skip_the_second_yes(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie, cart_for(2400))
+    await say_to(client, headers, card, "yes", genie)
+    stale = await chat(
+        client,
+        headers,
+        confirm=card["preview"]["confirmation_id"],
+        conversation_id=card["conversation_id"],
+    )
+    assert stale["outcome"] == "confirm_refused" and await order_count(session) == 0
+
+
+async def test_no_wait_or_a_question_closes_the_preview(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    for text in ("no wait", "what is the ETA?"):
+        card = await opened(client, headers, genie)
+        await say_to(client, headers, card, text, genie, "Sure, tell me when.")
+        answer = await say_to(client, headers, card, "yes", genie, "There is nothing to place.")
+        assert answer["outcome"] == "answered"
+    assert await order_count(session) == 0
+
+
+async def test_two_quick_yeses_make_one_order(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    genie.model.script = [say("Nothing is open to place.")]  # in case the second runs after
+    body = {"message": "yes", "conversation_id": card["conversation_id"]}
+    answers = await asyncio.gather(
+        *(client.post("/api/genie/chat", headers=headers, json=body) for _ in range(2))
+    )
+    assert sorted(r.status_code for r in answers) in ([200, 200], [200, 409])
+    outcomes = [r.json()["outcome"] for r in answers if r.status_code == 200]
+    assert outcomes.count("placed") == 1  # the other is refused or reaches the model
+    assert await order_count(session) == 1
+
+
+async def test_an_unreachable_place_is_recorded_and_keeps_the_preview(
+    client, new_user, genie, monkeypatch
+):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+
+    async def down(*args):
+        raise ConnectionError
+
+    real = mcp_tools.place
+    monkeypatch.setattr(mcp_tools, "place", down)
+    answer = await say_to(client, headers, card, "yes", genie)
+    assert answer["outcome"] == "failed"
+    assert answer["tool_calls"] == [
+        {
+            "name": "place_order",
+            "args": {"confirmation_id": card["preview"]["confirmation_id"]},
+            "ok": False,
+            "code": "unreachable",
+        }
+    ]
+    monkeypatch.setattr(mcp_tools, "place", real)  # reachable again
+    retry = await say_to(client, headers, card, "yes", genie)
+    assert retry["outcome"] == "placed"
+
+
+async def test_a_server_error_on_place_keeps_the_preview(client, new_user, genie, monkeypatch):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    real = mcp_tools.place
+
+    async def broken(*args):
+        return {"error": {"code": "internal_error", "message": "Something went wrong."}}
+
+    monkeypatch.setattr(mcp_tools, "place", broken)
+    answer = await say_to(client, headers, card, "yes", genie)
+    assert answer["outcome"] == "failed" and answer["tool_calls"][0]["code"] == "internal_error"
+    monkeypatch.setattr(mcp_tools, "place", real)
+    assert (await say_to(client, headers, card, "yes", genie))["outcome"] == "placed"
+
+
+async def test_a_place_that_can_never_succeed_closes_the_preview(
+    client, new_user, genie, monkeypatch
+):
+    headers = await new_user("nonveg")
+    for odd in ({"error": {"code": "invalid_input", "message": "bad"}}, {}):
+        card = await opened(client, headers, genie)
+        real = mcp_tools.place
+
+        async def strange(*args, result=odd):
+            return result
+
+        monkeypatch.setattr(mcp_tools, "place", strange)
+        answer = await say_to(client, headers, card, "yes", genie)
+        monkeypatch.setattr(mcp_tools, "place", real)
+        assert answer["outcome"] == "place_refused" and answer["reply"] == confirm.REFUSED
+        after = await say_to(client, headers, card, "yes", genie, "Nothing is open.")
+        assert after["outcome"] == "answered"  # the preview was closed
+
+
+async def test_an_order_placed_elsewhere_is_not_reported_as_new(client, new_user, genie, clock):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    r = await place(client, headers, card["preview"]["confirmation_id"])  # another tab
+    assert r.status_code == 200
+    clock.advance(5)
+    answer = await say_to(client, headers, card, "yes", genie)
+    assert answer["outcome"] == "placed" and "already placed" in answer["reply"]
+
+
+def test_the_preview_line_carries_the_budget_warning_and_the_second_yes_note():
+    card = {
+        "items": [{"dish_id": "D0001", "quantity": 10}],
+        "total": 2400,
+        "eta_minutes": 40,
+        "over_budget": True,
+        "over_by": 1250,
+        "budget": 1150,
+        "requires_second_confirmation": True,
+    }
+    line = confirm.preview_line(card)
+    assert "total ₹2,400;" in line
+    assert "That is ₹1,250 over your budget of ₹1,150." in line
+    assert "Above ₹2,000 I will ask for a second yes." in line
+
+    plain = confirm.preview_line(
+        card
+        | {"over_budget": False, "over_by": 0, "requires_second_confirmation": False, "total": 300}
+    )
+    assert "budget" not in plain and "second yes" not in plain
+    assert (
+        plain
+        == "Preview: D0001 ×10; total ₹300; about 40 minutes. Reply yes or tap Confirm to place it."
+    )

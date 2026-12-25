@@ -43,7 +43,7 @@ def test_diet_matrix(diet, veg_type, jain, blocked):
 
 
 def test_diet_reason_texts():
-    assert rules.hide_reasons(user("veg"), dish("nonveg")) == ["not vegetarian"]
+    assert rules.hide_reasons(user("veg"), dish("nonveg")) == ["contains meat or fish"]
     assert rules.hide_reasons(user("veg"), dish("egg")) == ["contains egg"]
     assert rules.hide_reasons(user("jain"), dish("veg", jain=False)) == ["not Jain-friendly"]
 
@@ -101,6 +101,8 @@ def test_city_ignores_case_and_returns_dataset_spelling():
 
 def test_allergens_cleaned_and_unknown_rejected():
     assert rules.normalise_allergens(["Soy", "peanut", "soy"]) == ["peanut", "soy"]
+    for spelling in ("tree nut", "Tree-Nut", "treenut", " tree_nut "):
+        assert rules.normalise_allergens([spelling]) == ["tree_nut"]
     with pytest.raises(ValueError, match="unknown allergen"):
         rules.normalise_allergens(["gluten", "kryptonite"])
 

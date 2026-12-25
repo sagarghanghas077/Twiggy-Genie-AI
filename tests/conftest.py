@@ -29,7 +29,7 @@ import pytest_asyncio  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 
-from twiggy import db, rules, seed  # noqa: E402
+from twiggy import config, db, limits, rules, seed  # noqa: E402
 from twiggy.main import app  # noqa: E402
 
 
@@ -52,6 +52,11 @@ def _schema():
 async def _catalogue(_schema):
     async with db.sessionmaker()() as session:
         await seed.seed(session)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    limits.reset()
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -108,3 +113,91 @@ async def new_user(client):
         return {"Authorization": f"Bearer {r.json()['token']}"}
 
     return make
+
+
+@pytest_asyncio.fixture(scope="session", autouse=True)
+async def _mcp_running():
+    """The MCP session manager may run once per process; the test client skips the lifespan.
+
+    It runs inside one task we own: anyio requires its task group to be left by the task that
+    entered it, and pytest-asyncio sets up and tears down a fixture in different tasks.
+    """
+    from twiggy import mcp_server
+
+    started, stop = asyncio.Event(), asyncio.Event()
+
+    async def run():
+        async with mcp_server.session_manager.run():
+            started.set()
+            await stop.wait()
+
+    task = asyncio.create_task(run())
+    await started.wait()
+    yield
+    stop.set()
+    await task
+
+
+MCP_HEADERS = {"accept": "application/json, text/event-stream"}
+
+
+@pytest_asyncio.fixture
+async def mcp(client):
+    """Call a tool over /mcp with raw JSON-RPC (stateless mode needs no handshake).
+
+    Returns the JSON-RPC `result`: {"content", "structuredContent", "isError"}.
+    """
+
+    async def call(tool, args=None, headers=None, query_token=None):
+        r = await client.post(
+            "/mcp",
+            params={"token": query_token} if query_token else None,
+            headers={**MCP_HEADERS, **(headers or {})},
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": tool, "arguments": args or {}},
+            },
+        )
+        assert r.status_code == 200, r.text
+        return r.json()["result"]
+
+    return call
+
+
+@pytest.fixture
+def genie(monkeypatch):
+    """Genie with the scripted model, calling /mcp on the in-process app.
+
+    `genie.model` is the primary FakeModel: set `genie.model.script` before chatting.
+    `genie.fallback` is a second one, used only after `genie.use_fallback()`.
+    """
+    from types import SimpleNamespace
+
+    import httpx2
+
+    from tests.fake_model import FakeModel
+    from twiggy.agent import llm, mcp_tools
+
+    primary, fallback = FakeModel(), FakeModel()
+    options = [llm.Provider("primary", "fake-primary", primary, 150_000, 600_000, 30_000)]
+    monkeypatch.setattr(config, "GENIE_API_KEY", "test-key")
+    monkeypatch.setattr(config, "GENIE_MCP_URL", "http://test/mcp")
+    monkeypatch.setattr(
+        mcp_tools,
+        "http_client",
+        lambda token: httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            base_url="http://test",
+            headers={"authorization": f"Bearer {token}"},
+        ),
+    )
+    monkeypatch.setattr(llm, "providers", lambda: options)
+
+    def use_fallback():
+        options.append(
+            llm.Provider("fallback", "fake-fallback", fallback, 300_000, 900_000, 300_000)
+        )
+
+    return SimpleNamespace(model=primary, fallback=fallback, use_fallback=use_fallback)

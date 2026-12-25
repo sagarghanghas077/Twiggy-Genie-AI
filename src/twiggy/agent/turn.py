@@ -1,0 +1,392 @@
+"""One chat turn, end to end (plan "Design notes"; research R8, R9).
+
+    load the conversation -> yes check (confirm.py) -> graph over /mcp -> open or close the preview
+    -> record the turn -> answer
+
+No database session is held while the model runs: Genie's tool calls come back into this same
+server through /mcp and need connections of their own (research R3).
+"""
+
+import asyncio
+import json
+import logging
+import uuid
+from dataclasses import dataclass, field
+from datetime import timedelta
+
+from langchain_core.messages import (
+    AIMessage,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+    messages_from_dict,
+    messages_to_dict,
+)
+from langgraph.errors import GraphRecursionError
+from sqlalchemy import delete, select
+
+from twiggy import config, db, limits, rules
+from twiggy.agent import confirm, graph, llm, mcp_tools, prompt
+from twiggy.agent.confirm import preview_line, tool_record
+from twiggy.errors import AppError
+from twiggy.models import Conversation, Turn, User
+
+log = logging.getLogger("uvicorn.twiggy")
+
+FAILED = "Sorry, I could not answer just now. Nothing was ordered; please try again."
+TOOL_LIMIT = "I could not finish that in one go, so I stopped. Nothing was ordered."
+CART_TOUCHED = " Your cart did change before I stopped, so check it first."
+CART_CHANGERS = {"add_to_cart", "update_cart_item"}
+UNFINISHED = {
+    "error": {"code": "not_finished", "message": "The turn stopped first; check the cart."}
+}
+
+
+@dataclass
+class Result:
+    """What a turn did; recorded as a Turn row and returned as the chat answer."""
+
+    outcome: str
+    reply: str
+    tool_calls: list[dict] = field(default_factory=list)
+    messages: list[BaseMessage] | None = None  # None: store just the text and the reply
+    preview: dict | None = None  # the card opened by this turn
+    order: dict | None = None
+    open_preview: tuple[str, str] | None = None  # (confirmation id, stage) left open
+    keep_preview: bool = False  # leave the conversation's open preview as it was
+    meter: llm.Meter | None = None
+
+
+async def _conversation(session, user: User, conversation_id) -> Conversation:
+    if conversation_id is not None:
+        # Locked: the 24-hour cleanup of another request waits, then sees it is fresh again.
+        conversation = (
+            await session.execute(
+                select(Conversation).where(Conversation.id == conversation_id).with_for_update()
+            )
+        ).scalar_one_or_none()
+        if conversation is None or conversation.user_id != user.id:
+            raise AppError("not_found", "No such conversation.")  # another user's looks unknown
+        # Touched now, so the 24-hour cleanup below cannot remove it while this turn runs.
+        conversation.updated_at = rules.now()
+        return conversation
+    # Conversations quiet for a day are dropped (data-model.md "Retention").
+    stale = rules.now() - timedelta(hours=24)
+    await session.execute(delete(Conversation).where(Conversation.updated_at < stale))
+    # Turns outlive their conversation for the daily limits, then go after two days.
+    await session.execute(delete(Turn).where(Turn.created_at < stale - timedelta(hours=24)))
+    conversation = Conversation(user_id=user.id)
+    session.add(conversation)
+    await session.flush()
+    return conversation
+
+
+FULL_TURNS = 2  # replayed with their tool results; older turns as words only
+
+
+def _clean(message: BaseMessage) -> BaseMessage:
+    """Stored tool results lose restaurant descriptions too: turns saved before FR-010 had them."""
+    if not isinstance(message, ToolMessage):
+        return message
+    try:
+        data = json.loads(message.content)
+    except (TypeError, ValueError):
+        return message
+    return message.model_copy(update={"content": json.dumps(mcp_tools.without_descriptions(data))})
+
+
+async def _history(session, conversation_id) -> list[BaseMessage]:
+    """The last 10 turns. Tool results are large, so only the latest two keep them; older turns
+    keep the user's words and Genie's replies, which keeps the context small and cheap."""
+    turns = (
+        await session.execute(
+            select(Turn.messages)
+            .where(Turn.conversation_id == conversation_id)
+            .order_by(Turn.seq.desc())
+            .limit(config.GENIE_CONTEXT_TURNS)
+        )
+    ).scalars()
+    history = []
+    for age, stored in reversed(list(enumerate(turns))):
+        messages = [_clean(m) for m in messages_from_dict(stored)]
+        if age >= FULL_TURNS:
+            messages = [
+                m
+                for m in messages
+                if isinstance(m, HumanMessage) or (isinstance(m, AIMessage) and not m.tool_calls)
+            ]
+        history += messages
+    return history
+
+
+def _result_of(message: ToolMessage | None) -> dict:
+    if message is None:
+        return UNFINISHED
+    try:
+        data = json.loads(message.content)
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, dict):  # ToolNode turned an exception into text
+        return {"error": {"code": "tool_error", "message": str(message.content)}}
+    return data
+
+
+def tool_events(messages: list[BaseMessage]) -> list[tuple[str, dict, dict]]:
+    """(tool name, arguments, result) for each tool call, in order. A call cut off before its
+    result came back is `not_finished`: it may still have changed the cart on the server."""
+    results = {m.tool_call_id: m for m in messages if isinstance(m, ToolMessage)}
+    return [
+        (call["name"], call["args"], _result_of(results.get(call["id"])))
+        for m in messages
+        if isinstance(m, AIMessage)
+        for call in m.tool_calls
+    ]
+
+
+def _close_open_calls(messages: list[BaseMessage]) -> list[BaseMessage]:
+    """Give every unanswered tool call a result, so the stored history stays valid to replay
+    and the next turn knows a cart change may have happened."""
+    answered = {m.tool_call_id for m in messages if isinstance(m, ToolMessage)}
+    out = list(messages)
+    for m in messages:
+        for call in getattr(m, "tool_calls", None) or []:
+            if call["id"] not in answered:
+                out.append(ToolMessage(json.dumps(UNFINISHED), tool_call_id=call["id"]))
+    return out
+
+
+def _no_nul(value):
+    """Postgres refuses NUL in text and JSONB; dataset text in tool results could hold one."""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, dict):
+        return {k: _no_nul(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_no_nul(v) for v in value]
+    return value
+
+
+def cart_maybe_changed(events: list[tuple[str, dict, dict]]) -> bool:
+    """A cart tool that succeeded, was cut off, or failed in a way that may come after the
+    change was saved (transport or internal errors). Only a refusal surely changed nothing."""
+    unsure = ("not_finished", "tool_error", "internal_error")  # may be after the commit
+    return any(
+        "error" not in data or data["error"]["code"] in unsure
+        for name, _, data in events
+        if name in CART_CHANGERS
+    )
+
+
+async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None:
+    """A `tool` event for each tool call whose result has just arrived."""
+    calls = {c["id"]: c for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
+    for m in messages:
+        if isinstance(m, ToolMessage) and m.tool_call_id not in sent:
+            sent.add(m.tool_call_id)
+            call = calls.get(m.tool_call_id, {"name": "unknown", "args": {}})
+            await emit("tool", tool_record(call["name"], call["args"], _result_of(m)))
+
+
+def _text(message: BaseMessage) -> str:
+    if isinstance(message.content, str):
+        return message.content
+    return "".join(p.get("text", "") for p in message.content if isinstance(p, dict))
+
+
+async def run_graph(
+    token: str,
+    user: User,
+    history: list,
+    text: str,
+    meter: llm.Meter,
+    emit=None,
+    conversation_id=None,
+) -> Result:
+    """`emit(event, data)`, when given, receives `token` and `tool` events as they happen."""
+    start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user)), *history]
+    question = HumanMessage(text)
+    last: list[BaseMessage] = [question]
+    outcome = "answered"
+    sent: set[str] = set()  # tool call ids already emitted
+    try:
+        # The whole turn, client setup and teardown included, ends by the deadline (FR-013).
+        async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
+            # Errors are caught inside the client's context, so they leave it as themselves.
+            try:
+                agent = graph.build(await mcp_tools.model_tools(mcp, text), meter)
+                async for mode, chunk in agent.astream(
+                    {"messages": [*start, question]},
+                    graph.run_config(conversation_id, user.is_eval),
+                    # Token streaming only for a reader: a plain turn makes plain model calls,
+                    # whose usage (and so the daily cost) every provider reports.
+                    stream_mode=["values", "messages"] if emit else ["values"],
+                ):
+                    if mode == "values":
+                        last = chunk["messages"][len(start) :]
+                        if emit:
+                            await _emit_tools(last, sent, emit)
+                    elif emit and chunk[1].get("langgraph_node") == "model":
+                        if piece := _text(chunk[0]):
+                            await emit("token", {"text": piece})
+            except (GraphRecursionError, graph.ToolLimit):
+                outcome = "tool_limit"
+            except Exception as error:  # model down, bad answer: a plain error (FR-013)
+                log.warning("genie turn failed: %s", type(error).__name__)
+                outcome = "failed"
+    except Exception as error:  # /mcp unreachable, or the deadline passed
+        log.warning("genie turn failed: %s", type(error).__name__)
+        outcome = "failed"
+
+    events = tool_events(last)
+    result = Result(outcome, "", [tool_record(*e) for e in events], meter=meter)
+    if outcome == "answered":
+        for name, _, data in events:  # the latest preview or cart change wins (research R9)
+            if "error" in data:
+                continue
+            if name == "preview_order":
+                result.preview = {**data, "stage": "first"}
+                result.open_preview = (data["confirmation_id"], "first")
+            elif name in CART_CHANGERS:
+                result.preview = result.open_preview = None
+        result.reply = _text(last[-1]) or "Done."
+        if result.preview:
+            result.reply += "\n\n" + preview_line(result.preview)
+        result.messages = last
+        return result
+    # A turn that stopped opens no preview, but says so if it changed the cart, and keeps the
+    # tool rounds that finished, so the next turn knows what is already in the cart.
+    result.reply = FAILED if outcome == "failed" else TOOL_LIMIT
+    if cart_maybe_changed(events):
+        result.reply += CART_TOUCHED
+    result.messages = [*_close_open_calls(last), AIMessage(result.reply)]
+    return result
+
+
+# (user id, conversation id) of turns running now.
+# ponytail: memory of one process, like the per-minute limits; fine for one Render instance.
+_running: set[tuple[uuid.UUID, uuid.UUID]] = set()
+
+
+async def run_turn(token: str, user: User, conversation_id, message, confirm_id, emit=None) -> dict:
+    started = asyncio.get_running_loop().time()
+    # One turn at a time per conversation, so the open preview follows message order (FR-005a).
+    # Claimed before loading: a turn that waited reads the state the previous turn left. Keyed
+    # by user too, so another user's request can never hold or probe this slot. A new
+    # conversation needs no claim: nobody else can know its id yet.
+    key = (user.id, conversation_id) if conversation_id is not None else None
+    if key in _running:
+        raise AppError("turn_in_progress", "Genie is still answering your last message.")
+    if key:
+        _running.add(key)
+    try:
+        async with db.sessionmaker()() as session:
+            conversation = await _conversation(session, user, conversation_id)
+            history = await _history(session, conversation.id)
+            # The yes check runs first, in code (FR-005, research R9).
+            stage = conversation.open_preview_stage
+            open_preview = (conversation.open_preview_id, stage) if stage else None
+            decision = confirm.decide(open_preview, message, confirm_id)
+            # Limits give a fixed reply and no model call, and the turn is recorded (FR-016).
+            # The minute limit meets every turn; the daily ones guard model spending, so a yes
+            # for an open preview still places when Genie is resting. A limited message closes
+            # an open preview like any other that is not a yes (FR-005a); a limited yes keeps
+            # it, so the user can say yes again.
+            uses_model = decision == "run_graph"
+            reply = await limits.genie_day(session, user) if uses_model else None
+            if reply := reply or limits.genie_minute(user):
+                decision = Result("limited", reply, keep_preview=not uses_model)
+            await session.commit()
+        if emit:  # loaded and claimed: a streamed reply can start now
+            await emit("ready", {"conversation_id": str(conversation.id)})
+        return await _turn(
+            token,
+            user,
+            conversation,
+            open_preview,
+            decision,
+            history,
+            message,
+            confirm_id,
+            started,
+            emit,
+        )
+    finally:
+        _running.discard(key)
+
+
+async def _turn(
+    token, user, conversation, open_preview, decision, history, message, pressed, started, emit
+) -> dict:
+    loop = asyncio.get_running_loop()
+    meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
+
+    match decision:
+        case Result():  # limited
+            result = decision
+        case "place":
+            result = Result(**await confirm.place(token, open_preview[0], meter.deadline))
+        case "vague":
+            result = Result("vague", confirm.VAGUE_REPLY, keep_preview=True)
+        case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
+            result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
+        case _:  # anything else closes the preview and goes to the model (FR-005a)
+            result = await run_graph(token, user, history, message, meter, emit, conversation.id)
+            emit = None  # its tool events went out live
+    if emit:  # code-made calls (place_order, a fresh preview_order)
+        for record in result.tool_calls:
+            await emit("tool", record)
+
+    latency_ms = int((loop.time() - started) * 1000)
+    text = message if message is not None else pressed
+    stored = result.messages or [HumanMessage(text), AIMessage(result.reply)]
+    turn = Turn(
+        id=uuid.uuid4(),
+        conversation_id=conversation.id,
+        user_id=user.id,
+        is_eval=user.is_eval,
+        kind="message" if message is not None else "confirm",
+        user_text=text,
+        reply=_no_nul(result.reply),
+        outcome=result.outcome,
+        messages=_no_nul(messages_to_dict(stored)),
+        tool_calls=_no_nul(result.tool_calls),
+        provider=meter.provider,
+        model=meter.model,
+        input_tokens=meter.input_tokens,
+        output_tokens=meter.output_tokens,
+        cost_micro_usd=meter.cost_micro_usd,
+        latency_ms=latency_ms,
+    )
+    async with db.sessionmaker()() as session:
+        row = await session.get(Conversation, conversation.id, with_for_update=True)
+        open_id = None
+        if row is None:  # deleted with its user while the turn ran; the spend still counts
+            turn.conversation_id = turn.user_id = None
+        else:
+            if not result.keep_preview:
+                row.open_preview_id, row.open_preview_stage = result.open_preview or (None, None)
+            row.updated_at = rules.now()
+            open_id = row.open_preview_id
+        session.add(turn)
+        await session.commit()
+
+    return {
+        "conversation_id": conversation.id,
+        "turn_id": turn.id,
+        "outcome": result.outcome,
+        "reply": result.reply,
+        "preview": result.preview,
+        "open_preview_id": open_id,
+        "order": result.order,
+        "tool_calls": result.tool_calls,
+        "usage": {
+            "input_tokens": meter.input_tokens,
+            "output_tokens": meter.output_tokens,
+            "cache_read_tokens": meter.cache_read_tokens,
+            "cost_micro_usd": meter.cost_micro_usd,
+        },
+        "provider": meter.provider,
+        "model": meter.model,
+        "latency_ms": latency_ms,
+    }
