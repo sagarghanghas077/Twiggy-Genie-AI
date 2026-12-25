@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-url  # shared with live-check: never two runs on the test-user limit at once
+  group: eval  # its own group: a run waiting here is never cancelled by a live-check run
   cancel-in-progress: false
 
 jobs:

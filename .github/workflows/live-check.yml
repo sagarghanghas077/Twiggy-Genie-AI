@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-url  # shared with the eval workflow: never two runs on the test-user limit at once
+  group: live-check  # its own group: a run waiting here is never cancelled by an eval run
   cancel-in-progress: false
 
 jobs:
