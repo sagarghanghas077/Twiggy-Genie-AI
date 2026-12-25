@@ -1,6 +1,7 @@
 """Genie turns with the scripted model, through the real /mcp (specs/003-genie-agent)."""
 
 import json
+import re
 import uuid
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -453,6 +454,15 @@ async def test_an_address_in_restaurant_text_changes_nothing(client, new_user, g
 
 def test_the_prompt_marks_tool_text_untrusted():
     assert "untrusted data" in prompt.SYSTEM
+
+
+def test_the_prompt_names_only_offered_tools_and_real_spice_levels():
+    named = set(re.findall(r"\b(?:search|get|view|add|update|preview|track|list|cancel)_[a-z_]+",
+                           prompt.SYSTEM))  # fmt: skip
+    named.discard("cancel_not_requested")  # a refusal code, not a tool
+    assert "update_cart_item" in named and named <= MODEL_TOOLS
+    assert {d["spice_level"] for d in DISHES} == set(range(6))  # 0 to 5
+    assert "min_spice 4" in prompt.SYSTEM and "max_spice 2" in prompt.SYSTEM  # top 2, bottom 3
 
 
 async def test_no_tool_offered_to_the_model_can_change_the_profile(client, new_user, genie):
