@@ -125,10 +125,14 @@ async def test_no_configured_model_is_503(client, new_user, monkeypatch):
 
 async def test_eight_tool_calls_and_an_answer_fit_but_nine_stop(client, new_user, genie):
     headers = await new_user()
-    genie.model.script = [call("view_cart") for _ in range(8)] + [say("All done.")]
-    answer = await chat(client, headers, "check my cart a lot")
+
+    def searches(n):  # all different, so the repeat guard never steps in
+        return [call("search_restaurants", {"q": f"dish {i}"}) for i in range(n)]
+
+    genie.model.script = searches(8) + [say("All done.")]
+    answer = await chat(client, headers, "search a lot")
     assert answer["outcome"] == "answered" and len(answer["tool_calls"]) == 8
-    genie.model.script = [call("view_cart") for _ in range(10)]
+    genie.model.script = searches(10)
     answer = await chat(client, headers, "again")
     assert answer["outcome"] == "tool_limit" and len(answer["tool_calls"]) == 8
 
@@ -605,3 +609,55 @@ async def test_a_repeated_read_in_one_turn_does_not_call_mcp_again(
     assert sent == ["search_restaurants", "view_cart", "add_to_cart", "view_cart"]
     cart = json.loads(genie.model.seen[-1].content)
     assert [i["dish_id"] for i in cart["items"]] == [OPEN_BLR[0]["id"]]
+
+
+def biryani_search():
+    return call("search_restaurants", {"q": "biryani"})  # a fresh call id, the same arguments
+
+
+async def test_three_identical_reads_make_the_next_model_call_answer_in_words(
+    client, new_user, genie, monkeypatch
+):
+    sent = []
+    real = mcp_tools.call
+
+    async def counted(mcp, name, args):
+        sent.append(name)
+        return await real(mcp, name, args)
+
+    monkeypatch.setattr(mcp_tools, "call", counted)
+    genie.model.script = [biryani_search(), biryani_search(), biryani_search(), say("Here it is.")]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "answered" and answer["reply"] == "Here it is."
+    assert [bool(t) for t in genie.model.offered_each] == [True, True, True, False]
+    assert sent == ["search_restaurants"]  # the repeats came from the turn's reuse cache
+
+
+async def test_two_identical_calls_and_a_different_one_keep_the_tools(client, new_user, genie):
+    genie.model.script = [biryani_search(), biryani_search(), call("view_cart"), say("Done.")]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "answered"
+    assert all(genie.model.offered_each) and len(genie.model.offered_each) == 4
+
+
+async def test_the_same_read_after_each_cart_change_keeps_the_tools(client, new_user, genie):
+    add = call("add_to_cart", {"dish_id": OPEN_BLR[0]["id"], "quantity": 1})
+    genie.model.script = [
+        add, call("view_cart"),
+        call("update_cart_item", {"dish_id": OPEN_BLR[0]["id"], "quantity": 2}), call("view_cart"),
+        call("update_cart_item", {"dish_id": OPEN_BLR[0]["id"], "quantity": 3}), call("view_cart"),
+        call("preview_order"), say("Three in the cart."),
+    ]  # fmt: skip
+    answer = await chat(client, await new_user("nonveg"), "add three")
+    assert answer["outcome"] == "answered" and len(answer["tool_calls"]) == 7
+    assert all(genie.model.offered_each)
+
+
+async def test_identical_calls_in_an_earlier_turn_do_not_count(client, new_user, genie):
+    headers = await new_user("nonveg")
+    genie.model.script = [biryani_search(), biryani_search(), say("Two places.")]
+    first = await chat(client, headers, "biryani")
+    genie.model.script = [biryani_search(), say("Same two.")]
+    again = await chat(client, headers, "biryani again", conversation_id=first["conversation_id"])
+    assert again["outcome"] == "answered" and again["reply"] == "Same two."
+    assert all(genie.model.offered_each) and len(genie.model.offered_each) == 5

@@ -3,11 +3,15 @@
 START -> model --(tool call?)--> tools -> model ... --(plain answer)--> END
 """
 
+import json
+from collections import Counter
+
+from langchain_core.messages import BaseMessage, HumanMessage
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from twiggy import config
-from twiggy.agent import llm
+from twiggy.agent import llm, mcp_tools
 
 # A backstop only: each tool call is a model step and a tools step, plus a step to answer.
 RECURSION_LIMIT = 2 * config.GENIE_MAX_TOOL_CALLS + 2
@@ -24,14 +28,34 @@ def run_config(conversation_id, is_eval: bool) -> dict:
     }
 
 
+REPEATS = 3  # the same tool call this many times in one turn: the next model call gets no tools
+
+
+def repeating(messages: list[BaseMessage]) -> bool:
+    """Has one read (same name, same arguments) been made REPEATS times this turn with no
+    change in between? The same rule as the reuse cache in mcp_tools.model_tools."""
+    start = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=0)
+    calls = Counter()
+    for m in messages[start:]:
+        for c in getattr(m, "tool_calls", None) or []:
+            if c["name"] in mcp_tools.READ_ONLY:
+                calls[c["name"], json.dumps(c["args"], sort_keys=True)] += 1
+            else:
+                calls.clear()  # the cart or an order may have changed: reading again is fair
+    return max(calls.values(), default=0) >= REPEATS
+
+
 class ToolLimit(Exception):
     """The model asked for one tool call more than a turn allows (FR-012)."""
 
 
 def build(tools: list, meter: llm.Meter):
     async def model(state: MessagesState) -> dict:
-        message = await llm.invoke(state["messages"], tools, meter)
+        stuck = repeating(state["messages"])  # then answer with what it has, in words
+        message = await llm.invoke(state["messages"], tools, meter, answer_only=stuck)
         if message.tool_calls:
+            if stuck:
+                raise ToolLimit  # called a tool when told not to: stop as at the limit
             if meter.tool_calls == config.GENIE_MAX_TOOL_CALLS:
                 raise ToolLimit  # the 9th call never runs
             meter.tool_calls += 1
