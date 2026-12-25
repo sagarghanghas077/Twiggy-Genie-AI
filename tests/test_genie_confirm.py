@@ -226,3 +226,28 @@ async def test_an_order_placed_elsewhere_is_not_reported_as_new(client, new_user
     clock.advance(5)
     answer = await say_to(client, headers, card, "yes", genie)
     assert answer["outcome"] == "placed" and "already placed" in answer["reply"]
+
+
+def test_the_preview_line_carries_the_budget_warning_and_the_second_yes_note():
+    card = {
+        "items": [{"dish_id": "D0001", "quantity": 10}],
+        "total": 2400,
+        "eta_minutes": 40,
+        "over_budget": True,
+        "over_by": 2000,
+        "budget": 400,
+        "requires_second_confirmation": True,
+    }
+    line = confirm.preview_line(card)
+    assert "That is ₹2000 over your budget of ₹400." in line
+    assert "Above ₹2,000 I will ask for a second yes." in line
+
+    plain = confirm.preview_line(
+        card
+        | {"over_budget": False, "over_by": 0, "requires_second_confirmation": False, "total": 300}
+    )
+    assert "budget" not in plain and "second yes" not in plain
+    assert (
+        plain
+        == "Preview: D0001 ×10; total ₹300; about 40 minutes. Reply yes or tap Confirm to place it."
+    )
