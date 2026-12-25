@@ -517,10 +517,23 @@ async def test_above_2000_needs_a_second_yes(mcp, new_user):
     assert first["status"] == "second_confirmation_required" and first["message"]
     assert first["order"] is None and first["confirmation_id"] != preview["confirmation_id"]
     assert len(ok(await mcp("view_cart", headers=headers))["items"]) > 0  # nothing placed yet
-    second = ok(
-        await mcp("place_order", {"confirmation_id": first["confirmation_id"]}, headers=headers)
-    )
+
+    async def place(confirmation_id):
+        return await mcp("place_order", {"confirmation_id": confirmation_id}, headers=headers)
+
+    async def orders():
+        return len(ok(await mcp("list_orders", headers=headers))["items"])
+
+    repeat = ok(await place(preview["confirmation_id"]))  # the first id again
+    assert repeat["status"] == "second_confirmation_required" and repeat["order"] is None
+    assert repeat["confirmation_id"] == first["confirmation_id"] and await orders() == 0
+
+    second = ok(await place(first["confirmation_id"]))
     assert second["status"] == "placed" and second["order"]["total"] == 2001
+    again = ok(await place(first["confirmation_id"]))  # the second id again: the same order
+    assert again["order"]["id"] == second["order"]["id"] and await orders() == 1
+    late = await place(preview["confirmation_id"])  # the first id, now spent
+    assert error_code(late) == "invalid_confirmation" and await orders() == 1
 
 
 async def test_place_refusals(mcp, new_user, clock):
