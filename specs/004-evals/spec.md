@@ -261,7 +261,8 @@ file and names the run's date, base URL and model.
   effect on anyone else.
 - Results vary between runs because the model is not deterministic; repeats show how steady
   each case is, and the README names the run's date and repeat count.
-- One full run of 3 repeats is estimated at about $0.55 (research R6: about $0.18 a run), so
-  the live cap is set to $2.00 on Render (the author's step); the runner measures the real cost.
+- The live cap stays at $1.00 on Render (the author's choice): measured runs of 1 repeat cost
+  $0.06 to $0.10, so a full run of 3 repeats is about $0.17 to $0.31, within a third of the cap;
+  the runner measures the real cost.
 - The runner is a script in the repository using the project's existing HTTP client; no new
   dependency.

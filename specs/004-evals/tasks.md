@@ -99,7 +99,7 @@ README's "Eval results" matches it.
 ## Phase 6: Polish
 
 - [ ] T023 Run quickstart.md sections 1, 2 and 4; ruff and pytest clean; `/code-review` on the diff
-- [ ] T024 (Author) Set `GENIE_API_KEY`, `GENIE_MODEL` and `GENIE_DAILY_CAP_USD=2.00` on Render, then run quickstart.md section 3 against the live link; check the total cost is at most a third of the cap (SC-002) and the run took under 45 minutes (SC-001)
+- [ ] T024 (Author) Set `GENIE_API_KEY`, `GENIE_MODEL` and `GENIE_DAILY_CAP_USD=1.00` on Render, then run quickstart.md section 3 against the live link; check the total cost is at most a third of the cap, $0.33 (SC-002) and the run took under 45 minutes (SC-001)
 - [ ] T025 Paste the full run's summary into the README's "Eval results" and commit it with its results file
 - [ ] T026 (Author) After fixing one failure in a separate commit, run again and fill "A failure I fixed" from the two results files
 

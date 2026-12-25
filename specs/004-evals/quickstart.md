@@ -26,7 +26,7 @@ Expected: four runs, a results file in `evals/results/`, a printed summary; inte
 
 ## 3. The full run against the live link (author)
 
-Before: `GENIE_API_KEY`, `GENIE_MODEL` and `GENIE_DAILY_CAP_USD=2.00` set on Render (Spec 003
+Before: `GENIE_API_KEY`, `GENIE_MODEL` and `GENIE_DAILY_CAP_USD=1.00` set on Render (Spec 003
 T043).
 
 ```bash
