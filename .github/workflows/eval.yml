@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: live-url  # shared with live-check: never two runs on the test-user limit at once
+  cancel-in-progress: false
+
 jobs:
   eval:
     runs-on: ubuntu-latest

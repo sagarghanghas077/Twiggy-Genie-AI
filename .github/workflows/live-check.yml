@@ -1,0 +1,41 @@
+# The requirements audit's live checks against a deployed URL, started by hand.
+# No secrets: fresh test users from the public test-token endpoint, one short Genie chat.
+name: live-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Live URL to check
+        default: https://twiggy-genie-sgvu.onrender.com
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-url  # shared with the eval workflow: never two runs on the test-user limit at once
+  cancel-in-progress: false
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Run the live checks
+        timeout-minutes: 20
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: |
+          set -o pipefail
+          uv run python -m evals.live_check --base-url "$BASE_URL" | tee live-check.txt
+      - name: Keep the output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-check-${{ github.run_number }}
+          path: live-check.txt
+          if-no-files-found: warn

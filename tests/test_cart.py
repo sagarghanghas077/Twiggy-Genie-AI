@@ -58,6 +58,13 @@ async def test_allergen_dish_is_refused(client, new_user):
     assert (await client.get("/api/cart", headers=headers)).json()["items"] == []
 
 
+async def test_nuts_blocks_peanut_and_tree_nut_dishes(client, new_user):
+    headers = await new_user(diet="veg", allergens=["nuts"])
+    for dish_id in ("D0010", "D0003"):  # D0010 peanut; D0003 gluten and tree_nut, both at R001
+        r = await add(client, headers, dish_id)
+        assert r.status_code == 409 and code(r) == "dish_blocked", dish_id
+
+
 @pytest.mark.parametrize(
     ("diet", "want", "reason"),
     [

@@ -52,7 +52,11 @@ curl -X POST https://twiggy-genie-sgvu.onrender.com/api/eval/token \
 ```
 
 - `diet`: `veg`, `nonveg` (also `non-veg`), `jain` or `eggetarian`
-- `allergens`: any of `dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`
+- `allergens`: any of `dairy`, `gluten`, `soy`, `peanut`, `tree_nut`, `egg`, `shellfish`, in any
+  case, singular or plural. Common names map to these: groundnut to peanut; milk, paneer, cheese,
+  butter, ghee, curd or lactose to dairy; wheat or maida to gluten; soya or soybean to soy;
+  cashew, almond, walnut or pistachio to tree_nut; prawn, shrimp, crab or lobster to shellfish.
+  `nuts` blocks both peanut and tree_nut. Any other name is refused with a 422.
 - `city`: `Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai` or `Pune` (any case)
 - `budget`: whole rupees, optional
 

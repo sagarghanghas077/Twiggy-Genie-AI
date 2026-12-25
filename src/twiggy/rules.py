@@ -44,15 +44,33 @@ def _fold(value: str) -> str:
     return value.strip().lower().replace("-", "").replace("_", "").replace(" ", "")
 
 
-_ALLERGEN_KEYS = {_fold(a): a for a in ALLERGENS}
+_ALIASES = {
+    "peanut": ("groundnut",),
+    "dairy": ("milk", "lactose", "paneer", "cheese", "butter", "ghee", "curd"),
+    "gluten": ("wheat", "maida"),
+    "soy": ("soya", "soybean"),
+    "tree_nut": ("cashew", "almond", "walnut", "pistachio"),
+    "shellfish": ("prawn", "shrimp", "crab", "lobster"),
+}
+_ALLERGEN_KEYS = {_fold(a): (a,) for a in ALLERGENS} | {
+    _fold(alias): (a,) for a, aliases in _ALIASES.items() for alias in aliases
+}
+_ALLERGEN_KEYS["nut"] = ("peanut", "tree_nut")  # unsure which nut: block both, the safe choice
+
+
+def _allergen(value: str) -> tuple[str, ...]:
+    """The dataset allergens a written name means; empty if unknown. "peanuts" means peanut."""
+    key = _fold(value)
+    return _ALLERGEN_KEYS.get(key) or (key.endswith("s") and _ALLERGEN_KEYS.get(key[:-1])) or ()
 
 
 def normalise_allergens(values: list[str]) -> list[str]:
+    """Known names and common aliases mapped to dataset allergens; an unknown name is a 422."""
     cleaned, unknown = set(), []
     for value in values:
-        if _fold(value) in _ALLERGEN_KEYS:
-            cleaned.add(_ALLERGEN_KEYS[_fold(value)])
-        else:
+        meant = _allergen(value)
+        cleaned.update(meant)
+        if not meant:
             unknown.append(value)
     if unknown:
         raise ValueError(f"unknown allergen {', '.join(unknown)}; allowed: {', '.join(ALLERGENS)}")
