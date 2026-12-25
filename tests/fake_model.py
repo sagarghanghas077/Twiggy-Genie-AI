@@ -35,6 +35,8 @@ class FakeModel(BaseChatModel):
 
     script: list = []
     offered: list = []
+    offered_each: list = []  # per model call: the tool names it may call, or None for none
+    _bound: list | None = None
     calls: int = 0
     seen: list = []  # the messages of the latest call
 
@@ -44,6 +46,7 @@ class FakeModel(BaseChatModel):
 
     def bind_tools(self, tools, **kwargs):
         self.offered = [t.name for t in tools]
+        self._bound = None if kwargs.get("tool_choice") == "none" else self.offered
         return self
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
@@ -51,6 +54,8 @@ class FakeModel(BaseChatModel):
 
     async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
         self.calls += 1
+        self.offered_each = [*self.offered_each, self._bound]
+        self._bound = None
         self.seen = list(messages)
         step = self.script.pop(0) if self.script else say("(script ended)")
         if step == HANG:

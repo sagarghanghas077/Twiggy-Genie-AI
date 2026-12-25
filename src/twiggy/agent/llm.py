@@ -121,10 +121,15 @@ def _has_text(message: AIMessage) -> bool:
     return bool(message.content if isinstance(message.content, str) else message.text)
 
 
-async def _ask(provider: Provider, messages: list[BaseMessage], tools: list) -> AIMessage:
+async def _ask(
+    provider: Provider, messages: list[BaseMessage], tools: list, answer_only: bool = False
+) -> AIMessage:
     """One model call asking for one tool call at a time. A provider that refuses the
-    parallel_tool_calls argument is asked again without it; the cut in invoke() still keeps one."""
+    parallel_tool_calls argument is asked again without it; the cut in invoke() still keeps one.
+    `answer_only`: the tools stay bound (the history holds tool calls) but none may be called."""
     run = {"metadata": {"provider": provider.name}}
+    if answer_only:
+        return await provider.chat.bind_tools(tools, tool_choice="none").ainvoke(messages, run)
     try:
         bound = provider.chat.bind_tools(tools, parallel_tool_calls=False)
         return await bound.ainvoke(messages, run)
@@ -134,7 +139,9 @@ async def _ask(provider: Provider, messages: list[BaseMessage], tools: list) -> 
         return await provider.chat.bind_tools(tools).ainvoke(messages, run)
 
 
-async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMessage:
+async def invoke(
+    messages: list[BaseMessage], tools: list, meter: Meter, answer_only: bool = False
+) -> AIMessage:
     options = providers()
     if meter.provider == "fallback":  # once the primary failed this turn, do not wait on it again
         options = options[1:]
@@ -145,7 +152,7 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
         try:
             budget = remaining if last else min(PRIMARY_SECONDS, remaining - FALLBACK_RESERVE)
             async with asyncio.timeout(budget):  # zero or less times out at once
-                message = await _ask(provider, messages, tools)
+                message = await _ask(provider, messages, tools, answer_only)
         except Exception as error:
             if last or not _worth_falling_back(error):
                 raise

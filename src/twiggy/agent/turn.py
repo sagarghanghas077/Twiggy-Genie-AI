@@ -36,6 +36,10 @@ log = logging.getLogger("uvicorn.twiggy")
 
 FAILED = "Sorry, I could not answer just now. Nothing was ordered; please try again."
 TOOL_LIMIT = "I could not finish that in one go, so I stopped. Nothing was ordered."
+STUCK = (
+    "I found some options but couldn't pick one. Nothing was ordered. Tell me a cuisine or "
+    "a dish and I'll show you a preview."
+)
 CART_TOUCHED = " Your cart did change before I stopped, so check it first."
 CART_CHANGERS = {"add_to_cart", "update_cart_item"}
 UNFINISHED = {
@@ -208,6 +212,7 @@ async def run_graph(
     question = HumanMessage(text)
     last: list[BaseMessage] = [question]
     outcome = "answered"
+    stuck = False  # the forced answer after repeated reads failed
     sent: set[str] = set()  # tool call ids already emitted
     try:
         # The whole turn, client setup and teardown included, ends by the deadline (FR-013).
@@ -229,6 +234,11 @@ async def run_graph(
                     elif emit and chunk[1].get("langgraph_node") == "model":
                         if piece := _text(chunk[0]):
                             await emit("token", {"text": piece})
+            except graph.Stuck as error:  # the fixed reply either way; an error stays "failed"
+                stuck, cause = True, error.__cause__
+                if cause:
+                    log.warning("genie forced answer failed: %s", type(cause).__name__)
+                outcome = "failed" if cause else "tool_limit"
             except (GraphRecursionError, graph.ToolLimit):
                 outcome = "tool_limit"
             except Exception as error:  # model down, bad answer: a plain error (FR-013)
@@ -256,7 +266,7 @@ async def run_graph(
         return result
     # A turn that stopped opens no preview, but says so if it changed the cart, and keeps the
     # tool rounds that finished, so the next turn knows what is already in the cart.
-    result.reply = FAILED if outcome == "failed" else TOOL_LIMIT
+    result.reply = STUCK if stuck else FAILED if outcome == "failed" else TOOL_LIMIT
     if cart_maybe_changed(events):
         result.reply += CART_TOUCHED
     result.messages = [*_close_open_calls(last), AIMessage(result.reply)]

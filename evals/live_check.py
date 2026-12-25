@@ -293,23 +293,6 @@ def m2_eta_menu_cart(s):
     )
 
 
-def m2_closed(s):
-    closed = s.dish(
-        open_=False, veg=lambda d: d["veg_type"] == "veg", ok=lambda d: not d["allergens"]
-    )
-    got = code(s.live.tool(s.live.token(), "add_to_cart", {"dish_id": closed["id"], "quantity": 1}))
-    report(
-        "M2: a closed restaurant refuses add",
-        got == "restaurant_closed",
-        {
-            "dish": closed["id"],
-            "restaurant": closed["restaurant_id"],
-            "code": got,
-            "preview and place": "tests only: no restaurant in the data closes while running",
-        },
-    )
-
-
 def m2_closed_d0301(s):
     """D0301 (R013, closed) is refused for a user who may otherwise eat it."""
     got = code(s.live.tool(s.live.token(), "add_to_cart", {"dish_id": "D0301", "quantity": 1}))
@@ -549,7 +532,6 @@ CHECKS = (
     m3_ids,
     m2_search,
     m2_eta_menu_cart,
-    m2_closed,
     m2_closed_d0301,
     m5_traps,
     m5_groundnut,
