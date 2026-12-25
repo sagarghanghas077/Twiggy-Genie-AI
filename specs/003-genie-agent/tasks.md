@@ -140,8 +140,8 @@ pytest, `/code-review` and the author's "commit".
 
 ## Phase 9: Polish
 
-- [ ] T040 [P] ARCHITECTURE.md: the Genie section (graph, our MCP wrapper, code-placed orders, the yes and vague lists), the limits and cost cap with their reasons, the per-IP finding of research.md R11, and that the per-minute limits hold only on one instance (FR-016c)
-- [ ] T041 [P] README.md: how to use Genie on the live link, the chat API for scripts, the new environment variables, and the per-IP limit status from T028 (FR-016b)
+- [X] T040 [P] ARCHITECTURE.md: the Genie section (graph, our MCP wrapper, code-placed orders, the yes and vague lists), the limits and cost cap with their reasons, the per-IP finding of research.md R11, and that the per-minute limits hold only on one instance (FR-016c)
+- [X] T041 [P] README.md: how to use Genie on the live link, the chat API for scripts, the new environment variables, and the per-IP limit status from T028 (FR-016b)
 - [ ] T042 Run quickstart.md sections 1 to 3; ruff and pytest clean; `/code-review` on the whole diff; then `/speckit-converge`
 - [ ] T043 (Author, after deploy) Set `GENIE_API_KEY` and `GENIE_MODEL` on Render, confirm the model id with `GET /v1/models`, test the fallback with one real tool call before setting its key, and run quickstart.md section 4
 
@@ -169,3 +169,10 @@ scenario 3's wording.
 ## Implementation strategy
 
 MVP is Phases 1 to 4 (a safe chat order through the API). Then US3 and US4 for the hidden tests, US6 for Spec 004, and US5 for the live page. Stop at each checkpoint for review and commit.
+
+## Phase 10: Convergence
+
+- [X] T044 Update plan.md's Constitution Check row "I. Data is data": restaurant descriptions no longer reach the model (the wrapper drops them), and `cancel_order` runs only on the user's own cancel words per FR-010, FR-010b (partial)
+- [X] T045 Update data-model.md Config: the price note names `deepseek-ai/DeepSeek-V4-Flash-0731` (research.md R6, changed 24 Dec), and unset `GENIE_FALLBACK_PRICE_*` take the primary's prices instead of being empty per plan: cost cap (partial)
+- [X] T046 Record in research.md R6 that a provider refusing `parallel_tool_calls` is asked again without it, and that the stream opens with a `ready` event carrying the chat id per plan: model call, FR-011 (partial)
+- [ ] T047 (Author approves first: deployment file) Correct the Dockerfile comment that still says `X-Forwarded-For` names the caller on Render; since T027 the code reads `CF-Connecting-IP` behind `TRUST_CF_CONNECTING_IP` per research.md R11 (contradicts)

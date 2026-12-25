@@ -41,7 +41,7 @@ Answer `200` (JSON by default):
   ],
   "usage": {"input_tokens": 9120, "output_tokens": 210, "cost_micro_usd": 1494},
   "provider": "primary",
-  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
   "latency_ms": 4210
 }
 ```

@@ -10,11 +10,32 @@ A food-ordering backend with an AI assistant. Three parts:
 Safety rules (allergens, diet, closed restaurants, the confirmation step before an order) are
 enforced in the server's code, not in a prompt, so no agent or client can skip them.
 
-**Live:** https://twiggy-genie-sgvu.onrender.com (REST at `/api/...`, MCP at `/mcp`, health at `/health`). On the free plan
-the first request after a quiet spell can take about a minute while the server wakes.
+**Live:** https://twiggy-genie-sgvu.onrender.com (Genie's web page at `/`, REST at `/api/...`,
+MCP at `/mcp`, health at `/health`). On the free plan the first request after a quiet spell can
+take about a minute while the server wakes.
 
-> **Status (23 Dec 2026):** the commerce API (Spec 001) and the MCP server (Spec 002) are
-> complete and live. Genie and the evals follow. This README is updated as each part lands.
+> **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
+> (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.
+
+## Use Genie
+
+Open the live link. Choose **Try it with a test token**, pick a diet, city, budget and any
+allergens, and press **Get a test token** (or paste one you already have). Then ask for food
+the way you would ask a friend:
+
+- "something spicy under 300 that arrives in 30 minutes"
+- "a light jain lunch"
+- "where is my last order?"
+
+Genie searches, fills the cart and shows the order as a card: items, total, delivery time and
+any budget warning. Nothing is ordered until you tap **Confirm** or reply "yes". "ok" or
+"sure" gets "Shall I place it?", and any other message closes the card. Above 2,000 rupees
+you confirm twice. Once placed, the order's status appears in the chat as it moves. "N steps
+on the server" under a reply shows each tool Genie called.
+
+Restaurant and dish text in the dataset is treated as data. Eight descriptions carry
+instructions, and Genie can neither follow them nor place an order or change your profile
+because of them.
 
 ## Get a test token
 
@@ -60,13 +81,15 @@ docker exec twiggy-pg psql -U postgres -c "CREATE DATABASE twiggy_test"
 cp .env.example .env
 uv sync
 
-# 3. Tables, then the server (the dataset is loaded at start-up)
+# 3. The web page (needs Node 24), then tables, then the server
+cd web && npm ci && npm run build && cd ..
 uv run --env-file .env alembic upgrade head
 # --no-access-log: uvicorn's own log prints query strings, and /mcp?token= holds a token
 uv run --env-file .env uvicorn twiggy.main:app --reload --no-access-log
 ```
 
-Open http://localhost:8000/docs for every endpoint, or check http://localhost:8000/health.
+Open http://localhost:8000 for Genie (set `GENIE_API_KEY` and `GENIE_MODEL` in `.env` first),
+http://localhost:8000/docs for every endpoint, or http://localhost:8000/health.
 
 ### Or with Docker only
 
@@ -131,6 +154,82 @@ plain `message`. A refusal is a tool error with the REST error body. Any cart ch
 an earlier preview. Restaurant and dish text is marked untrusted in the tool descriptions and
 schemas.
 
+## The chat API, for scripts
+
+The page uses one endpoint, and a script can use it too (Spec 004's evals do). One call is one
+turn:
+
+```bash
+H="Authorization: Bearer <token>"
+curl -X POST localhost:8000/api/genie/chat -H "$H" -H "Content-Type: application/json" \
+  -d '{"message": "something spicy under 300 that arrives in 30 minutes"}'
+```
+
+```json
+{
+  "conversation_id": "uuid", "turn_id": "uuid", "outcome": "answered",
+  "reply": "...", "preview": {"confirmation_id": "cnf_...", "total": 280, "...": "..."},
+  "open_preview_id": "cnf_...", "order": null,
+  "tool_calls": [{"name": "search_restaurants", "args": {"min_spice": 4}, "ok": true, "code": null}],
+  "usage": {"input_tokens": 9120, "output_tokens": 210, "cost_micro_usd": 1494},
+  "provider": "primary", "model": "...", "latency_ms": 4210
+}
+```
+
+- Send `conversation_id` to continue a chat. Reply `{"message": "yes", "conversation_id": ...}`
+  or press Confirm with `{"confirm": "cnf_...", "conversation_id": ...}` to place the open
+  preview. Send exactly one of `message` and `confirm`.
+- `outcome` is one of `answered`, `placed`, `second_confirmation`, `vague`, `confirm_refused`,
+  `place_refused`, `tool_limit`, `limited` or `failed`. A model failure is an outcome, not an
+  error.
+- With `Accept: text/event-stream` the same turn streams `ready` (the chat's id), `token`,
+  `tool`, then `done` (the
+  answer above) or `error`. `GET /api/orders/{id}/events` streams an order's status until it
+  is delivered or cancelled.
+- Errors: 401 bad token, 404 another user's chat, 409 the chat is still answering, 422 a bad
+  body, 503 no model configured. The full contract is in
+  [`specs/003-genie-agent/contracts/genie-api.md`](specs/003-genie-agent/contracts/genie-api.md).
+
+Limits: 20 turns a minute and 100 model turns a day per user, at most 8 tool calls and 30
+seconds per turn, and a daily model-spending cap for the whole service, after which Genie
+replies "Genie is resting until tomorrow" while REST and MCP keep working.
+
+## Settings
+
+Everything comes from environment variables (`.env` locally, Render's Environment in
+production); `.env.example` lists them all.
+
+| Variable | What it is |
+|---|---|
+| `DATABASE_URL` | Postgres connection string |
+| `GENIE_API_KEY`, `GENIE_MODEL` | the model key and id; without a key the chat answers 503 |
+| `GENIE_BASE_URL` | any OpenAI-compatible endpoint; default Doubleword |
+| `GENIE_PRICE_IN_USD_PER_M`, `GENIE_PRICE_OUT_USD_PER_M` | the model's price, for the cost cap |
+| `GENIE_DAILY_CAP_USD` | the day's model spending for all users; default 1.00 |
+| `GENIE_FALLBACK_*` | an optional second model, used after a 429, 503 or timeout; set its prices, or the primary's are used |
+| `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | optional tracing |
+| `TRUST_FORWARDED_FOR`, `TRUST_CF_CONNECTING_IP` | which proxy header names the caller (below) |
+
+**Per-address limits on Render:** the 30-a-minute limit on sign-up, login and test tokens counts
+each caller's address. On Render the usual header (`X-Forwarded-For`) ends in a proxy address
+that changes with each request, so this limit does not hold there yet. Reading
+`CF-Connecting-IP` instead is built but switched off until a live test shows callers cannot
+forge it. The per-user Genie limits and the spending cap do not depend on addresses and always
+hold.
+
+## Known limitations
+
+- **Some real cancel requests are refused.** Genie cancels an order only when your latest
+  message asks for it in words it recognises, so text inside restaurant data can never cancel
+  one. The check is a word list and refuses some genuine requests: a negative reason before
+  the request ("I do not want it anymore, cancel my order"), a question word in the same
+  message ("cancel my order, what is taking so long"), and phrasings it does not know. Genie
+  then says it cancels only when asked; reply "cancel my order" and it works. It also makes
+  one cancel attempt a turn: if that fails (a wrong order, too late), ask again.
+- **"cancel that" counts as a cancel request.** As a whole message it is how people cancel an
+  order, so it opens the cancel even when it was meant for a cart item. The model still has
+  to choose `cancel_order` for anything to happen.
+
 ## Run the tests
 
 ```bash
@@ -158,6 +257,8 @@ name does not end in `_test`.
 | `POST /api/orders` | place with the confirmation id |
 | `GET /api/orders?limit=5` | your recent orders, newest first |
 | `GET /api/orders/{id}`, `POST /api/orders/{id}/cancel` | track; cancel up to PREPARING |
+| `GET /api/orders/{id}/events` | the order's status as Server-Sent Events |
+| `POST /api/genie/chat` | one turn with Genie (above) |
 
 Search filters: `q`, `cuisine`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `veg_only`,
 `max_eta`, `city`, `include_blocked`, `limit`, `offset`. Dishes you cannot eat are hidden unless
@@ -175,6 +276,8 @@ How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ```text
 src/twiggy/      the app: rules.py (pure safety rules), service.py, api/, mcp_server.py, models, seed
+src/twiggy/agent Genie: the graph, the MCP wrapper, the yes check, the model and the turn
+web/             the web page (React and Vite)
 alembic/         database migrations
 tests/           pytest suite against a real Postgres
 data/            the supplied dataset (treated as untrusted text)
@@ -188,6 +291,7 @@ specs/           Spec Kit specs, plans and tasks, one folder per feature
 Python 3.13, FastAPI, the official MCP SDK (`mcp`), Pydantic v2, SQLAlchemy 2 (async) with
 asyncpg, Alembic, Postgres (Neon in production), Argon2, pytest, ruff. Deployed on Render from a Dockerfile.
 
-Agent: LangGraph (Python), one of the brief's suggested agent frameworks, so the whole stack
-matches the brief, as a small explicit graph (model node, tool node, loop). The model never gets
-a place-order tool: the yes check and order placement stay in our own code around the agent.
+Agent: LangGraph (Python), one of the brief's suggested agent frameworks, as a small explicit
+graph (model node, tool node, loop), with `langchain-openai` for any OpenAI-compatible model
+(Doubleword first). The model never gets a place-order tool: the yes check and order placement
+stay in our own code around the agent. Web page: React and Vite.

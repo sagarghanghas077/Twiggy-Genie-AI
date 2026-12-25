@@ -52,7 +52,7 @@ components, about 40 tests
 
 | Principle | How the plan meets it |
 |---|---|
-| I. Data is data | Tool results reach the model as tool messages; the system prompt marks restaurant and dish text untrusted; placing and the yes check never read model or dataset text; tests with injected descriptions (R9) |
+| I. Data is data | Tool results reach the model as tool messages, without restaurant descriptions (the wrapper drops them, FR-010); the system prompt marks the rest of the dataset text untrusted; `cancel_order` runs only on the user's own cancel words (FR-010b); placing and the yes check never read model or dataset text; tests with injected descriptions (R9) |
 | II. Confirm before money moves | No `place_order` tool for the model; code places only on an exact yes or a Confirm matching the open preview; second yes above 2,000; vague replies get a fixed question (R9) |
 | III. Hard rules in the server | Genie uses `/mcp`, so every Spec 001 rule applies unchanged; Genie adds checks, never removes one (R2, R3) |
 | IV. Secrets out of git | Model and LangSmith keys only in environment variables; `.env.example` lists names only; the bearer token stays in HTTP headers, never in traces or logs (R12) |

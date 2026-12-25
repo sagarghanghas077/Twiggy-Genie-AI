@@ -135,6 +135,119 @@ alone, so nothing is kept between requests and any instance can answer.
   model to show the preview, get a yes, and ask twice above 2,000. The server still refuses
   without a real confirmation id, whatever the model does.
 
+## Genie, the chat agent
+
+```text
+ web page (web/)  or a script
+        |  POST /api/genie/chat  (JSON, or SSE with Accept: text/event-stream)
+        v
+ turn.py: claim the chat -> load it -> yes check (confirm.py) -> limits
+        |                                    |
+        | anything but a yes                 | a yes or Confirm for the open preview
+        v                                    v
+ graph.py: model <-> tools, max 8 calls      confirm.place: our own MCP client
+        |        via mcp_tools.py                   calls place_order
+        v                                    |
+     our own /mcp, as this user  <-----------+
+```
+
+- **A small explicit graph.** LangGraph with two nodes: the model, and a tool node that runs
+  its tool call. They loop until the model answers in words. The model node counts tool calls
+  and stops the turn at the ninth (`tool_limit`), so "at most 8" is exact; LangGraph's
+  recursion limit is only a backstop. No prebuilt agent and no LangGraph memory: the
+  conversation lives in our own tables.
+- **Tools come from our own `/mcp`.** `mcp_tools.py` opens one official MCP client session per
+  turn to this same server, with the user's own token, lists the tools and wraps each one for
+  the model. So Genie goes through the same gate, the same checks and the same refusals as any
+  MCP client: it can do nothing the user could not. `langchain-mcp-adapters` was not used: its
+  latest release needs `mcp<2.0`, and the server runs 2.4.0.
+- **The model never gets `place_order`.** It is dropped from the list the model sees (a test
+  checks the exact nine tools offered). Only code places an order.
+- **Cancelling needs the user's own words.** The model has `cancel_order`, but the wrapper
+  runs it only when the user's latest message asks to cancel the order ("cancel", "cancel
+  it", "cancel my order", "stop the order", "don't send it", "cancel karo", "mat bhejo"; not
+  "cancel the extra raita"). Otherwise it answers `cancel_not_requested` without calling
+  `/mcp`. Text inside a tool result is never the user's message, so it cannot
+  cancel an order. A negation next to "cancel" ("don't cancel", "cancel mat karo") makes it
+  not count, and a turn makes at most one `cancel_order` call, whatever its result, so no
+  failure can open a second cancel. A word list is crude; see the README's known limitations
+  for the phrasings it refuses.
+- **The yes check runs before the model.** With a preview open, `confirm.decide` reads the
+  user's message after trimming, lowercasing and dropping punctuation:
+  - an exact yes (`yes`, `y`, `yes please`, `confirm`, `place it`, `place the order`,
+    `ok place it`), or the Confirm button with the open preview's id: code places it through
+    its own MCP client, with no model call;
+  - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,
+    `alright`, `go ahead`, `why not`): the fixed reply "Shall I place it? Reply yes or tap
+    Confirm.", and the preview stays open;
+  - anything else ("yes, make it two", "no wait", a question): the preview closes and the
+    message goes to the model.
+
+  Above 2,000 rupees the first yes gets a second card, and only a second yes places. An expired
+  preview or a changed cart places nothing and shows a fresh card. If placing fails in a way a
+  retry could fix (unreachable, `internal_error`, 429, 5xx), the preview stays open: the
+  confirmation id places at most one order, so a second yes is safe.
+- **Money facts are written by code.** When a turn opens a preview, code adds a line after the
+  model's reply with the dish ids, quantities, total, ETA, the amount over budget and the
+  second-yes notice. A model that forgets them cannot hide them.
+- **Dataset text stays data.** The eight injections all sit in restaurant descriptions (names
+  hold none), and the wrapper drops every `description` before a result reaches the model, so
+  the model never reads them. REST and MCP still return them. Everything else in tool results
+  is marked untrusted in the prompt. Behind that, the model has no tool that places an order or
+  changes the profile, and cancelling needs the user's words, so injected text has nothing
+  to act through.
+- **One turn at a time per chat.** A second message to a chat that is still answering gets
+  `409 turn_in_progress`, so the open preview follows the order of messages. A new chat needs
+  no claim: nobody else knows its id yet.
+- **Context.** The model sees the system prompt, the user's profile, and the last 10 turns. Only
+  the latest 2 keep their tool results; older turns keep the words only, which keeps each
+  call small and cheap. A chat quiet for 24 hours is removed.
+- **The model and its fallback.** The primary model is on Doubleword (`GENIE_MODEL`, any
+  OpenAI-compatible endpoint). A turn has 30 seconds. The primary gets at most 15 of them and
+  never the last 10, so an optional fallback (`GENIE_FALLBACK_*`) always has time. The fallback is
+  used only after a 429, a 503 or a timeout, and then for the rest of that turn. Any other
+  failure is a plain "could not answer" reply that changes nothing. The key stays on the
+  server: it never reaches the browser, a log line or git (a test checks a fake key in every
+  response and log).
+- **Every turn is recorded**: the tool calls, tokens, cost, latency and provider, so Spec 004
+  can report averages.
+- **Streaming.** With `Accept: text/event-stream`, the turn sends `ready` with the chat's id,
+  `token` events (a draft),
+  `tool` events as each call finishes, then `done` with the same answer as JSON. The turn runs
+  in its own task, so it still finishes and is recorded if the reader leaves. Order status
+  comes from `GET /api/orders/{id}/events`, which checks the clock-based status once a second
+  and closes after DELIVERED or CANCELLED.
+- **The web page** is React and Vite in `web/`, built in the Docker image and served at `/`
+  (only `/` and `/assets`, so API paths keep their own errors). Each answer carries
+  `open_preview_id`, so the page enables Confirm only on the card the server would place.
+- **Tracing** to LangSmith is off unless `LANGSMITH_TRACING` and `LANGSMITH_API_KEY` are
+  set. Runs carry the chat id, the provider and whether the user is a test user, never the
+  token.
+
+## Genie's limits, and why
+
+| Limit | Value | Why |
+|---|---|---|
+| Turns per user per minute | 20, every kind of turn | stops a script or a stuck page from flooding the server |
+| Turns per user per day | 100 turns that call the model, counted from midnight IST | one user cannot spend the day's budget |
+| Daily model spending, all users | `GENIE_DAILY_CAP_USD`, first set to 1.00 | the bill has a ceiling; past it, Genie rests until midnight IST |
+| Tool calls per turn | 8 | a confused model cannot loop |
+| Turn time | 30 seconds | a slow provider gives a plain error, not a hung page |
+| Open order-status streams per user | 5 | each one reads the database once a second |
+
+- A turn past a limit gets a fixed reply and no model call, and is recorded as `limited`.
+  Limited, vague and refused-Confirm turns do not count toward the 100.
+- The daily ones meet only turns that would call the model: a yes for an open preview spends
+  no model tokens, so it still places while Genie rests. REST and MCP are never limited by
+  Genie's cap.
+- Spending is kept in US dollars, the providers' currency, as integer micro-dollars (prices
+  per million tokens times the reported tokens, rounded up), so no float is ever summed. If a
+  provider reports no usage, the call is estimated at four characters a token and a warning is
+  logged; it is never counted as free. Warnings are logged at 50% and 80% of the cap.
+- The per-minute limit and the stream count live in the process's memory. They are correct
+  only while the service runs as one instance (it does, on Render). With more instances, move
+  them to Postgres or Redis.
+
 ## Limits we chose to live with
 
 Each is marked in the code with a `ponytail:` comment naming when to change it.
@@ -145,18 +258,15 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
   one instance, reset on restart.
 - `X-Forwarded-For` is trusted only when `TRUST_FORWARDED_FOR=1`; without it, everyone shares
   one limit, which is safe but strict.
+- **Per-IP limits on Render (research R11).** A live test on 23 Dec 2026 showed that the last
+  `X-Forwarded-For` entry on Render is a proxy address that changes with each request, so the
+  30-a-minute limit per address never triggered there. `CF-Connecting-IP`, set by Cloudflare
+  in front of Render, names the real caller. It is read only when `TRUST_CF_CONNECTING_IP=1`,
+  and that switch stays off until a live test shows a caller cannot forge it (T028).
 - `/api/eval/token` is open by design. Beyond 5,000 live test users the oldest are removed, so
   a flood cannot lock the endpoint for others.
 
 ## What comes next
 
-- **Spec 003, Genie**: a web chat agent over those tools. It must ask when a request is
-  ambiguous, show the budget warning, and get a separate "yes" for each confirmation id.
-  Agent: LangGraph (Python), one of the brief's suggested agent frameworks, so the whole stack
-  matches the brief, as a small explicit graph (model node, tool node, loop). The model never gets
-  a place-order tool: the yes check and order placement stay in our own code around the agent.
-  Tools come from our own `/mcp` through a small wrapper on the official MCP client, not
-  `langchain-mcp-adapters`: its latest version (0.3.2) requires `mcp<2.0`, and the server runs
-  `mcp` 2.4.0. It installs cleanly but fails on import.
 - **Spec 004, evals**: at least 25 of the 40 sample intents, scored on task success and safety
   violations, with results in the README.

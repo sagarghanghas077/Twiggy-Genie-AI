@@ -48,7 +48,10 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
 ## R4. Model client: `ChatOpenAI` with our own timeout
 
 - **Decision**: `ChatOpenAI(base_url, api_key, model, temperature=0, max_retries=0,
-  stream_usage=True)`, tools bound with `parallel_tool_calls=False`. Each model call is wrapped
+  stream_usage=True)`, tools bound with `parallel_tool_calls=False` (a provider that refuses
+  that argument with a 400 is asked again without it; code keeps one tool call a step either
+  way). A streamed turn opens with a `ready` event carrying the chat id, so a turn that ends in
+  `error` still keeps its chat. Each model call is wrapped
   in `asyncio.timeout` (the turn's remaining budget of 30 s).
 - **Rationale**: Proven against a fake OpenAI-format endpoint: tool calls parse
   (`[{'name': 'search', 'args': {'q': 'dosa'}, ...}]`) and token usage arrives in
@@ -91,6 +94,12 @@ repo, in a scratch virtualenv with `mcp==2.4.0`, `langgraph` 1.3.6, `langchain-o
   (0.15 becomes 150000, parsed with `Decimal`), and a turn's cost is
   `ceil((in × p_in + out × p_out) / 1,000,000)` in integer arithmetic, so no float is ever
   summed. Constitution v1.1.0 states this in Principle V (amended for this spec).
+
+- **Changed 24 Dec 2026**: the author chose `deepseek-ai/DeepSeek-V4-Flash-0731` for
+  `GENIE_MODEL`. Other hosts list tool calling for it; one listing gives $0.14 input and $0.28
+  output on Doubleword, without saying whether that is the realtime price, so the price
+  variables keep 0.15 and 0.60, which count spending slightly high (safe for the cap). The
+  first live chat checks tool calling on Doubleword itself (T043).
 
 ## R7. Turn limit
 
