@@ -63,6 +63,7 @@ With `Accept: text/event-stream` the same turn streams Server-Sent Events:
 
 | Event | Data |
 |---|---|
+| `ready` | `{"conversation_id": "uuid"}` first, once the turn has its chat |
 | `token` | `{"text": "..."}` a draft chunk as the model writes it: it can include text from a step that then called a tool, or from a primary model that timed out before the fallback answered |
 | `tool` | one `tool_calls` entry, when that call finishes |
 | `done` | the full JSON answer above |

@@ -277,7 +277,7 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id,
                 decision = Result("limited", reply, keep_preview=not uses_model)
             await session.commit()
         if emit:  # loaded and claimed: a streamed reply can start now
-            await emit("ready", None)
+            await emit("ready", {"conversation_id": str(conversation.id)})
         return await _turn(
             token,
             user,

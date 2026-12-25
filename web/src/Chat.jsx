@@ -71,7 +71,8 @@ export default function Chat({ onTurn }) {
         ...body,
         conversation_id: conversation ?? undefined,
       })) {
-        if (event === "token") change(reply, (m) => ({ ...m, text: m.text + data.text }));
+        if (event === "ready") setConversation(data.conversation_id); // kept even if it fails
+        else if (event === "token") change(reply, (m) => ({ ...m, text: m.text + data.text }));
         else if (event === "tool") change(reply, (m) => ({ ...m, tools: [...m.tools, data] }));
         else if (event === "error") {
           ended = true;

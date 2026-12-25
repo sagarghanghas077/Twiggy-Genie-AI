@@ -204,8 +204,9 @@ async def test_a_streamed_turn_ends_with_the_same_answer_as_json(client, new_use
     assert r.headers["cache-control"] == "no-cache" and r.headers["x-accel-buffering"] == "no"
     events = parse_sse(r.text)
     kinds = [kind for kind, _ in events]
-    assert kinds[-1] == "done" and kinds.count("done") == 1
+    assert kinds[0] == "ready" and kinds[-1] == "done" and kinds.count("done") == 1
     done = events[-1][1]
+    assert events[0][1] == {"conversation_id": done["conversation_id"]}
     assert set(done) == ANSWER_KEYS and done["reply"] == "Your cart is empty."
     tools = [data for kind, data in events if kind == "tool"]
     assert (

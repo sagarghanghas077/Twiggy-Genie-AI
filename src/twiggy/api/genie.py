@@ -62,7 +62,10 @@ async def chat(
     if event == "error":
         return event_stream(iter([sse(event, data)]))
 
+    ready = data
+
     async def stream():
+        yield sse("ready", ready)  # the chat's id, so a turn ending in `error` keeps its chat
         while True:
             event, data = await queue.get()
             if event == "app_error":  # cannot happen after "ready"; kept as an error event
