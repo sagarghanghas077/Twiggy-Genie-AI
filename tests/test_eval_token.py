@@ -111,6 +111,7 @@ async def test_rate_limit_per_address(client, monkeypatch):
         assert (await make(client)).status_code == 200
     r = await make(client)
     assert r.status_code == 429 and r.json()["error"]["code"] == "too_many_requests"
+    assert 1 <= int(r.headers["Retry-After"]) <= 60
     other = await client.post(
         "/api/eval/token", json=BODY, headers={"X-Forwarded-For": "203.0.113.9"}
     )
@@ -148,3 +149,107 @@ async def test_rate_limiter_forgets_quiet_addresses(client, monkeypatch):
     clock[0] += 61
     await client.post("/api/eval/token", json=BODY, headers={"X-Forwarded-For": "10.0.0.99"})
     assert len(limits._calls) == 1  # only the address seen in the last minute
+
+
+# --- the hourly limit (FR-016b): 150 in any rolling hour per address ---------------------------
+
+
+def tick(monkeypatch):
+    """Drive the limiter's clock by hand; returns a function that moves it on."""
+    from twiggy import limits
+
+    now = [10_000.0]
+    monkeypatch.setattr(limits.time, "monotonic", lambda: now[0])
+
+    def advance(seconds: float) -> None:
+        now[0] += seconds
+
+    return advance
+
+
+async def spaced(client, n, advance):
+    """n calls 2.5 seconds apart (24 a minute, as the eval runner sends them); their codes."""
+    codes = []
+    for _ in range(n):
+        codes.append((await make(client)).status_code)
+        advance(2.5)
+    return codes
+
+
+async def test_the_graders_15_calls_pass(client):
+    assert [(await make(client)).status_code for _ in range(15)] == [200] * 15
+
+
+async def test_an_eval_run_and_a_live_check_115_in_an_hour_pass(client, monkeypatch):
+    assert await spaced(client, 115, tick(monkeypatch)) == [200] * 115
+
+
+async def test_the_151st_in_an_hour_is_429_until_a_slot_frees(client, monkeypatch):
+    advance = tick(monkeypatch)
+    assert await spaced(client, 150, advance) == [200] * 150  # 375 seconds in all
+    r = await make(client)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "too_many_requests"
+    wait = int(r.headers["Retry-After"])
+    assert wait == 3600 - 375  # until the first call leaves the rolling hour
+    advance(wait - 1)
+    assert (await make(client)).status_code == 429  # a second early: still the same hour
+    advance(1)
+    assert (await make(client)).status_code == 200  # the window moved on
+
+
+async def test_a_forged_forwarded_for_does_not_change_the_count(client, monkeypatch):
+    """Behind Render: CF-Connecting-IP names the caller; a made-up X-Forwarded-For is ignored."""
+    from twiggy import config
+
+    monkeypatch.setattr(config, "TRUST_FORWARDED_FOR", True)
+    monkeypatch.setattr(config, "TRUST_CF_CONNECTING_IP", True)
+    monkeypatch.setattr(config, "EVAL_TOKEN_HOURLY_LIMIT", 3)
+    advance = tick(monkeypatch)
+    for n in range(4):
+        r = await client.post(
+            "/api/eval/token",
+            json=BODY,
+            headers={"CF-Connecting-IP": "198.51.100.7", "X-Forwarded-For": f"203.0.113.{n}"},
+        )
+        advance(61)  # past the minute limit: only the hour counts
+    assert r.status_code == 429 and "Retry-After" in r.headers
+
+
+async def test_a_refusal_is_logged_without_the_full_address(client, monkeypatch, caplog):
+    from twiggy import config
+
+    monkeypatch.setattr(config, "TRUST_FORWARDED_FOR", True)
+    monkeypatch.setattr(config, "TRUST_CF_CONNECTING_IP", True)
+    monkeypatch.setattr(config, "EVAL_TOKEN_HOURLY_LIMIT", 1)
+    headers = {"CF-Connecting-IP": "198.51.100.7"}
+    await client.post("/api/eval/token", json=BODY, headers=headers)
+    with caplog.at_level("WARNING", logger="uvicorn.twiggy"):
+        r = await client.post("/api/eval/token", json=BODY, headers=headers)
+    assert r.status_code == 429
+    assert "198.51.x.x" in caplog.text and "198.51.100.7" not in caplog.text
+
+
+async def test_a_limit_of_0_closes_the_route_with_429_not_500(client, monkeypatch):
+    from twiggy import config
+
+    monkeypatch.setattr(config, "EVAL_TOKEN_HOURLY_LIMIT", 0)
+    r = await make(client)
+    assert r.status_code == 429 and r.headers["Retry-After"] == "3600"
+
+
+async def test_ten_refusals_write_one_warning_then_a_count(client, monkeypatch, caplog):
+    """A flood cannot fill the log: the first refusal in a window, then one line with the count."""
+    from twiggy import config
+
+    monkeypatch.setattr(config, "EVAL_TOKEN_HOURLY_LIMIT", 1)
+    advance = tick(monkeypatch)
+    assert (await make(client)).status_code == 200
+    with caplog.at_level("WARNING", logger="uvicorn.twiggy"):
+        assert [(await make(client)).status_code for _ in range(10)] == [429] * 10
+        assert len([r for r in caplog.records if "too_many_requests" in r.message]) == 1
+        caplog.clear()
+        advance(3600)  # the hour resets
+        assert (await make(client)).status_code == 200
+    assert [r.message for r in caplog.records if "too_many_requests" in r.message] == [
+        "too_many_requests: 10 refused in an hour from 127.0.x.x"
+    ]

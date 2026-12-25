@@ -50,7 +50,7 @@ async def update_me(
     return await service.update_profile(session, user, body.model_dump(exclude_unset=True))
 
 
-@router.post("/api/eval/token", dependencies=[Depends(limits.rate_limit)])
+@router.post("/api/eval/token", dependencies=[Depends(limits.eval_token_limit)])
 async def eval_token(body: schemas.EvalTokenIn, session: AsyncSession = Depends(db.get_session)):
     """Fixed by the brief: the answer has exactly one key, `token`."""
     # Open by design (the judges call it). Limited per address, and the oldest test users

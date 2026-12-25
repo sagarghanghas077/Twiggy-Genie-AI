@@ -1,6 +1,7 @@
 """Rate limits: per address for the routes anyone can call, per user and per day for Genie."""
 
 import logging
+import math
 import time
 import uuid
 from collections import defaultdict, deque
@@ -18,7 +19,9 @@ log = logging.getLogger("uvicorn.twiggy")
 
 # ponytail: memory of one process, reset on restart; fine for one Render instance. Move to
 # Postgres or Redis if the service ever runs more than one instance.
-_calls: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_calls: dict[tuple[str, str], deque[float]] = defaultdict(deque)  # (route, address), a minute
+_hourly: dict[str, deque[float]] = defaultdict(deque)  # address -> test tokens, an hour
+_refused: dict[tuple, int] = {}  # (window seconds, store key) -> refusals since the first logged
 _last_sweep = 0.0
 
 
@@ -37,20 +40,79 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-async def rate_limit(request: Request) -> None:
-    key = (request.url.path, client_address(request))
-    now = time.monotonic()
-    calls = _calls[key]
-    while calls and calls[0] <= now - 60:
-        calls.popleft()
+def _masked(address: str) -> str:
+    """Enough of an address to spot a pattern in the logs, never the whole of it."""
+    if ":" in address:  # IPv6: the first two groups
+        return ":".join(address.split(":")[:2]) + ":…"
+    return ".".join(address.split(".")[:2]) + ".x.x"
+
+
+def _sweep(now: float) -> None:
+    """Once a minute, forget addresses with no call left inside their window."""
     global _last_sweep
-    if now - _last_sweep > 60:  # once a minute, forget addresses quiet for a minute
-        _last_sweep = now
-        for stale in [k for k, v in _calls.items() if k != key and (not v or v[-1] <= now - 60)]:
-            del _calls[stale]
-    if len(calls) >= config.RATE_LIMIT_PER_MINUTE:
-        raise AppError("too_many_requests", "Too many requests from your address; wait a minute.")
-    calls.append(now)
+    if now - _last_sweep <= 60:
+        return
+    _last_sweep = now
+    for store, seconds in ((_calls, 60), (_hourly, 3600)):
+        for stale in [k for k, v in store.items() if not v or v[-1] <= now - seconds]:
+            del store[stale]
+            _log_refused(seconds, stale)  # the caller went quiet: say how many were refused
+
+
+def _address(key) -> str:
+    return key[1] if isinstance(key, tuple) else key  # (route, address) or address
+
+
+def _log_refused(seconds: int, key) -> None:
+    """When a window resets, one line with how many calls it refused, if any."""
+    if n := _refused.pop((seconds, key), 0):
+        window = "a minute" if seconds == 60 else "an hour"
+        log.warning(
+            "too_many_requests: %d refused in %s from %s", n, window, _masked(_address(key))
+        )
+
+
+def _check(store: dict, key, now: float, seconds: int, limit: int) -> deque[float]:
+    """Refuse when the rolling window already holds `limit` calls. Retry-After is the wait
+    until the oldest call leaves the window, the moment a slot frees up. Only the first
+    refusal in a window is logged, so a flood cannot fill the log; the count follows when the
+    window resets. Returns the window's calls, for the caller to append to."""
+    calls = store[key]
+    while calls and calls[0] <= now - seconds:
+        calls.popleft()
+    if len(calls) < limit:
+        _log_refused(seconds, key)
+        return calls
+    # A limit of 0 closes the route: no call to wait out, so the whole window.
+    wait = max(1, math.ceil(calls[0] + seconds - now)) if calls else seconds
+    first = (seconds, key) not in _refused
+    _refused[seconds, key] = _refused.get((seconds, key), 0) + 1
+    if first:
+        window = "a minute" if seconds == 60 else "an hour"
+        log.warning("too_many_requests: over %d %s from %s", limit, window, _masked(_address(key)))
+    raise AppError(
+        "too_many_requests",
+        f"Too many requests from your address; try again in {wait} seconds.",
+        headers={"Retry-After": str(wait)},
+    )
+
+
+async def rate_limit(request: Request) -> None:
+    """30 a minute per address on each open route (sign-up, login)."""
+    address, now = client_address(request), time.monotonic()
+    _sweep(now)
+    _check(_calls, (request.url.path, address), now, 60, config.RATE_LIMIT_PER_MINUTE).append(now)
+
+
+async def eval_token_limit(request: Request) -> None:
+    """The per-minute limit plus EVAL_TOKEN_HOURLY_LIMIT in any rolling hour (FR-016b). A call
+    is counted only once both allow it, so a refused call uses up neither."""
+    address, now = client_address(request), time.monotonic()
+    _sweep(now)
+    minute = _check(_calls, (request.url.path, address), now, 60, config.RATE_LIMIT_PER_MINUTE)
+    hour = _check(_hourly, address, now, 3600, config.EVAL_TOKEN_HOURLY_LIMIT)
+    minute.append(now)
+    hour.append(now)
 
 
 # --- Genie turns (FR-016, FR-016a) -----------------------------------------------------------
@@ -126,6 +188,8 @@ def genie_minute(user: User) -> str | None:
 def reset() -> None:
     global _last_sweep
     _calls.clear()
+    _hourly.clear()
+    _refused.clear()
     _last_sweep = 0.0
     _turns.clear()
     _warned.clear()
