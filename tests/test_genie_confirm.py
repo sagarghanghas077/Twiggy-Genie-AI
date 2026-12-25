@@ -83,7 +83,7 @@ async def test_a_cart_changed_after_the_preview_places_nothing(client, new_user,
     fresh = answer["preview"]
     assert fresh["confirmation_id"] != card["preview"]["confirmation_id"]
     assert fresh["total"] == OPEN_BLR[0]["price"] * 3
-    assert f"total ₹{fresh['total']}" in answer["reply"]  # the new money, stated by code
+    assert f"total {confirm.rupees(fresh['total'])}" in answer["reply"]  # new money, by code
     placed = await say_to(client, headers, card, "yes", genie)  # the fresh card, after a yes
     assert placed["outcome"] == "placed" and placed["order"]["total"] == fresh["total"]
 
@@ -118,6 +118,7 @@ async def test_above_2000_needs_a_second_yes(client, new_user, genie, session):
         conversation_id=card["conversation_id"],
     )
     assert placed["outcome"] == "placed" and placed["order"]["total"] == 2400
+    assert "total ₹2,400, arriving" in placed["reply"]  # the Placed reply has the comma too
     assert await order_count(session) == 1
 
 
@@ -234,12 +235,13 @@ def test_the_preview_line_carries_the_budget_warning_and_the_second_yes_note():
         "total": 2400,
         "eta_minutes": 40,
         "over_budget": True,
-        "over_by": 2000,
-        "budget": 400,
+        "over_by": 1250,
+        "budget": 1150,
         "requires_second_confirmation": True,
     }
     line = confirm.preview_line(card)
-    assert "That is ₹2000 over your budget of ₹400." in line
+    assert "total ₹2,400;" in line
+    assert "That is ₹1,250 over your budget of ₹1,150." in line
     assert "Above ₹2,000 I will ask for a second yes." in line
 
     plain = confirm.preview_line(

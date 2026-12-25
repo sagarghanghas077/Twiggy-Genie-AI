@@ -22,9 +22,9 @@ VAGUE = {
 VAGUE_REPLY = "Shall I place it? Reply yes or tap Confirm."
 CONFIRM_REFUSED = "That preview is no longer open, so nothing was placed. Ask me for a new one."
 # No restaurant name: this reply is replayed as Genie's own words, and names are untrusted data.
-PLACED = "Placed: order {id}, total ₹{total}, arriving in about {eta} minutes."
+PLACED = "Placed: order {id}, total {total}, arriving in about {eta} minutes."
 SECOND = (
-    "This order is ₹{total}, above ₹{limit:,}, so I need a second yes. "
+    "This order is {total}, above {limit}, so I need a second yes. "
     "Reply yes or tap Confirm to place it."
 )
 REPREVIEWED = (
@@ -35,7 +35,7 @@ WHY = {
     "cart_changed": "the cart or a price changed since that preview",
 }
 REFUSED = "Nothing was placed: that preview can no longer be used. Ask me for a new one."
-ALREADY = "That preview was already placed as order {id}, total ₹{total}. Nothing new was ordered."
+ALREADY = "That preview was already placed as order {id}, total {total}. Nothing new was ordered."
 UNREACHED = (
     "I could not confirm the order just now. Reply yes again to retry; it is placed at most once."
 )
@@ -59,17 +59,22 @@ def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: s
     return "run_graph"
 
 
+def rupees(amount: int) -> str:
+    """Whole rupees with a thousands comma: 2000 is "₹2,000"."""
+    return f"₹{amount:,}"
+
+
 def preview_line(card: dict) -> str:
     """The money facts of a preview, written by code so no model can leave them out (FR-009).
 
     Dishes by id: names are untrusted data, and this reply is replayed as Genie's own words.
     """
     items = ", ".join(f"{i['dish_id']} ×{i['quantity']}" for i in card["items"])
-    line = f"Preview: {items}; total ₹{card['total']}; about {card['eta_minutes']} minutes."
+    line = f"Preview: {items}; total {rupees(card['total'])}; about {card['eta_minutes']} minutes."
     if card["over_budget"]:
-        line += f" That is ₹{card['over_by']} over your budget of ₹{card['budget']}."
+        line += f" That is {rupees(card['over_by'])} over your budget of {rupees(card['budget'])}."
     if card["requires_second_confirmation"]:
-        line += f" Above ₹{config.HIGH_VALUE_RUPEES:,} I will ask for a second yes."
+        line += f" Above {rupees(config.HIGH_VALUE_RUPEES)} I will ask for a second yes."
     return line + " Reply yes or tap Confirm to place it."
 
 
@@ -99,9 +104,10 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
         order = data["order"]
         # The same id always returns its one order; one placed before this call is not new.
         if datetime.fromisoformat(order["placed_at"]) < asked_at:
-            reply = ALREADY.format(id=order["id"], total=order["total"])
+            reply = ALREADY.format(id=order["id"], total=rupees(order["total"]))
         else:
-            reply = PLACED.format(id=order["id"], total=order["total"], eta=order["eta_minutes"])
+            total = rupees(order["total"])
+            reply = PLACED.format(id=order["id"], total=total, eta=order["eta_minutes"])
         return {"outcome": "placed", "reply": reply, "tool_calls": records, "order": order}
 
     if data.get("status") == "second_confirmation_required":
@@ -114,7 +120,9 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
         }
         return {
             "outcome": "second_confirmation",
-            "reply": SECOND.format(total=data["total"], limit=config.HIGH_VALUE_RUPEES),
+            "reply": SECOND.format(
+                total=rupees(data["total"]), limit=rupees(config.HIGH_VALUE_RUPEES)
+            ),
             "tool_calls": records,
             "preview": card,
             "open_preview": (card["confirmation_id"], "second"),
