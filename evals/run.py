@@ -248,7 +248,7 @@ def main(argv=None) -> int:
         "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "base_url": api.base,
         "commit": git("rev-parse", "--short", "HEAD").strip() or "unknown",
-        "dirty": bool(git("status", "--porcelain", "--", "src", "evals", "web")),
+        "dirty": bool(git("status", "--porcelain", "--", "src", "evals", "web", ":!evals/results")),
         "model": None,
         "repeats": args.repeats,
         "partial": bool(args.cases),
