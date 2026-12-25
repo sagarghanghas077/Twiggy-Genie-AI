@@ -6,6 +6,7 @@ token, so every call passes the same authentication and user scoping as an outsi
 """
 
 import json
+import re
 from contextlib import asynccontextmanager
 
 import httpx2
@@ -16,6 +17,51 @@ from mcp.client.streamable_http import streamable_http_client
 from twiggy import config
 
 HIDDEN = {"place_order"}  # only code places an order, never the model (FR-003, FR-005)
+
+# FR-010b: cancel_order runs only when the user's own latest message asks to cancel the order,
+# so text inside a tool result cannot cancel one. One cancel_order call a turn, and never
+# when "cancel" is negated ("don't cancel", "cancel mat karo"); "cancel the extra raita" or
+# "cancel this paneer roll" is about the cart, not the order. A miss only means the user asks
+# again. ponytail: a word list; Spec 005 may add forms.
+ASKS_TO_CANCEL = re.compile(
+    r"^\W*cancel\W*$"
+    r"|\bcancel\s+(?:(?:the|my|this|that)\s+)?(?:last\s+)?order\b(?!\s+(?:of|for)\b)"
+    r"|\bcancel\s+(?:it|this|that)(?:\s+(?:please|now))?\W*$"
+    r"|\b(?:order\s+)?cancel\s+kar(?:o|\s+do)\b"
+    r"|\bstop\s+the\s+order\b|\bdo(?:n'?t|\s+not)\s+send\s+it\W*$|\border\s+mat\s+bhejo\b|^\W*mat\s+bhejo\W*$",
+    re.I,
+)
+NEGATED = re.compile(  # a negation before "cancel" in the same sentence, or "cancel mat"
+    r"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not)\b[^.!?]*?\b(?:cancel|stop)\b"
+    r"|\bcancel\s+(?:\w+\s+)?(?:mat|nahi|nahin)\b",
+    re.I,
+)
+ASKS_ABOUT = re.compile(  # a question about cancelling, or a complaint, anywhere in the message
+    r"\b(?:how|why|what|when|did\s+you|should|can\s+i|could\s+i|may\s+i|is\s+it|button)\b", re.I
+)
+CANCEL_NOT_REQUESTED = {
+    "error": {
+        "code": "cancel_not_requested",
+        "message": "Orders are cancelled only when the user's latest message asks to cancel.",
+    }
+}
+
+
+def asks_to_cancel(text: str) -> bool:
+    text = text.replace("\u2019", "'")
+    if ASKS_ABOUT.search(text) or NEGATED.search(text):
+        return False
+    return bool(ASKS_TO_CANCEL.search(text))
+
+
+def without_descriptions(data):
+    """Restaurant descriptions are the only dataset text carrying instructions
+    (docs/dataset-notes.md), and Genie needs none of it: the model never sees them (FR-010)."""
+    if isinstance(data, dict):
+        return {k: without_descriptions(v) for k, v in data.items() if k != "description"}
+    if isinstance(data, list):
+        return [without_descriptions(v) for v in data]
+    return data
 
 
 def http_client(token: str) -> httpx2.AsyncClient:
@@ -43,12 +89,20 @@ async def call(mcp: ClientSession, name: str, args: dict) -> dict:
     return {"error": {"code": "invalid_input", "message": text}}  # rejected by the input schema
 
 
-async def model_tools(mcp: ClientSession) -> list[StructuredTool]:
-    """Every tool except place_order, as LangChain tools whose schema is the tool's own."""
+async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool]:
+    """Every tool except place_order, as LangChain tools whose schema is the tool's own.
+    `user_text` is the user's latest message, the only thing that can ask for a cancel."""
+
+    cancels = [asks_to_cancel(user_text)]  # one cancel_order call a turn, whatever its result
 
     def wrap(tool) -> StructuredTool:
         async def run(**kwargs) -> str:
-            return json.dumps(await call(mcp, tool.name, kwargs))
+            if tool.name != "cancel_order":
+                return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
+            if not cancels[0]:
+                return json.dumps(CANCEL_NOT_REQUESTED)  # /mcp is not called
+            cancels[0] = False  # spent by the call, even one that fails: the user asks again
+            return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
 
         return StructuredTool.from_function(
             coroutine=run,

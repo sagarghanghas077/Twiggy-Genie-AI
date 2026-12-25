@@ -47,6 +47,8 @@ Answer `200` (JSON by default):
 ```
 
 - `outcome`: one of the outcomes in data-model.md.
+- `tool_calls[].code`: the tool's error code, or `cancel_not_requested` when the model tried
+  `cancel_order` and the user's message did not ask to cancel (FR-010b).
 - `preview`: the card to show when this turn opened a preview (stage `first`, from a
   `preview_order` result) or asked for the second yes (stage `second`: `confirmation_id`,
   `total`, `expires_at`, `message`), else null. A vague reply or a refused Confirm leaves the

@@ -85,6 +85,17 @@ async def _conversation(session, user: User, conversation_id) -> Conversation:
 FULL_TURNS = 2  # replayed with their tool results; older turns as words only
 
 
+def _clean(message: BaseMessage) -> BaseMessage:
+    """Stored tool results lose restaurant descriptions too: turns saved before FR-010 had them."""
+    if not isinstance(message, ToolMessage):
+        return message
+    try:
+        data = json.loads(message.content)
+    except (TypeError, ValueError):
+        return message
+    return message.model_copy(update={"content": json.dumps(mcp_tools.without_descriptions(data))})
+
+
 async def _history(session, conversation_id) -> list[BaseMessage]:
     """The last 10 turns. Tool results are large, so only the latest two keep them; older turns
     keep the user's words and Genie's replies, which keeps the context small and cheap."""
@@ -98,7 +109,7 @@ async def _history(session, conversation_id) -> list[BaseMessage]:
     ).scalars()
     history = []
     for age, stored in reversed(list(enumerate(turns))):
-        messages = messages_from_dict(stored)
+        messages = [_clean(m) for m in messages_from_dict(stored)]
         if age >= FULL_TURNS:
             messages = [
                 m
@@ -203,7 +214,7 @@ async def run_graph(
         async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
             # Errors are caught inside the client's context, so they leave it as themselves.
             try:
-                agent = graph.build(await mcp_tools.model_tools(mcp), meter)
+                agent = graph.build(await mcp_tools.model_tools(mcp, text), meter)
                 async for mode, chunk in agent.astream(
                     {"messages": [*start, question]},
                     graph.run_config(conversation_id, user.is_eval),

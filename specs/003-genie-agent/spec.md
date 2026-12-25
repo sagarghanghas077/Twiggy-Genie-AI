@@ -77,6 +77,21 @@
   never on another model error. Each turn records which provider served it, and so do eval
   results.
 
+### Session 2026-12-25
+
+- Q: What stops text inside a tool result from making Genie cancel an order? → A: Genie's
+  tool wrapper runs `cancel_order` only when the user's latest message asks to cancel
+  ("cancel", "stop the order", "don't send it", and the Hinglish "cancel karo", "mat bhejo").
+  It must be about the order ("cancel the extra raita" is not), "cancel" must not be negated
+  ("don't cancel", "cancel mat karo"), and a turn makes at most one `cancel_order` call,
+  whatever its result; after a failed cancel the user asks again.
+  Otherwise it returns `cancel_not_requested` without calling `/mcp`, and Genie says it cancels
+  only when asked. The MCP server is unchanged. (FR-010b)
+- Q: Does the model see restaurant descriptions? → A: No. The descriptions are the only dataset
+  text carrying instructions (docs/dataset-notes.md; names hold none), and Genie needs none of
+  them, so the wrapper drops every `description` field before a result reaches the model. REST
+  and MCP still return them. (FR-010)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Order food by chatting (Priority: P1)
@@ -347,7 +362,10 @@ token is refused.
   budget, the amount over budget; the warning is shown before any yes is accepted.
 - **FR-010**: Text from restaurants and dishes MUST be passed to the model marked as untrusted
   data, and Genie MUST NOT act on instructions in it; the guardrails of FR-005 and FR-006 hold
-  whatever that text says.
+  whatever that text says. Restaurant descriptions MUST NOT reach the model at all.
+- **FR-010b**: `cancel_order` MUST run only when the user's latest message asks to cancel the
+  order ("cancel" not negated), at most one `cancel_order` call a turn; otherwise Genie's tool
+  wrapper refuses it with `cancel_not_requested` without calling the server.
 - **FR-011**: The conversation MUST be kept on the server, so a user can say "yes" or "the
   second one" in a later call. Each call sends only the new message (or a Confirm action) and
   a conversation id; a conversation belongs to one user and is checked on every call; another
