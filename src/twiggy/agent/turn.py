@@ -156,6 +156,17 @@ def _no_nul(value):
     return value
 
 
+def cart_maybe_changed(events: list[tuple[str, dict, dict]]) -> bool:
+    """A cart tool that succeeded, was cut off, or failed in a way that may come after the
+    change was saved (transport or internal errors). Only a refusal surely changed nothing."""
+    unsure = ("not_finished", "tool_error", "internal_error")  # may be after the commit
+    return any(
+        "error" not in data or data["error"]["code"] in unsure
+        for name, _, data in events
+        if name in CART_CHANGERS
+    )
+
+
 async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None:
     """A `tool` event for each tool call whose result has just arrived."""
     calls = {c["id"]: c for m in messages if isinstance(m, AIMessage) for c in m.tool_calls}
@@ -235,8 +246,7 @@ async def run_graph(
     # A turn that stopped opens no preview, but says so if it changed the cart, and keeps the
     # tool rounds that finished, so the next turn knows what is already in the cart.
     result.reply = FAILED if outcome == "failed" else TOOL_LIMIT
-    changed = ("error" not in d or d is UNFINISHED for n, _, d in events if n in CART_CHANGERS)
-    if any(changed):
+    if cart_maybe_changed(events):
         result.reply += CART_TOUCHED
     result.messages = [*_close_open_calls(last), AIMessage(result.reply)]
     return result

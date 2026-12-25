@@ -454,3 +454,15 @@ async def test_no_tool_offered_to_the_model_can_change_the_profile(client, new_u
     genie.model.script = [say("Hi.")]
     await chat(client, await new_user(), "hi")
     assert set(genie.model.offered) == MODEL_TOOLS
+
+
+def test_a_cart_tool_that_broke_in_transport_may_have_changed_the_cart():
+    ok, refused = {"items": []}, {"error": {"code": "allergen_conflict", "message": "no"}}
+    broken = {"error": {"code": "tool_error", "message": "ReadError"}}
+    assert turn.cart_maybe_changed([("add_to_cart", {}, ok)])
+    assert turn.cart_maybe_changed([("add_to_cart", {}, broken)])  # may have been applied
+    assert turn.cart_maybe_changed([("update_cart_item", {}, turn.UNFINISHED)])
+    crashed = {"error": {"code": "internal_error", "message": "x"}}
+    assert turn.cart_maybe_changed([("add_to_cart", {}, crashed)])
+    assert not turn.cart_maybe_changed([("add_to_cart", {}, refused)])
+    assert not turn.cart_maybe_changed([("view_cart", {}, ok)])
