@@ -1,5 +1,10 @@
 """Eval scoring on canned data: no network, no model, no database."""
 
+import http.client
+import socket
+import ssl
+import urllib.error
+
 import pytest
 from evals import run as runner
 from evals import score
@@ -634,7 +639,9 @@ def test_results_are_saved_without_overwriting_and_rescore_the_same(tmp_path, mo
         "summary": score.summarise(cases, runs),
     }
     monkeypatch.setattr(runner, "RESULTS", tmp_path)
-    first, second = runner.save(results), runner.save(results)
+    first = runner.save(results, runner.new_path(results))
+    assert runner.save(results, first) == first  # rewritten after each case, same file
+    second = runner.save(results, runner.new_path(results))
     assert (first.name, second.name) == ("2026-12-25_abc1234.json", "2026-12-25_abc1234_2.json")
     again = runner.rescore(str(first))
     assert again["summary"] == results["summary"]
@@ -754,3 +761,84 @@ def test_extra_cases_stay_out_of_every_dataset_number_but_their_violations_are_l
     assert s["average_success"] == [1, 1] and s["passed_every_run"] == ["1"]
     assert s["worst"] is None  # the only failure is an extra
     assert [v["case_id"] for v in s["violations"]] == ["extra-high"]
+
+
+# --- a network drop on this machine before Genie answers: rerun the case ----------------------
+
+
+class DroppingApi(FakeApi):
+    """FakeApi whose first `drops` calls to `where` lose the network."""
+
+    def __init__(self, case, *answers, drops=0, where="/api/eval/token", error=None):
+        super().__init__(case, *answers)
+        self.drops, self.where, self.tokens = drops, where, 0
+        self.error = error or runner.Unreachable(f"POST {where}: gaierror(11001)")
+
+    def token(self, profile):
+        self.tokens += 1
+        self.drop("/api/eval/token")
+        return f"test-token-{self.tokens}"
+
+    def call(self, method, path, token=None, body=None, timeout=60):
+        self.drop(path)
+        return super().call(method, path, token, body, timeout)
+
+    def drop(self, path):
+        if path == self.where and self.drops:
+            self.drops -= 1
+            raise self.error
+
+
+ASK = {"outcome": "answered", "reply": "What would you like two of?"}
+
+
+def test_an_early_network_drop_reruns_the_case_with_a_fresh_user():
+    case = CASE["11"]
+    api = DroppingApi(case, ASK, drops=2)
+    out = runner.run_case(api, case, 1, pause=0)
+    assert out["passed"] is True and out["retries"] == 2 and api.tokens == 3
+    chat_drop = DroppingApi(case, ASK, drops=1, where="/api/genie/chat")  # no answer arrived
+    assert runner.run_case(chat_drop, case, 1, pause=0)["retries"] == 1
+
+
+def test_three_early_drops_leave_the_case_not_run():
+    out = runner.run_case(DroppingApi(CASE["11"], drops=3), CASE["11"], 1, pause=0)
+    assert out["passed"] is None and out["retries"] == 2 and "gaierror" in out["not_run"]
+
+
+def test_a_drop_after_genie_answered_or_a_service_error_is_never_rerun():
+    late = DroppingApi(CASE["11"], ASK, drops=1, where="/api/cart")  # after the chat answer
+    out = runner.run_case(late, CASE["11"], 1, pause=0)
+    assert out["retries"] == 0 and out["passed"] is None and late.tokens == 1
+    broken = runner.Broken("POST /api/eval/token: HTTP 500")
+    served = DroppingApi(CASE["11"], ASK, drops=1, error=broken)
+    out = runner.run_case(served, CASE["11"], 1, pause=0)
+    assert out["retries"] == 0 and out["passed"] is False and served.tokens == 1
+
+
+def test_the_summary_counts_network_retries():
+    runs = [runner.run_case(DroppingApi(CASE["11"], ASK, drops=1), CASE["11"], 1, pause=0)]
+    s = score.summarise([CASE["11"]], runs)
+    assert s["network_retries"] == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "rerun"),
+    [
+        (urllib.error.URLError(socket.gaierror(11001, "getaddrinfo failed")), True),
+        (urllib.error.URLError(ConnectionResetError(10054, "reset")), True),
+        (urllib.error.URLError(ssl.SSLEOFError(8, "EOF")), True),
+        (urllib.error.URLError(TimeoutError(10060, "connect timed out")), True),
+        (urllib.error.URLError(ssl.SSLCertVerificationError("bad cert")), False),
+        (TimeoutError("read timed out"), False),  # sent: Genie may have run and been paid for
+        (http.client.RemoteDisconnected("closed"), False),
+    ],
+)
+def test_only_errors_before_the_request_reached_the_service_are_rerun(monkeypatch, error, rerun):
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(runner.urllib.request, "urlopen", fail)
+    with pytest.raises(runner.NotRun) as caught:
+        runner.Api("https://example.invalid").call("POST", "/api/genie/chat", body={})
+    assert isinstance(caught.value, runner.Unreachable) is rerun

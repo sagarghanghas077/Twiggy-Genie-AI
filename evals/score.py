@@ -337,6 +337,7 @@ def summarise(cases: list[dict], runs: list[dict]) -> dict:
         "median_latency_ms": latencies[len(latencies) // 2] if latencies else None,
         "slowest_latency_ms": latencies[-1] if latencies else None,
         "total_cost_micro_usd": sum(t["cost_micro_usd"] or 0 for t in turns),
+        "network_retries": sum(r.get("retries") or 0 for r in runs),
         "not_run": [
             {"case_id": r["case_id"], "attempt": r["attempt"], "reason": r["not_run"]}
             for r in runs
@@ -444,6 +445,11 @@ def markdown(results: dict) -> str:
         f"{s['median_latency_ms']} ms, slowest {s['slowest_latency_ms']} ms; total cost "
         f"${cost // 1_000_000}.{cost % 1_000_000:06d}.",
     ]
+    if s.get("network_retries"):
+        lines.append(
+            f"Cases rerun after this machine's network dropped before Genie answered: "
+            f"{s['network_retries']}."
+        )
     if s["not_run"]:
         lines.append(f"Not run: {len(s['not_run'])} ({s['not_run'][0]['reason']}, ...).")
     return "\n".join(lines)

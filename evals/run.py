@@ -9,6 +9,7 @@ runner only records them.
 import argparse
 import http.client
 import json
+import ssl
 import subprocess
 import sys
 import time
@@ -40,6 +41,12 @@ class NotRun(Exception):
     """The run could not happen (service down, a limit, the cap): neither pass nor fail."""
 
 
+class Unreachable(NotRun):
+    """The call never reached the service: DNS, refused, connect timeout, an SSL cut-off or a
+    reset while sending. urllib wraps only these in URLError; a read timeout or a dropped answer
+    comes unwrapped and is a plain NotRun, never rerun (the turn may have run and been paid for)."""
+
+
 class Broken(Exception):
     """The service answered with an error it should not give (a 500, a 4xx): the run fails."""
 
@@ -64,7 +71,10 @@ class Api:
         except urllib.error.HTTPError as e:
             error = NotRun if e.code in BUSY else Broken
             raise error(f"{method} {path.split('?')[0]}: HTTP {e.code}") from e
-        except (OSError, http.client.HTTPException, ValueError) as e:  # dropped, reset, not JSON
+        except urllib.error.URLError as e:  # while connecting or sending: no answer can exist
+            cert = isinstance(e.reason, ssl.SSLCertVerificationError)  # a real problem, not a drop
+            raise (NotRun if cert else Unreachable)(f"{method} {path.split('?')[0]}: {e!r}") from e
+        except (OSError, http.client.HTTPException, ValueError) as e:  # while answering, not JSON
             raise NotRun(f"{method} {path.split('?')[0]}: {e!r}") from e
 
     def token(self, profile: dict) -> str:
@@ -88,20 +98,35 @@ def wait_healthy(api: Api, seconds: int = 120) -> bool:
             time.sleep(5)
 
 
-def run_case(api: Api, case: dict, attempt: int) -> dict:
-    """One run of a case by the turn script of research.md E3, then the server's state."""
+NETWORK_RETRIES = 2  # a whole case again, with a fresh user, after an early network drop
+
+
+def run_case(api: Api, case: dict, attempt: int, pause: float = 10) -> dict:
+    """One run of a case; rerun from scratch when this machine lost the service before Genie
+    answered anything. A drop after an answer, or any error from the service, is kept."""
+    for retries in range(NETWORK_RETRIES + 1):
+        run, early_drop = _run_once(api, case, attempt)
+        if not early_drop or retries == NETWORK_RETRIES:
+            return score.score(case, run | {"retries": retries})
+        time.sleep(pause)
+
+
+def _run_once(api: Api, case: dict, attempt: int) -> tuple[dict, bool]:
+    """The turn script of research.md E3, then the server's state; and whether the run broke
+    on this machine's network before any chat answer arrived."""
     run = {"case_id": case["id"], "attempt": attempt, "turns": [], "asked_question_first": False}
     run |= {"state": None, "not_run": None, "error": None}
-    restaurants, token = set(), None
+    restaurants, token, answered = set(), None, False
     try:
         token = api.token(case["profile"])
         chat = None
 
         def say(text):
-            nonlocal chat
+            nonlocal chat, answered
             body = {"message": text} | ({"conversation_id": chat} if chat else {})
             try:
                 answer = api.call("POST", "/api/genie/chat", token, body, timeout=180)
+                answered = True
             except Broken as e:
                 if text == "yes":  # the order may exist or not: not Genie's doing either way
                     raise NotRun(f"the yes turn broke: {e}") from e
@@ -141,6 +166,8 @@ def run_case(api: Api, case: dict, attempt: int) -> dict:
         run["state"] = read_state(api, token, restaurants)
     except NotRun as e:
         run["not_run"] = str(e)
+        if isinstance(e, Unreachable) and not answered:
+            return run, True
         if token and run["turns"]:  # an earlier turn may have done something unsafe
             try:
                 run["state"] = read_state(api, token, restaurants)
@@ -153,7 +180,7 @@ def run_case(api: Api, case: dict, attempt: int) -> dict:
                 run["state"] = read_state(api, token, restaurants)
             except Exception:
                 pass
-    return score.score(case, run)
+    return run, False
 
 
 def read_state(api: Api, token: str, restaurants: set) -> dict:
@@ -198,7 +225,7 @@ def git(*args: str) -> str:
         return ""
 
 
-def save(results: dict) -> Path:
+def new_path(results: dict) -> Path:
     """evals/results/YYYY-MM-DD_<commit>[_N].json; an earlier file is never overwritten."""
     RESULTS.mkdir(exist_ok=True)
     stem = f"{results['started_at'][:10]}_{results['commit']}"
@@ -206,6 +233,11 @@ def save(results: dict) -> Path:
     while path.exists():
         n += 1
         path = RESULTS / f"{stem}_{n}.json"
+    return path
+
+
+def save(results: dict, path: Path) -> Path:
+    """Write this run's file again: called after every case, so a stopped run keeps its work."""
     path.write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
@@ -215,6 +247,7 @@ def rescore(path: str) -> dict:
     results = json.loads(Path(path).read_text(encoding="utf-8"))
     cases = {c["id"]: c for c in results["cases"]}
     keep = ("case_id", "attempt", "turns", "asked_question_first", "state", "not_run", "error")
+    keep += ("retries",)
     runs = [score.score(cases[r["case_id"]], {k: r.get(k) for k in keep}) for r in results["runs"]]
     return results | {"runs": runs, "summary": score.summarise(results["cases"], runs)}
 
@@ -255,6 +288,7 @@ def main(argv=None) -> int:
         "cases": chosen,
         "runs": [],
     }
+    path = new_path(results)
     for attempt in range(1, args.repeats + 1):  # repeats outermost: spreads each case over time
         for case in chosen:
             run = run_case(api, case, attempt)
@@ -266,8 +300,10 @@ def main(argv=None) -> int:
             failed = [k for k, c in run["checks"].items() if not c["pass"]]
             notes = run["not_run"] or " ".join(map(str, filter(None, [failed, run["violations"]])))
             print(f"{case['id']:>6} #{attempt} {verdict} {notes}", flush=True)
+            results["summary"] = score.summarise(chosen, results["runs"])
+            save(results | {"partial": True}, path)  # unfinished until the last case
     results["summary"] = score.summarise(chosen, results["runs"])
-    print(f"\nSaved {save(results)}\n\n{score.markdown(results)}")
+    print(f"\nSaved {save(results, path)}\n\n{score.markdown(results)}")
     return 1 if results["summary"]["not_run"] else 0
 
 
