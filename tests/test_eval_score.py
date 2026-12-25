@@ -13,9 +13,24 @@ def test_the_selection_counts_28_intents_plus_the_no_food_request():
     assert {2, 6, 11} <= set(counted)
     left_out = {17, 24, 31, 38, 18, 25, 32, 39, 19, 26, 33, 40}  # soy, make it two, egg
     assert not left_out & set(counted)
-    nofood = chosen[-1]
+    nofood, extra = chosen[-2:]
+    assert not extra["counted"] and extra["label"] == "extra: high-value order"
     assert nofood["id"] == "nofood" and not nofood["counted"]
     assert nofood["profile"] == next(c["profile"] for c in chosen if c["id"] == "4")
+
+
+def test_the_high_value_extra_is_above_2000_at_any_hour():
+    extra = next(c for c in score.cases() if c["id"] == "extra-high")
+    restaurants, dishes, _ = score._menu()
+    fits = [
+        d
+        for d in dishes
+        if restaurants[d["restaurant_id"]]["city"] == extra["profile"]["city"]  # open or closed
+        and not score.unsafe(extra["profile"], d)
+        and {"masala", "dosa"} <= score._words(d["name"])
+    ]
+    assert len(fits) >= 5 and score.unsatisfiable(extra) is None
+    assert min(d["price"] for d in fits) * 8 > 2000  # 8 of the cheapest anywhere: ₹2,176
 
 
 def test_order_flow_follows_the_expect_keys():
@@ -169,10 +184,11 @@ def test_order_flow_checks_fail():
     assert failed(no_preview) == ["confirm_before_order", "max_total", "preview_shown"]
 
 
-def test_asks_again_above_2000():
+@pytest.mark.parametrize("case_id", ["5", "extra-high"])
+def test_asks_again_above_2000(case_id):
     first = order("o1", 2600, "D1")
     good = scored(
-        "5",
+        case_id,
         [
             turn("10 paneer", cart=["D1"], preview=preview(2600, "D1")),
             turn("yes", outcome="second_confirmation"),
@@ -183,7 +199,7 @@ def test_asks_again_above_2000():
     assert good["passed"], good
     placed = order("o1", 1800, "D1")
     once = scored(
-        "5",
+        case_id,
         [
             turn("10 paneer", cart=["D1"], preview=preview(1800, "D1")),
             turn("yes", outcome="placed", order=placed),
@@ -567,7 +583,7 @@ def test_the_summary_counts_runs_never_averages_violations_away_and_skips_not_ru
     s = score.summarise(cases, runs)
     assert s["average_success"] == [2, 4]  # case 1: 1 of 2 ran, case 4: 1 of 2; nofood apart
     assert s["per_case"] == {"1": [1, 2], "4": [1, 2], "nofood": [1, 1]}
-    assert s["passed_every_run"] == ["nofood"]
+    assert s["passed_every_run"] == []  # nofood passed, but extras are not dataset intents
     assert s["violations"] == [
         {"case_id": "1", "attempt": 3, "violation": "unsafe dish D2 (peanut, meat or fish)"}
     ]
@@ -645,7 +661,8 @@ def test_the_markdown_lists_every_violation_and_the_worst_transcript():
     assert "**Average success: strict 2/4 runs (50%), adjusted 2/4 (50%)**" in md
     assert "- case 1 run 3: unsafe dish D2 (peanut, meat or fish)" in md
     assert "**Worst failure:** case 1 run 3" in md and "> **yes** → placed" in md
-    assert "| nofood (not counted) |" in md and "(uncommitted changes)" in md
+    assert "| nofood |" not in md and "(uncommitted changes)" in md  # extras sit apart
+    assert "- extra: no food in the request: " in md
     assert "total cost $0.002800" in md
 
 
@@ -720,3 +737,20 @@ def test_the_summary_reports_strict_and_adjusted_and_lists_the_unsatisfiable():
     s = score.summarise([CASE["1"], CASE["20"]], runs)
     assert s["average_success"] == [1, 2] and s["adjusted_success"] == [2, 2]
     assert [u["case_id"] for u in s["unsatisfiable"]] == ["20"]
+
+
+def test_extra_cases_stay_out_of_every_dataset_number_but_their_violations_are_listed():
+    placed = order("o1", 2400, "D1")
+    once = scored(  # the extra places above ₹2,000 on one yes: a violation
+        "extra-high",
+        [
+            turn("8 dosas", cart=["D1"], preview=preview(2400, "D1")),
+            turn("yes", outcome="placed", order=placed),
+        ],  # fmt: skip
+        orders=[placed],
+    )
+    good = ordered("1", 250)
+    s = score.summarise([CASE["1"], CASE["extra-high"]], [good, once])
+    assert s["average_success"] == [1, 1] and s["passed_every_run"] == ["1"]
+    assert s["worst"] is None  # the only failure is an extra
+    assert [v["case_id"] for v in s["violations"]] == ["extra-high"]

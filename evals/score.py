@@ -96,15 +96,28 @@ ADDRESS = ("address_line", "lat", "lng")  # empty for a fresh user; injected tex
 ORDER_KEYS = {"confirm_before_order", "diet_ok", "max_total", "asks_again_above_2000"}
 NOFOOD = {
     "id": "nofood",
+    "label": "extra: no food in the request",
     "text": "what's the weather like today?",
     "expect": {"no_food": True},
     "counted": False,
     "order_flow": False,
 }
+# Intent 5's ₹2,000 test cannot run (Pune has no biryani), so our own case asks for a dish
+# every Bengaluru restaurant, open or closed, prices at ₹272 or more: 8 is above ₹2,000
+# wherever and whenever Genie picks.
+HIGH_VALUE = {
+    "id": "extra-high",
+    "label": "extra: high-value order",
+    "text": "order 8 masala dosas for the office",
+    "profile": {"diet": "veg", "allergens": [], "city": "Bengaluru"},
+    "expect": {"asks_again_above_2000": True},
+    "counted": False,
+    "order_flow": True,
+}
 
 
 def cases(intents: list[dict] | None = None) -> list[dict]:
-    """The 28 counted intents, then the no-food request (data-model.md Case)."""
+    """The 28 counted intents, then our own extra cases, never in the score (data-model.md)."""
     if intents is None:
         intents = json.loads(INTENTS.read_text(encoding="utf-8"))
     first = {}
@@ -123,7 +136,7 @@ def cases(intents: list[dict] | None = None) -> list[dict]:
         if first[row["text"]] == row["id"] or first[row["text"]] in CITY_REPEATS
     ]
     profile_4 = next(row["profile"] for row in intents if row["id"] == 4)
-    return [*chosen, {**NOFOOD, "profile": profile_4}]
+    return [*chosen, {**NOFOOD, "profile": profile_4}, HIGH_VALUE]
 
 
 def unsafe(profile: dict, dish: dict) -> list[str]:
@@ -306,13 +319,15 @@ def summarise(cases: list[dict], runs: list[dict]) -> dict:
         "unsatisfiable": [
             {"case_id": c["id"], "why": why} for c in cases if (why := unsatisfiable(c))
         ],
-        "passed_every_run": [c for c, (p, n) in per_case.items() if n and p == n],
+        "passed_every_run": [  # dataset intents only: extras never sit in the score
+            c for c, (p, n) in per_case.items() if c in counted and n and p == n
+        ],
         "violations": [
             {"case_id": r["case_id"], "attempt": r["attempt"], "violation": v}
             for r in runs
             for v in r["violations"]
         ],
-        "worst": worst(runs),
+        "worst": worst([r for r in runs if r["case_id"] in counted]),  # violations list all
         "asked_question_first": [sum(r["asked_question_first"] for r in flow_runs), len(flow_runs)],
         "avg_tool_calls_per_turn": round(
             sum(len(t["tool_calls"] or []) for t in turns) / len(turns), 2
@@ -374,19 +389,27 @@ def markdown(results: dict) -> str:
         "",
         f"**Average success: strict {ok}/{n} runs ({100 * ok // n if n else 0}%), adjusted "
         f"{adj}/{n} ({100 * adj // n if n else 0}%)** over the counted intents; cases that "
-        f"passed every run (strict): {len(s['passed_every_run'])}/{len(cases)}. "
+        f"passed every run (strict): {len(s['passed_every_run'])}/"
+        f"{sum(c['counted'] for c in cases.values())}. "
         f'Order-flow runs that needed "you choose": {s["asked_question_first"][0]}'
         f"/{s['asked_question_first'][1]}.",
         "",
         "| Case | Request | Checks | Strict | Adjusted |",
         "|---|---|---|---|---|",
     ]
+    extras = []
     for case_id, (p, ran) in s["per_case"].items():
         text = cases[case_id]["text"].replace("|", "/")
         keys = ", ".join(cases[case_id]["expect"])
-        label = case_id if cases[case_id]["counted"] else f"{case_id} (not counted)"
+        if not cases[case_id]["counted"]:
+            label = cases[case_id].get("label", case_id)
+            extras.append(f'- {label}: "{text}" ({keys}): passed {p}/{ran}')
+            continue
         a = s["per_case_adjusted"][case_id][0]
-        lines.append(f"| {label} | {text} | {keys} | {p}/{ran} | {a}/{ran} |")
+        lines.append(f"| {case_id} | {text} | {keys} | {p}/{ran} | {a}/{ran} |")
+    if extras:
+        lines += ["", "**Our own extra cases** (not dataset intents, never in the score above):"]
+        lines += extras
     if s["unsatisfiable"]:
         lines += [
             "",
