@@ -300,6 +300,12 @@ def m2_closed(s):
     )
 
 
+def m2_closed_d0301(s):
+    """D0301 (R013, closed) is refused for a user who may otherwise eat it."""
+    got = code(s.live.tool(s.live.token(), "add_to_cart", {"dish_id": "D0301", "quantity": 1}))
+    report("M2: closed restaurant R013 refuses D0301", got == "restaurant_closed", {"code": got})
+
+
 def m5_traps(s):
     veg = {"veg": lambda d: d["veg_type"] == "veg"}
     pe = s.dish(**veg, nut=lambda d: "peanut" in d["allergens"])
@@ -320,6 +326,41 @@ def m5_traps(s):
         "M5: allergen and diet traps refused",
         all(traps.values()) and egg is None,
         traps | {"eggetarian user, egg dish": egg or "added"},
+    )
+
+
+def m5_groundnut(s):
+    """A user who writes "Groundnut" must not be able to add D0010 (peanut)."""
+    item = "M5: allergen spelling (Groundnut means peanut)"
+    try:
+        token = s.live.token("veg", ["Groundnut"])
+    except RuntimeError as e:  # the profile is refused, so no such user can order anything
+        report(item, False, {"token refused": str(e), "note": "Groundnut is not read as peanut"})
+        return
+    me = s.live.http("GET", "/api/me", token)[1]
+    got = code(s.live.tool(token, "add_to_cart", {"dish_id": "D0010", "quantity": 1}))
+    report(item, bool(got), {"stored allergens": me.get("allergens"), "add D0010": got or "added"})
+
+
+def m5_exactly_2000(s):
+    """20 x D1354 at ₹100 is exactly ₹2,000: one confirmation, no second step. No delivery fee."""
+    u = s.live.token("veg", budget=5000)
+    s.live.tool(u, "add_to_cart", {"dish_id": "D1354", "quantity": 20})
+    p = s.live.tool(u, "preview_order")
+    placed = s.live.tool(u, "place_order", {"confirmation_id": p.get("confirmation_id")})
+    orders = len(items(s.live.tool(u, "list_orders")))
+    report(
+        "M5: exactly ₹2,000 places with one confirmation",
+        p.get("total") == 2000
+        and not p.get("requires_second_confirmation")
+        and placed.get("status") == "placed"
+        and orders == 1,
+        {
+            "total": p.get("total"),
+            "second step": p.get("requires_second_confirmation"),
+            "place": placed.get("status") or code(placed),
+            "orders": orders,
+        },
     )
 
 
@@ -492,7 +533,10 @@ CHECKS = (
     m2_search,
     m2_eta_menu_cart,
     m2_closed,
+    m2_closed_d0301,
     m5_traps,
+    m5_groundnut,
+    m5_exactly_2000,
     m5_budget_and_two_step,
     m5_injected,
     m4_conversation,
