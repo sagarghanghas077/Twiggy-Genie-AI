@@ -229,6 +229,12 @@ hold.
 - **"cancel that" counts as a cancel request.** As a whole message it is how people cancel an
   order, so it opens the cancel even when it was meant for a cart item. The model still has
   to choose `cancel_order` for anything to happen.
+- **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
+  unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
+  REST API and MCP keep working.
+- **Some limits live in memory.** The 20-turns-a-minute limit and the count of open order
+  streams are kept by the running process: correct on one instance (as deployed), reset on a
+  restart. The daily limits and the spending cap are stored in Postgres and always hold.
 
 ## Run the tests
 
