@@ -429,3 +429,60 @@ async def test_a_limited_yes_leaves_the_preview_open(client, new_user, genie, mo
     monkeypatch.setattr(config, "GENIE_TURNS_PER_MINUTE", 1)
     limited = await chat(client, headers, "yes", conversation_id=card["conversation_id"])
     assert limited["outcome"] == "limited" and limited["open_preview_id"] == card["open_preview_id"]
+
+
+def test_a_fallback_without_prices_costs_what_the_primary_costs(monkeypatch):
+    import importlib
+
+    monkeypatch.setenv("GENIE_PRICE_IN_USD_PER_M", "0.20")
+    monkeypatch.setenv("GENIE_PRICE_OUT_USD_PER_M", "0.80")
+    monkeypatch.delenv("GENIE_FALLBACK_PRICE_IN_USD_PER_M", raising=False)
+    monkeypatch.setenv("GENIE_FALLBACK_PRICE_OUT_USD_PER_M", "")
+    try:
+        importlib.reload(config)
+        assert (config.GENIE_FALLBACK_PRICE_IN, config.GENIE_FALLBACK_PRICE_OUT) == (
+            200_000,
+            800_000,
+        )
+        monkeypatch.setenv("GENIE_FALLBACK_PRICE_IN_USD_PER_M", "0.05")
+        importlib.reload(config)
+        assert config.GENIE_FALLBACK_PRICE_IN == 50_000  # its own price when set
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)
+
+
+async def test_a_provider_that_refuses_parallel_tool_calls_is_asked_without_it(
+    client, new_user, genie, monkeypatch
+):
+    from tests.fake_model import FakeModel
+
+    class Picky(FakeModel):
+        hint: bool = False
+
+        def bind_tools(self, tools, **kwargs):
+            self.hint = "parallel_tool_calls" in kwargs
+            return super().bind_tools(tools, **kwargs)
+
+        async def _agenerate(self, messages, stop=None, run_manager=None, **kwargs):
+            if self.hint:
+                request = httpx.Request("POST", "http://model.test/v1/chat/completions")
+                raise openai.BadRequestError(
+                    "Unsupported parameter: parallel_tool_calls",
+                    response=httpx.Response(400, request=request),
+                    body=None,
+                )
+            return await super()._agenerate(messages, stop, run_manager, **kwargs)
+
+    picky = Picky()
+    picky.script = [say("Hello.")]
+    options = [llm.Provider("primary", "picky", picky, 150_000, 600_000)]
+    monkeypatch.setattr(llm, "providers", lambda: options)  # after the genie fixture's own
+    answer = await chat(client, await new_user(), "hi")
+    assert answer["outcome"] == "answered" and answer["reply"] == "Hello."
+
+
+async def test_another_bad_request_still_fails_the_turn(client, new_user, genie):
+    genie.model.script = [api_error(openai.BadRequestError, 400)]
+    answer = await chat(client, await new_user(), "hi")
+    assert answer["outcome"] == "failed"

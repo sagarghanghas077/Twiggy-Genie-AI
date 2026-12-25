@@ -68,8 +68,15 @@ GENIE_PRICE_OUT = micro_usd(os.environ.get("GENIE_PRICE_OUT_USD_PER_M", "0.60"))
 GENIE_FALLBACK_BASE_URL = os.environ.get("GENIE_FALLBACK_BASE_URL", "")
 GENIE_FALLBACK_API_KEY = os.environ.get("GENIE_FALLBACK_API_KEY", "")  # empty: no fallback
 GENIE_FALLBACK_MODEL = os.environ.get("GENIE_FALLBACK_MODEL", "")
-GENIE_FALLBACK_PRICE_IN = micro_usd(os.environ.get("GENIE_FALLBACK_PRICE_IN_USD_PER_M", "0"))
-GENIE_FALLBACK_PRICE_OUT = micro_usd(os.environ.get("GENIE_FALLBACK_PRICE_OUT_USD_PER_M", "0"))
+# Unset fallback prices take the primary's, so a fallback is never counted as free.
+GENIE_FALLBACK_PRICE_IN = micro_usd(
+    os.environ.get("GENIE_FALLBACK_PRICE_IN_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_IN_USD_PER_M", "0.15")
+)
+GENIE_FALLBACK_PRICE_OUT = micro_usd(
+    os.environ.get("GENIE_FALLBACK_PRICE_OUT_USD_PER_M")
+    or os.environ.get("GENIE_PRICE_OUT_USD_PER_M", "0.60")
+)
 GENIE_DAILY_CAP = micro_usd(os.environ.get("GENIE_DAILY_CAP_USD", "1.00"))
 GENIE_MCP_URL = (
     os.environ.get("GENIE_MCP_URL") or f"http://127.0.0.1:{os.environ.get('PORT') or 8000}/mcp"

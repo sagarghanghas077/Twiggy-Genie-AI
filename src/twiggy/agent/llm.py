@@ -104,6 +104,19 @@ def _has_text(message: AIMessage) -> bool:
     return bool(message.content if isinstance(message.content, str) else message.text)
 
 
+async def _ask(provider: Provider, messages: list[BaseMessage], tools: list) -> AIMessage:
+    """One model call asking for one tool call at a time. A provider that refuses the
+    parallel_tool_calls argument is asked again without it; the cut in invoke() still keeps one."""
+    run = {"metadata": {"provider": provider.name}}
+    try:
+        bound = provider.chat.bind_tools(tools, parallel_tool_calls=False)
+        return await bound.ainvoke(messages, run)
+    except openai.BadRequestError as error:
+        if "parallel_tool_calls" not in str(error):
+            raise
+        return await provider.chat.bind_tools(tools).ainvoke(messages, run)
+
+
 async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMessage:
     options = providers()
     if meter.provider == "fallback":  # once the primary failed this turn, do not wait on it again
@@ -115,8 +128,7 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
         try:
             budget = remaining if last else min(PRIMARY_SECONDS, remaining - FALLBACK_RESERVE)
             async with asyncio.timeout(budget):  # zero or less times out at once
-                bound = provider.chat.bind_tools(tools, parallel_tool_calls=False)
-                message = await bound.ainvoke(messages, {"metadata": {"provider": provider.name}})
+                message = await _ask(provider, messages, tools)
         except Exception as error:
             if last or not _worth_falling_back(error):
                 raise
@@ -138,7 +150,8 @@ async def invoke(messages: list[BaseMessage], tools: list, meter: Meter) -> AIMe
             meter.provider = provider.name
         meter.model = provider.model
         # One tool call per step keeps "8 tool calls a turn" exact even if a provider ignores
-        # parallel_tool_calls=False. Calls with unreadable arguments are dropped, and so is the
+        # parallel_tool_calls=False or refused it.
+        # Calls with unreadable arguments are dropped, and so is the
         # raw copy in additional_kwargs: a call kept without its result would be replayed next
         # turn and make the provider refuse the whole conversation.
         if message.invalid_tool_calls and not message.tool_calls and not _has_text(message):
