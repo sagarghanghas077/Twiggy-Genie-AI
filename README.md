@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+[![ci](https://github.com/sagarghanghas077/Twiggy-Genie-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sagarghanghas077/Twiggy-Genie-AI/actions/workflows/ci.yml)
+
 A food-ordering backend with an AI assistant. Three parts:
 
 - **Twiggy Commerce API**: accounts, restaurant and dish search, cart and orders, over the
