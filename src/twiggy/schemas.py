@@ -319,6 +319,8 @@ class PlaceOut(BaseModel):
     total: int | None = None
     confirmation_id: str | None = None
     expires_at: datetime | None = None
+    over_budget: bool | None = None
+    over_by: int | None = None
     message: str | None = None
 
 

@@ -103,6 +103,16 @@ async def test_an_expired_preview_places_nothing_and_shows_a_fresh_card(
     assert answer["preview"]["stage"] == "first" and await order_count(session) == 0
 
 
+async def test_the_second_yes_reply_repeats_the_budget(client, new_user, genie):
+    headers = await new_user("nonveg", budget=2000)
+    card = await opened(client, headers, genie, cart_for(2400))
+    second = await say_to(client, headers, card, "yes", genie)
+    assert "need a second yes. It is also ₹400 over your budget." in second["reply"]
+    plain = await new_user("nonveg")
+    card = await opened(client, plain, genie, cart_for(2400))
+    assert "budget" not in (await say_to(client, plain, card, "yes", genie))["reply"]
+
+
 async def test_above_2000_needs_a_second_yes(client, new_user, genie, session):
     headers = await new_user("nonveg")
     card = await opened(client, headers, genie, cart_for(2400))

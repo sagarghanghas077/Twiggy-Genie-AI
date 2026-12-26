@@ -593,8 +593,11 @@ async def place_order(session: AsyncSession, user: User, confirmation_id: str) -
             total=cart.total,
             confirmation_id=second.id,
             expires_at=second.expires_at,
+            over_budget=cart.over_budget,
+            over_by=cart.over_by,
             message=(
-                f"Total is above {config.HIGH_VALUE_RUPEES:,}. Ask the user again, then call "
+                (f"Over the user's budget by {cart.over_by}. " if cart.over_budget else "")
+                + f"Total is above {config.HIGH_VALUE_RUPEES:,}. Ask the user again, then call "
                 "place with this new confirmation_id."
             ),
         )

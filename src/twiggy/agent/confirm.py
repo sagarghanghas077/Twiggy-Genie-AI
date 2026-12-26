@@ -33,7 +33,7 @@ CONFIRM_REFUSED = "That preview is no longer open, so nothing was placed. Ask me
 # No restaurant name: this reply is replayed as Genie's own words, and names are untrusted data.
 PLACED = "Placed: order {id}, total {total}, arriving in about {eta} minutes."
 SECOND = (
-    "This order is {total}, above {limit}, so I need a second yes. "
+    "This order is {total}, above {limit}, so I need a second yes.{budget} "
     "Reply yes or tap Confirm to place it."
 )
 REPREVIEWED = (
@@ -149,7 +149,11 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
         return {
             "outcome": "second_confirmation",
             "reply": SECOND.format(
-                total=rupees(data["total"]), limit=rupees(config.HIGH_VALUE_RUPEES)
+                total=rupees(data["total"]),
+                limit=rupees(config.HIGH_VALUE_RUPEES),
+                budget=f" It is also {rupees(data['over_by'])} over your budget."
+                if data.get("over_budget")
+                else "",
             ),
             "tool_calls": records,
             "preview": card,
