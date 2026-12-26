@@ -57,7 +57,9 @@ class _Position(BaseModel):
 
 class SignupIn(_Position):
     email: Email
-    password: Annotated[str, Field(min_length=config.MIN_PASSWORD_LENGTH, max_length=200)]
+    password: Annotated[
+        str, Field(min_length=config.MIN_PASSWORD_LENGTH, max_length=config.MAX_PASSWORD_LENGTH)
+    ]
     name: str = Field(default="", max_length=100)
     diet: Diet
     allergens: Allergens = []

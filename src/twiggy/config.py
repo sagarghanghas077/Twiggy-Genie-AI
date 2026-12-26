@@ -41,6 +41,7 @@ HIGH_VALUE_RUPEES = 2000  # a total above this needs a second confirmation
 CONFIRMATION_MINUTES = 5
 MAX_QUANTITY = 20
 MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_LENGTH = 128
 MAX_POSITION_KM = 50  # a profile position must be this close to its city centre
 LOGIN_TOKEN_DAYS = 7
 EVAL_USER_CAP = 5000  # live test users kept; the oldest make room beyond this
