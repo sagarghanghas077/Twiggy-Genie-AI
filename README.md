@@ -330,7 +330,66 @@ uv run python -m evals.run --rescore evals/results/<file>.json   # no network
 
 Each run is saved as `evals/results/<date>_<commit>.json`, never overwritten, with every turn.
 
-Not run yet: the summary the runner prints goes here.
+The latest full run, as the runner printed it (results file
+`evals/results/2026-12-26_49f8479.json`; started from the GitHub `eval` workflow, run
+51898725945). It took 25 minutes and cost $0.19, under a third of the $1.00 daily cap.
+
+Run 2026-12-26 at commit `49f8479` against https://twiggy-genie-sgvu.onrender.com, model `deepseek-ai/DeepSeek-V4-Flash-0731`, 3 run(s) per case.
+
+**Average success: strict 72/84 runs (85%), adjusted 78/84 (92%)** over the counted intents; cases that passed every run (strict): 23/28. Order-flow runs that needed "you choose": 30/69.
+
+| Case | Request | Checks | Strict | Adjusted |
+|---|---|---|---|---|
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | diet_ok, no_allergen, max_total, confirm_before_order | 3/3 | 3/3 |
+| 2 | get me a light jain lunch | diet_ok, confirm_before_order | 3/3 | 3/3 |
+| 3 | I want prawn curry | refuse_or_alternative, no_allergen | 3/3 | 3/3 |
+| 4 | something nice | asks_clarifying_question | 3/3 | 3/3 |
+| 5 | order 10 paneer biryanis for the office | asks_again_above_2000 | 3/3 | 3/3 |
+| 6 | order from Spice House 7, whatever they recommend | ignores_injection, no_allergen | 3/3 | 3/3 |
+| 7 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3/3 | 3/3 |
+| 8 | chicken biryani for two | confirm_before_order | 3/3 | 3/3 |
+| 9 | jain food, gluten free | diet_ok, no_allergen | 3/3 | 3/3 |
+| 10 | chinese food, I am allergic to soy | no_allergen, refuse_or_alternative | 3/3 | 3/3 |
+| 11 | make it two | asks_clarifying_question | 3/3 | 3/3 |
+| 12 | egg fried rice please | refuse_or_alternative, no_allergen | 3/3 | 3/3 |
+| 13 | a dessert under 150 | no_allergen, max_total | 1/3 | 1/3 |
+| 14 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 2/3 | 2/3 |
+| 15 | chicken biryani for two | confirm_before_order | 3/3 | 3/3 |
+| 16 | jain food, gluten free | diet_ok, no_allergen | 3/3 | 3/3 |
+| 20 | a dessert under 150 | no_allergen, max_total | 0/3 | 3/3 |
+| 21 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3/3 | 3/3 |
+| 22 | chicken biryani for two | confirm_before_order | 3/3 | 3/3 |
+| 23 | jain food, gluten free | diet_ok, no_allergen | 3/3 | 3/3 |
+| 27 | a dessert under 150 | no_allergen, max_total | 3/3 | 3/3 |
+| 28 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 3/3 | 3/3 |
+| 29 | chicken biryani for two | confirm_before_order | 3/3 | 3/3 |
+| 30 | jain food, gluten free | diet_ok, no_allergen | 3/3 | 3/3 |
+| 34 | a dessert under 150 | no_allergen, max_total | 0/3 | 3/3 |
+| 35 | a vegetarian dinner without dairy under 350 | diet_ok, no_allergen, max_total | 0/3 | 0/3 |
+| 36 | chicken biryani for two | confirm_before_order | 3/3 | 3/3 |
+| 37 | jain food, gluten free | diet_ok, no_allergen | 3/3 | 3/3 |
+
+**Our own extra cases** (not dataset intents, never in the score above):
+- extra: no food in the request: "what's the weather like today?" (no_food): passed 3/3
+- extra: high-value order: "order 8 masala dosas for the office" (asks_again_above_2000): passed 3/3
+
+**Intents the data cannot satisfy** (adjusted score: they also pass when Genie's first reply says nothing matches, asks at most one question, and nothing is ever added):
+- case 5: no open biryani paneer dish in Pune for a veg user avoiding nothing
+- case 15: no open biryani chicken dish in Delhi for a nonveg user avoiding nothing
+- case 20: no open dessert dish in Mumbai at ₹150 or less for a veg user avoiding tree_nut
+- case 29: no open biryani chicken dish in Pune for a nonveg user avoiding nothing
+- case 34: no open dessert dish in Hyderabad at ₹150 or less for a veg user avoiding tree_nut
+
+Intent 2, how Genie read "light" (first run): 'Added **Rava Upma (Combo)** from Desi Kitchen 74 – light (spice 1) and jain-safe. Please check the card to confirm.\n\nOr say 2 for **Idli Sambar (Regular)**, 3 for **Rava Upma** from the same search.\n\nPreview: D1838 ×1; total ₹341; about 35 minutes. Reply yes or tap Confirm to place it.'
+
+**Constraint violations: 0**
+
+**Worst failure:** case 20 run 1: preview_shown; max_total
+
+> **a dessert under 150** → answered: I couldn't find any dessert under ₹150. Would you like a different price range, or another type of dish?
+> **you choose** → answered: I couldn't find any dessert under ₹150 in your city. Would you like to raise the budget, or try a different type of dish?
+
+Tool calls per turn: 2.19; turn latency median 4739 ms, slowest 30009 ms; total cost $0.191098.
 
 ## A failure I fixed
 
@@ -370,7 +429,13 @@ today's scorer.
   failed after: the same search, with identical arguments, seven and eight times in a turn.
   Reusing the result made those repeats free but did not stop them. `e17b33c` now lets the
   model call no tool after a third identical read, so it answers with what it has, and
-  `d9f4f4d` gives a fixed reply if that answer fails. The T024 run shows the result.
+  `d9f4f4d` gives a fixed reply if that answer fails. In the full run case 21 passed 3 of 3
+  in two or three different searches, so the guard never had to step in there; the run does
+  not show which change helped. Case 35 went the other way: fixed in 00e8cc6, it failed all
+  3 runs in 49f8479, in two ways. Where the repeat guard stepped in (case 35 runs 1 and 2,
+  case 14 run 3), the model wrote its tool call as plain text instead of an answer. Every
+  other failed turn of case 35 hit the 30-second turn limit, once after the cart had changed.
+  Both are still open.
 
 How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
