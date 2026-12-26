@@ -3,7 +3,7 @@
 A skeleton drafted by Claude Code from the git history, the specs and the project rules. Every
 [YOUR WORDS] is mine to write; nothing here is final until I have.
 
-**As of 26 Dec 2026:** 124 commits, 56 of whose messages record a `/code-review` result; 554
+**As of 26 Dec 2026:** 124 commits, 56 of whose messages record a `/code-review` result; 556
 pytest tests and 39 page tests; 24 clarify questions across five specs (Spec 006 skipped
 clarify by decision: its spec had no open questions).
 

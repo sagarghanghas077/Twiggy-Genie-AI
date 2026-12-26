@@ -225,9 +225,12 @@ async def run_graph(
     emit=None,
     conversation_id=None,
     slot: str = "",
+    note: str = "",
 ) -> Result:
-    """`emit(event, data)`, when given, receives `token` and `tool` events as they happen."""
-    start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user, slot)), *history]
+    """`emit(event, data)`, when given, receives `token` and `tool` events as they happen.
+    `note` is a fact from code for this turn only: it is not stored with the turn."""
+    system = prompt.SYSTEM + "\n" + prompt.profile_note(user, slot) + (f"\n{note}" if note else "")
+    start = [SystemMessage(system), *history]
     question = HumanMessage(text)
     last: list[BaseMessage] = [question]
     outcome = "answered"
@@ -364,8 +367,9 @@ async def _turn(
             result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
         case _:  # anything else closes the preview and goes to the model (FR-005a)
             slot = rules.meal_slot(rules.now(), user.fixed_clock)
+            closed = confirm.PREVIEW_CLOSED if open_preview else ""  # not a yes or vague word
             result = await run_graph(
-                token, user, history, message, meter, emit, conversation.id, slot
+                token, user, history, message, meter, emit, conversation.id, slot, closed
             )
             emit = None  # its tool events went out live
     if emit:  # code-made calls (place_order, a fresh preview_order)

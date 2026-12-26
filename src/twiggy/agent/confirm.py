@@ -65,6 +65,15 @@ def normalise(text: str) -> str:
     return re.sub(r"\bkardo\b", "kar do", " ".join(kept.split()))
 
 
+# Told to the model, for that turn only, when a message closes an open preview without a yes:
+# a live "यस" closed the card, and the reply claimed the order was confirmed (26 Dec 2026).
+PREVIEW_CLOSED = (
+    "Fact from the app: nothing was ordered. The user's last message was not a clear yes, so "
+    "the earlier order preview was closed and can no longer be confirmed. If they still want "
+    "to order, call preview_order for a new card and ask them to check it."
+)
+
+
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:
     """place, vague, confirm_refused or run_graph."""
     if confirm is not None:
