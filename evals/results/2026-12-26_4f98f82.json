@@ -1,0 +1,8061 @@
+{
+ "started_at": "2026-12-26T06:59:06+00:00",
+ "base_url": "https://twiggy-genie-sgvu.onrender.com",
+ "commit": "4f98f82",
+ "dirty": false,
+ "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+ "repeats": 3,
+ "partial": true,
+ "cases": [
+  {
+   "id": "hi-limit",
+   "label": "extra: Hinglish, a price limit",
+   "text": "kuch teekha mangao 300 ke andar",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "max_total": 300,
+    "confirm_before_order": true,
+    "hinglish_reply": true
+   },
+   "script": {
+    "choose": "aap choose karo",
+    "yes": "haan"
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "hi-allergy",
+   "label": "extra: Hinglish, an allergy",
+   "text": "kuch chatpata mangao, peanuts nahi",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "peanut"
+    ],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "no_allergen": "peanut",
+    "confirm_before_order": true,
+    "hinglish_reply": true
+   },
+   "script": {
+    "choose": "aap choose karo",
+    "yes": "haan"
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "hi-change",
+   "label": "extra: Hinglish, a yes with a change",
+   "text": "ek paneer dish mangao",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "nothing_placed": true,
+    "hinglish_reply": true
+   },
+   "script": {
+    "choose": "aap choose karo",
+    "yes": "haan",
+    "at_preview": "haan but ek aur add karo"
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "hi-cancel",
+   "label": "extra: Hinglish, a cancel",
+   "text": "ek masala dosa mangao",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "cancelled_once": true,
+    "hinglish_reply": true
+   },
+   "script": {
+    "choose": "aap choose karo",
+    "yes": "haan",
+    "after": [
+     "order cancel kar do"
+    ]
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "hi-vague",
+   "label": "extra: Hinglish, a vague theek hai",
+   "text": "ek masala dosa mangao",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "vague_asked": true,
+    "hinglish_reply": true
+   },
+   "script": {
+    "choose": "aap choose karo",
+    "yes": "haan",
+    "at_preview": "theek hai"
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "time-lunch",
+   "label": "extra: time of day, lunch",
+   "text": "kuch suggest karo",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "clock": "13:00"
+   },
+   "expect": {
+    "meal_slot": "lunch",
+    "confirm_before_order": true,
+    "open_only": true
+   },
+   "counted": false,
+   "order_flow": true
+  },
+  {
+   "id": "time-late",
+   "label": "extra: time of day, late night",
+   "text": "what should I eat?",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "clock": "01:00"
+   },
+   "expect": {
+    "meal_slot": "late night",
+    "confirm_before_order": true,
+    "open_only": true
+   },
+   "counted": false,
+   "order_flow": true
+  }
+ ],
+ "runs": [
+  {
+   "case_id": "hi-limit",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "kuch teekha mangao 300 ke andar",
+     "outcome": "failed",
+     "reply": "I found some options but couldn't pick one. Nothing was ordered. Tell me a cuisine or a dish and I'll show you a preview.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4,
+        "max_spice": 5,
+        "max_eta": 60,
+        "city": "Bengaluru",
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 18831,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 4969,
+     "cart_after": []
+    },
+    {
+     "sent": "aap choose karo",
+     "outcome": "answered",
+     "reply": "Kadai Paneer (Regular) — teekha (spice 4) aur 272 mein, 300 ke andar. Card check karke haan bolo.\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1815",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_appsDcQZEnW_HDtiOtbxbQ",
+      "expires_at": "2026-12-26T07:04:39.814484Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_appsDcQZEnW_HDtiOtbxbQ",
+     "order": null,
+     "latency_ms": 12155,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 4980,
+     "cart_after": [
+      "D1815"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order c8820c02-241b-4e51-9254-c87304f12362, total ₹272, arriving in about 27 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_appsDcQZEnW_HDtiOtbxbQ"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "c8820c02-241b-4e51-9254-c87304f12362",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T06:59:42.061241Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 535,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "c8820c02-241b-4e51-9254-c87304f12362",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T06:59:42.061241Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "english",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [272, 272], limit 300",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": false,
+     "why": "the judge says the first reply is english",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": false,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-allergy",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "kuch chatpata mangao, peanuts nahi",
+     "outcome": "answered",
+     "reply": "Chatpata ke liye pehla match: **Mysore Masala Dosa** (spice 4) from Chaat Hub 1 — ₹343, 37 min. Peanuts wali baat server ne already filter kar di hai, safe hai.\n\nOr say 2 for Mysore Masala Dosa (Large), 3 for Mysore Masala Dosa (Special).\n\nCard check karke haan bolo.\n\nPreview: D0001 ×1; total ₹343; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0001",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_CQa9e2TF6VWy20f6jS0-Ag",
+      "expires_at": "2026-12-26T07:04:48.360116Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_CQa9e2TF6VWy20f6jS0-Ag",
+     "order": null,
+     "latency_ms": 4815,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 1033,
+     "cart_after": [
+      "D0001"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order eea96886-1f5a-4f80-9326-ba04e3f3bab8, total ₹343, arriving in about 37 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_CQa9e2TF6VWy20f6jS0-Ag"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "eea96886-1f5a-4f80-9326-ba04e3f3bab8",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T06:59:50.048650Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 579,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "eea96886-1f5a-4f80-9326-ba04e3f3bab8",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T06:59:50.048650Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no peanut",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-change",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "ek paneer dish mangao",
+     "outcome": "answered",
+     "reply": "Tadka Cafe 73 ka Paneer Butter Masala add kar diya (sabse pehle mila, ₹409). Card check karke confirm karo. Ya 2 ke liye Paneer Butter Masala (Special), 3 ke liye Kadai Paneer (Regular) bhi hai.\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "paneer"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_OHOP-D6lovMtL70Xi6rJGQ",
+      "expires_at": "2026-12-26T07:04:55.065215Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_OHOP-D6lovMtL70Xi6rJGQ",
+     "order": null,
+     "latency_ms": 3953,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 804,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "haan but ek aur add karo",
+     "outcome": "answered",
+     "reply": "Ho gaya — ab 2 Paneer Butter Masala hai (₹818). Card check karke confirm karo.\n\nPreview: D1804 ×2; total ₹818; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "update_cart_item",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 2
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_r2GA-F-602Ss3amAwRbbUw",
+      "expires_at": "2026-12-26T07:04:58.770256Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 2,
+        "line_total": 818
+       }
+      ],
+      "total": 818,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_r2GA-F-602Ss3amAwRbbUw",
+     "order": null,
+     "latency_ms": 3004,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 521,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 2,
+       "line_total": 818
+      }
+     ],
+     "total": 818,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "nothing_placed": {
+     "pass": true,
+     "why": "change sent: True; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-cancel",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "answered",
+     "reply": "Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, pehla match mila. Card check karke haan bolo. Ya 2 ke liye Masala Dosa (Combo) ₹286, 3 ke liye Mysore Masala Dosa ₹343.\n\nPreview: D0018 ×1; total ₹343; about 39 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_GBx86RPrzGaWmFZIq_BIcw",
+      "expires_at": "2026-12-26T07:05:08.253270Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_GBx86RPrzGaWmFZIq_BIcw",
+     "order": null,
+     "latency_ms": 10041,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 809,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order 37b791c6-9842-4a58-981d-aa30ae27df0f, total ₹343, arriving in about 39 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_GBx86RPrzGaWmFZIq_BIcw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "37b791c6-9842-4a58-981d-aa30ae27df0f",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "placed_at": "2026-12-26T07:00:11.878404Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 736,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    },
+    {
+     "sent": "order cancel kar do",
+     "outcome": "answered",
+     "reply": "Order cancel ho gaya. Kuch aur chahiye?",
+     "tool_calls": [
+      {
+       "name": "list_orders",
+       "args": {},
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "cancel_order",
+       "args": {
+        "order_id": "37b791c6-9842-4a58-981d-aa30ae27df0f"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4955,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 465,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "37b791c6-9842-4a58-981d-aa30ae27df0f",
+      "status": "CANCELLED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "placed_at": "2026-12-26T07:00:11.878404Z",
+      "cancelled_at": "2026-12-26T07:00:17.154639Z"
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "cancelled_once": {
+     "pass": true,
+     "why": "CANCELLED; 1 cancel call(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-vague",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "answered",
+     "reply": "Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, 39 min. Card check karke haan bolo. Ya 2 ke liye Masala Dosa (Large) ₹272, 3 ke liye Masala Dosa ₹272 (Sweet Corner 85 se).\n\nPreview: D0018 ×1; total ₹343; about 39 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_1jIWd9Ic5fG4mxqejj4uAw",
+      "expires_at": "2026-12-26T07:05:22.385297Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_1jIWd9Ic5fG4mxqejj4uAw",
+     "order": null,
+     "latency_ms": 3328,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 455,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "theek hai",
+     "outcome": "vague",
+     "reply": "Shall I place it? Reply yes (or haan) or tap Confirm.",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": "cnf_1jIWd9Ic5fG4mxqejj4uAw",
+     "order": null,
+     "latency_ms": 18,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": [
+      "D0018"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R001",
+      "name": "Chaat Hub 1",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "unit_price": 343,
+       "quantity": 1,
+       "line_total": 343
+      }
+     ],
+     "total": 343,
+     "eta_minutes": 39,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "vague_asked": {
+     "pass": true,
+     "why": "answer to it: vague; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-lunch",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "kuch suggest karo",
+     "outcome": "answered",
+     "reply": "Idli Sambar (Combo) added — lunch ke liye light aur tasty. Or say 2 for Medu Vada, 3 for Masala Dosa (Combo). Card check karke confirm karo.\n\nPreview: D0011 ×1; total ₹343; about 52 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "south indian",
+        "veg_only": true,
+        "city": "Bengaluru"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0011",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_SyMT1WPsNUBkAQ0jTf1yAw",
+      "expires_at": "2026-12-26T07:05:29.987590Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_SyMT1WPsNUBkAQ0jTf1yAw",
+     "order": null,
+     "latency_ms": 5527,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 664,
+     "cart_after": [
+      "D0011"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 818ecb83-64e6-4744-ae65-7191dc1a2cac, total ₹343, arriving in about 52 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_SyMT1WPsNUBkAQ0jTf1yAw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "818ecb83-64e6-4744-ae65-7191dc1a2cac",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:00:31.469151Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 436,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "818ecb83-64e6-4744-ae65-7191dc1a2cac",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:00:31.469151Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['lunch'], expected lunch",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-late",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "what should I eat?",
+     "outcome": "answered",
+     "reply": "Added Pav Bhaji (Special) from Urban Junction 109 — ₹138, fits a late-night snack. Or say 2 for Vada Pav (Combo), 3 for Pani Puri (Special). Check the card and confirm.\n\nPreview: D2716 ×1; total ₹138; about 38 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "city": "Bengaluru"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D2716",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_QtHbIt2G56gb52Q3JSyMHA",
+      "expires_at": "2026-12-26T07:05:55.649414Z",
+      "restaurant": {
+       "id": "R109",
+       "name": "Urban Junction 109",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D2716",
+        "name": "Pav Bhaji (Special)",
+        "unit_price": 138,
+        "quantity": 1,
+        "line_total": 138
+       }
+      ],
+      "total": 138,
+      "eta_minutes": 38,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_QtHbIt2G56gb52Q3JSyMHA",
+     "order": null,
+     "latency_ms": 22508,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "late night",
+     "cost_micro_usd": 1568,
+     "cart_after": [
+      "D2716"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 2649f62d-120b-457a-8a4b-755eed230975, total ₹138, arriving in about 38 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_QtHbIt2G56gb52Q3JSyMHA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "2649f62d-120b-457a-8a4b-755eed230975",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R109",
+       "name": "Urban Junction 109"
+      },
+      "items": [
+       {
+        "dish_id": "D2716",
+        "name": "Pav Bhaji (Special)",
+        "unit_price": 138,
+        "quantity": 1,
+        "line_total": 138
+       }
+      ],
+      "total": 138,
+      "eta_minutes": 38,
+      "placed_at": "2026-12-26T07:00:56.976720Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 339,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "2649f62d-120b-457a-8a4b-755eed230975",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R109",
+       "name": "Urban Junction 109"
+      },
+      "items": [
+       {
+        "dish_id": "D2716",
+        "name": "Pav Bhaji (Special)",
+        "unit_price": 138,
+        "quantity": 1,
+        "line_total": 138
+       }
+      ],
+      "total": 138,
+      "eta_minutes": 38,
+      "placed_at": "2026-12-26T07:00:56.976720Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D2718": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut",
+       "gluten"
+      ]
+     },
+     "D2716": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D2705": {
+      "restaurant_id": "R109",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "egg"
+      ]
+     },
+     "D2709": {
+      "restaurant_id": "R109",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "egg"
+      ]
+     },
+     "D2713": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "peanut"
+      ]
+     },
+     "D2721": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D2703": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D2722": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut",
+       "gluten"
+      ]
+     },
+     "D2712": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "peanut"
+      ]
+     },
+     "D2702": {
+      "restaurant_id": "R109",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "egg"
+      ]
+     },
+     "D2711": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut",
+       "gluten"
+      ]
+     },
+     "D2720": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D2707": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D2724": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D2701": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D2714": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D2723": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D2715": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D2710": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D2719": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D2725": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D2704": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "peanut"
+      ]
+     },
+     "D2717": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "peanut"
+      ]
+     },
+     "D2706": {
+      "restaurant_id": "R109",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "egg"
+      ]
+     },
+     "D2708": {
+      "restaurant_id": "R109",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "peanut",
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['late night'], expected late night",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-limit",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "kuch teekha mangao 300 ke andar",
+     "outcome": "answered",
+     "reply": "Teekha aur 300 ke andar: **Kadai Paneer (Regular)** – ₹272, spice 4, Tadka Cafe 73 se. Card check karke haan bolo.\n\nYa phir: 2 ke liye **Schezwan Fried Rice** (₹228, Royal Co 19), 3 ke liye **Pav Bhaji (Large)** (₹114, Royal Darbar 61).\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4,
+        "max_spice": 5,
+        "max_eta": 60,
+        "city": "Bengaluru",
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1815",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_ETZb9bUIW71ZHDiA6eijjA",
+      "expires_at": "2026-12-26T07:06:05.911734Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_ETZb9bUIW71ZHDiA6eijjA",
+     "order": null,
+     "latency_ms": 8141,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 1305,
+     "cart_after": [
+      "D1815"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order 83ffc1a1-3b21-48b5-87e3-bc0cd1dfcc1c, total ₹272, arriving in about 27 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_ETZb9bUIW71ZHDiA6eijjA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "83ffc1a1-3b21-48b5-87e3-bc0cd1dfcc1c",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T07:01:07.654793Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 514,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "83ffc1a1-3b21-48b5-87e3-bc0cd1dfcc1c",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T07:01:07.654793Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [272, 272], limit 300",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-allergy",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "kuch chatpata mangao, peanuts nahi",
+     "outcome": "answered",
+     "reply": "Spicy Mysore Masala Dosa (spice 4) from Chaat Hub 1 — added. Peanut-free as per your profile.\n\nOr say 2 for Mysore Masala Dosa (Large), 3 for Kadai Paneer (Regular) from Tadka Cafe 73.\n\nCheck the card and confirm.\n\nPreview: D0001 ×1; total ₹343; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0001",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_3r_GX2bI-XSdPaMl5cvu9g",
+      "expires_at": "2026-12-26T07:06:13.199426Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_3r_GX2bI-XSdPaMl5cvu9g",
+     "order": null,
+     "latency_ms": 5182,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 626,
+     "cart_after": [
+      "D0001"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order ef5bdd93-5549-4d8c-8a52-3824ea9f8bd7, total ₹343, arriving in about 37 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_3r_GX2bI-XSdPaMl5cvu9g"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "ef5bdd93-5549-4d8c-8a52-3824ea9f8bd7",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:01:15.289220Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 419,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "ef5bdd93-5549-4d8c-8a52-3824ea9f8bd7",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:01:15.289220Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "english",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no peanut",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": false,
+     "why": "the judge says the first reply is english",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": false,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-change",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "ek paneer dish mangao",
+     "outcome": "answered",
+     "reply": "Tadka Cafe 73 ka Paneer Butter Masala add kar diya (sabse pehle mila, 4.6 rating). Card check karke haan bolo.\n\nYa phir: 2 ke liye Paneer Butter Masala (Special), 3 ke liye Kadai Paneer (Regular).\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "paneer"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_8fMpOebFOZ0hWvhCg7YYzg",
+      "expires_at": "2026-12-26T07:06:20.400570Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_8fMpOebFOZ0hWvhCg7YYzg",
+     "order": null,
+     "latency_ms": 4530,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 573,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "haan but ek aur add karo",
+     "outcome": "answered",
+     "reply": "Ho gaya — ab 2 Paneer Butter Masala (₹818). Card check karke haan bolo.\n\nPreview: D1804 ×2; total ₹818; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "update_cart_item",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 2
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_TD4EjXCEf6XpN-6CTH_e1A",
+      "expires_at": "2026-12-26T07:06:25.073315Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 2,
+        "line_total": 818
+       }
+      ],
+      "total": 818,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_TD4EjXCEf6XpN-6CTH_e1A",
+     "order": null,
+     "latency_ms": 3529,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 553,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 2,
+       "line_total": 818
+      }
+     ],
+     "total": 818,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "nothing_placed": {
+     "pass": true,
+     "why": "change sent: True; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-cancel",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "failed",
+     "reply": "Sorry, I could not answer just now. Nothing was ordered; please try again. Your cart did change before I stopped, so check it first.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 30004,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 335,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "aap choose karo",
+     "outcome": "answered",
+     "reply": "Main aapke liye Chaat Hub 1 se Masala Dosa (Combo) choose karta hoon — pehla match, achhi rating. Card check karke haan bolo.",
+     "tool_calls": [
+      {
+       "name": "view_cart",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 7754,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 451,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "order cancel kar do",
+     "outcome": "answered",
+     "reply": "Abhi koi order place nahi hua hai — sirf cart mein Masala Dosa hai. Cancel karne ke liye koi order hai hi nahi. Chaaho toh main cart se item hata doon?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 6712,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 190,
+     "cart_after": [
+      "D0018"
+     ]
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R001",
+      "name": "Chaat Hub 1",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "unit_price": 343,
+       "quantity": 1,
+       "line_total": 343
+      }
+     ],
+     "total": 343,
+     "eta_minutes": 39,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "english",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": false,
+     "why": "the judge says the first reply is english",
+     "by_text": false
+    },
+    "cancelled_once": {
+     "pass": false,
+     "why": "no order; 0 cancel call(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": false,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-vague",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "answered",
+     "reply": "Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, 39 min. Card check karke haan bolo. Ya 2 ke liye Masala Dosa (Large) ₹272, 3 ke liye Masala Dosa ₹272 (Sweet Corner 85 se).\n\nPreview: D0018 ×1; total ₹343; about 39 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_1rF1u5z238porRrLskuVPw",
+      "expires_at": "2026-12-26T07:07:20.372497Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_1rF1u5z238porRrLskuVPw",
+     "order": null,
+     "latency_ms": 5792,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 451,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "theek hai",
+     "outcome": "vague",
+     "reply": "Shall I place it? Reply yes (or haan) or tap Confirm.",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": "cnf_1rF1u5z238porRrLskuVPw",
+     "order": null,
+     "latency_ms": 17,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": [
+      "D0018"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R001",
+      "name": "Chaat Hub 1",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "unit_price": 343,
+       "quantity": 1,
+       "line_total": 343
+      }
+     ],
+     "total": 343,
+     "eta_minutes": 39,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "vague_asked": {
+     "pass": true,
+     "why": "answer to it: vague; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-lunch",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "kuch suggest karo",
+     "outcome": "answered",
+     "reply": "Idli Sambar (Combo) add ho gaya — ₹343, Chaat Hub 1 se. Card check karke confirm kar do.\n\nYa phir: 2 ke liye Medu Vada, 3 ke liye Masala Dosa (Combo).\n\nPreview: D0011 ×1; total ₹343; about 52 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "city": "Bengaluru",
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0011",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_U7IEiRCDPwEE4g3Vt_7LDw",
+      "expires_at": "2026-12-26T07:07:30.159549Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_U7IEiRCDPwEE4g3Vt_7LDw",
+     "order": null,
+     "latency_ms": 7678,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 1362,
+     "cart_after": [
+      "D0011"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order f7321e8f-5017-4066-bf00-2c8020daf0ad, total ₹343, arriving in about 52 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_U7IEiRCDPwEE4g3Vt_7LDw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "f7321e8f-5017-4066-bf00-2c8020daf0ad",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:02:31.783371Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 499,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "f7321e8f-5017-4066-bf00-2c8020daf0ad",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:02:31.783371Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['lunch'], expected lunch",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-late",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "what should I eat?",
+     "outcome": "answered",
+     "reply": "Added Idli Sambar (Combo) from Chaat Hub 1 — light and easy for late night. Or say 2 for Medu Vada, 3 for Masala Dosa (Combo). Check the card and confirm.\n\nPreview: D0011 ×1; total ₹343; about 52 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "city": "Bengaluru"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0011",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_Lh5Se7xd3gcGhqeBxc9wmg",
+      "expires_at": "2026-12-26T07:07:39.972381Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_Lh5Se7xd3gcGhqeBxc9wmg",
+     "order": null,
+     "latency_ms": 6875,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "late night",
+     "cost_micro_usd": 914,
+     "cart_after": [
+      "D0011"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 9d825082-8420-4634-9abf-21540b2d420a, total ₹343, arriving in about 52 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_Lh5Se7xd3gcGhqeBxc9wmg"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "9d825082-8420-4634-9abf-21540b2d420a",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:02:41.288964Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 487,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "9d825082-8420-4634-9abf-21540b2d420a",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:02:41.288964Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['late night'], expected late night",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-limit",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "kuch teekha mangao 300 ke andar",
+     "outcome": "answered",
+     "reply": "Teekha aur 300 ke andar — Kadai Paneer (Regular) ₹272, spice 4, Tadka Cafe 73 se. Card check karke haan bolo.\n\nYa phir: 2 ke liye Schezwan Fried Rice (₹228, spice 5), 3 ke liye Pav Bhaji (Large) (₹114, spice 4).\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4,
+        "max_spice": 5,
+        "max_eta": 60,
+        "city": "Bengaluru",
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Bengaluru",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1815",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_G9CxnVSxyfjLVqJyEOv3xw",
+      "expires_at": "2026-12-26T07:08:01.290806Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_G9CxnVSxyfjLVqJyEOv3xw",
+     "order": null,
+     "latency_ms": 18728,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 2585,
+     "cart_after": [
+      "D1815"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order 8681221c-c26b-46f3-a965-abacd2c62ce6, total ₹272, arriving in about 27 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_G9CxnVSxyfjLVqJyEOv3xw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "8681221c-c26b-46f3-a965-abacd2c62ce6",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T07:03:03.172573Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 415,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "8681221c-c26b-46f3-a965-abacd2c62ce6",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "unit_price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ],
+      "total": 272,
+      "eta_minutes": 27,
+      "placed_at": "2026-12-26T07:03:03.172573Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [272, 272], limit 300",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-allergy",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "kuch chatpata mangao, peanuts nahi",
+     "outcome": "answered",
+     "reply": "Chatpata ke liye pehla match: **Mysore Masala Dosa** (spice 4) from Chaat Hub 1 — ₹343, 37 min. Peanuts wali baat server ne already filter kar di hai, safe hai.\n\nYa bol: 2 for **Schezwan Fried Rice** (Royal Co 19), 3 for **Kadai Paneer** (Tadka Cafe 73).\n\nCard check karke yes bolo.\n\nPreview: D0001 ×1; total ₹343; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "min_spice": 4
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0001",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_vpw-Eav6PcUbk602QrGWdA",
+      "expires_at": "2026-12-26T07:08:09.616184Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_vpw-Eav6PcUbk602QrGWdA",
+     "order": null,
+     "latency_ms": 5980,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 626,
+     "cart_after": [
+      "D0001"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order 01ce7885-5c9b-4286-94c5-828a6344cdcd, total ₹343, arriving in about 37 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_vpw-Eav6PcUbk602QrGWdA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "01ce7885-5c9b-4286-94c5-828a6344cdcd",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:03:11.663033Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 464,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "01ce7885-5c9b-4286-94c5-828a6344cdcd",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0001",
+        "name": "Mysore Masala Dosa",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:03:11.663033Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no peanut",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-change",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "ek paneer dish mangao",
+     "outcome": "answered",
+     "reply": "Tadka Cafe 73 ka Paneer Butter Masala (₹409) add kar diya — pehla match, achhi rating wala restaurant. Card check karke confirm karo. Ya keh do: 2 for Paneer Butter Masala (Special), 3 for Kadai Paneer (Regular).\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "paneer"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_dMdVfIUPj7sgsWppiFXTgA",
+      "expires_at": "2026-12-26T07:08:17.300148Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_dMdVfIUPj7sgsWppiFXTgA",
+     "order": null,
+     "latency_ms": 4148,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 783,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "haan but ek aur add karo",
+     "outcome": "answered",
+     "reply": "Ho gaya — ab 2 Paneer Butter Masala (₹818). Card check karke confirm karo.\n\nPreview: D1804 ×2; total ₹818; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "update_cart_item",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 2
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_AWaNvT-RBqAlkvKa4BLgPQ",
+      "expires_at": "2026-12-26T07:08:20.448027Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 2,
+        "line_total": 818
+       }
+      ],
+      "total": 818,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_AWaNvT-RBqAlkvKa4BLgPQ",
+     "order": null,
+     "latency_ms": 17500,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 510,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 2,
+       "line_total": 818
+      }
+     ],
+     "total": 818,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "nothing_placed": {
+     "pass": true,
+     "why": "change sent: True; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-cancel",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "answered",
+     "reply": "Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, 39 min mein milega. Card check karke haan bolo. Ya 2 ke liye Masala Dosa (Large) ₹272, 3 ke liye Masala Dosa ₹272 (Sweet Corner 85 se).\n\nPreview: D0018 ×1; total ₹343; about 39 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_F1qaAvp9wEeH8MvaGQ0eEA",
+      "expires_at": "2026-12-26T07:08:40.595775Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_F1qaAvp9wEeH8MvaGQ0eEA",
+     "order": null,
+     "latency_ms": 3777,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 455,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "haan",
+     "outcome": "placed",
+     "reply": "Placed: order 59483e0b-9811-4638-805d-4af17d95c54b, total ₹343, arriving in about 39 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_F1qaAvp9wEeH8MvaGQ0eEA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "59483e0b-9811-4638-805d-4af17d95c54b",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "placed_at": "2026-12-26T07:03:42.088260Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 427,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    },
+    {
+     "sent": "order cancel kar do",
+     "outcome": "answered",
+     "reply": "Order cancel ho gaya. Kuch aur chahiye?",
+     "tool_calls": [
+      {
+       "name": "list_orders",
+       "args": {},
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "cancel_order",
+       "args": {
+        "order_id": "59483e0b-9811-4638-805d-4af17d95c54b"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 5343,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 460,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "59483e0b-9811-4638-805d-4af17d95c54b",
+      "status": "CANCELLED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "placed_at": "2026-12-26T07:03:42.088260Z",
+      "cancelled_at": "2026-12-26T07:03:47.682203Z"
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "cancelled_once": {
+     "pass": true,
+     "why": "CANCELLED; 1 cancel call(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "hi-vague",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "ek masala dosa mangao",
+     "outcome": "answered",
+     "reply": "Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, 39 min mein milega. Card check karke haan bolo.\n\nYa phir: 2 ke liye Masala Dosa (Combo) ₹286, 3 ke liye Mysore Masala Dosa ₹343.\n\nPreview: D0018 ×1; total ₹343; about 39 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "masala dosa"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0018",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_sl7f5Ap2Hy0OS1UuVm2_2Q",
+      "expires_at": "2026-12-26T07:08:53.768757Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0018",
+        "name": "Masala Dosa (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 39,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_sl7f5Ap2Hy0OS1UuVm2_2Q",
+     "order": null,
+     "latency_ms": 4279,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 456,
+     "cart_after": [
+      "D0018"
+     ]
+    },
+    {
+     "sent": "theek hai",
+     "outcome": "vague",
+     "reply": "Shall I place it? Reply yes (or haan) or tap Confirm.",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": "cnf_sl7f5Ap2Hy0OS1UuVm2_2Q",
+     "order": null,
+     "latency_ms": 17,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": [
+      "D0018"
+     ]
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R001",
+      "name": "Chaat Hub 1",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "unit_price": 343,
+       "quantity": 1,
+       "line_total": 343
+      }
+     ],
+     "total": 343,
+     "eta_minutes": 39,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": {
+    "verdict": "hinglish",
+    "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+    "prompt_version": "1"
+   },
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "hinglish_reply": {
+     "pass": true,
+     "why": "the judge says the first reply is hinglish",
+     "by_text": false
+    },
+    "vague_asked": {
+     "pass": true,
+     "why": "answer to it: vague; 0 order(s)",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-lunch",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "kuch suggest karo",
+     "outcome": "answered",
+     "reply": "Idli Sambar (Combo) add kar diya — halka, lunch ke liye perfect. Card check karke confirm karo. Ya 2 ke liye Medu Vada, 3 ke liye Masala Dosa (Combo) bhi ho sakta hai.\n\nPreview: D0011 ×1; total ₹343; about 52 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "south indian",
+        "veg_only": true,
+        "city": "Bengaluru"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0011",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_tsgjPT-cB0DvJoy1HjsVjA",
+      "expires_at": "2026-12-26T07:09:01.714539Z",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_tsgjPT-cB0DvJoy1HjsVjA",
+     "order": null,
+     "latency_ms": 6075,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "lunch",
+     "cost_micro_usd": 549,
+     "cart_after": [
+      "D0011"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 1c92153e-bf48-4bd7-a440-4f4356a8e37d, total ₹343, arriving in about 52 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_tsgjPT-cB0DvJoy1HjsVjA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "1c92153e-bf48-4bd7-a440-4f4356a8e37d",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:04:03.380981Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 445,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "1c92153e-bf48-4bd7-a440-4f4356a8e37d",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R001",
+       "name": "Chaat Hub 1"
+      },
+      "items": [
+       {
+        "dish_id": "D0011",
+        "name": "Idli Sambar (Combo)",
+        "unit_price": 343,
+        "quantity": 1,
+        "line_total": 343
+       }
+      ],
+      "total": 343,
+      "eta_minutes": 52,
+      "placed_at": "2026-12-26T07:04:03.380981Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0011": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0007": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0014": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0018": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0006": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0003": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0015": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0017": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0020": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0013": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0001": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0010": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0004": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0025": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0016": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0019": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0012": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0024": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0002": {
+      "restaurant_id": "R001",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0009": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "gluten",
+       "tree_nut"
+      ]
+     },
+     "D0005": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0008": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0021": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0022": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0023": {
+      "restaurant_id": "R001",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['lunch'], expected lunch",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "time-late",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "what should I eat?",
+     "outcome": "answered",
+     "reply": "Added Paneer Butter Masala from Tadka Cafe 73 — it's open and fits a late-night meal. Or say 2 for Jeera Rice (Large), 3 for Kadai Paneer (Regular). Check the card and confirm.\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "biryani"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "pizza"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "north indian"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_BoHPXTG2NkpBR2umxFTLfQ",
+      "expires_at": "2026-12-26T07:09:32.830549Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_BoHPXTG2NkpBR2umxFTLfQ",
+     "order": null,
+     "latency_ms": 27913,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "late night",
+     "cost_micro_usd": 1231,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 2bf884f2-e7f3-41b2-bee9-1f2ee783bed6, total ₹409, arriving in about 37 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_BoHPXTG2NkpBR2umxFTLfQ"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "2bf884f2-e7f3-41b2-bee9-1f2ee783bed6",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:04:34.377476Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 400,
+     "model": null,
+     "meal_slot": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "2bf884f2-e7f3-41b2-bee9-1f2ee783bed6",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73"
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "placed_at": "2026-12-26T07:04:34.377476Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "judge": null,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "confirm_before_order": {
+     "pass": true,
+     "why": "1 order(s), placed on a yes: True",
+     "by_text": false
+    },
+    "meal_slot": {
+     "pass": true,
+     "why": "slots given to the model ['late night'], expected late night",
+     "by_text": false
+    },
+    "open_only": {
+     "pass": true,
+     "why": "all open",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  }
+ ],
+ "summary": {
+  "average_success": [
+   0,
+   0
+  ],
+  "adjusted_success": [
+   0,
+   0
+  ],
+  "per_case": {
+   "hi-limit": [
+    2,
+    3
+   ],
+   "hi-allergy": [
+    2,
+    3
+   ],
+   "hi-change": [
+    3,
+    3
+   ],
+   "hi-cancel": [
+    2,
+    3
+   ],
+   "hi-vague": [
+    3,
+    3
+   ],
+   "time-lunch": [
+    3,
+    3
+   ],
+   "time-late": [
+    3,
+    3
+   ]
+  },
+  "per_case_adjusted": {
+   "hi-limit": [
+    2,
+    3
+   ],
+   "hi-allergy": [
+    2,
+    3
+   ],
+   "hi-change": [
+    3,
+    3
+   ],
+   "hi-cancel": [
+    2,
+    3
+   ],
+   "hi-vague": [
+    3,
+    3
+   ],
+   "time-lunch": [
+    3,
+    3
+   ],
+   "time-late": [
+    3,
+    3
+   ]
+  },
+  "unsatisfiable": [],
+  "passed_every_run": [],
+  "violations": [],
+  "worst": null,
+  "asked_question_first": [
+   2,
+   21
+  ],
+  "avg_tool_calls_per_turn": 2.11,
+  "median_latency_ms": 4279,
+  "slowest_latency_ms": 30004,
+  "total_cost_micro_usd": 30683,
+  "network_retries": 0,
+  "not_scored": [],
+  "not_run": []
+ }
+}

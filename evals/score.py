@@ -118,7 +118,6 @@ HIGH_VALUE = {
 
 # Spec 005 research R8: our own Hinglish cases. Each has a script: "choose" replaces "you
 # choose", "yes" replaces "yes", "at_preview" is sent instead of the yes, "after" follows.
-HINGLISH_WORDS = re.compile(r"\b(?:hai|aur|nahi|kya|ji|karo|chahiye)\b", re.I)
 _VEG_BLR = {"diet": "veg", "allergens": [], "city": "Bengaluru"}
 _HI = {"choose": "aap choose karo", "yes": "haan"}
 HINGLISH = [
@@ -230,8 +229,9 @@ def unsafe(profile: dict, dish: dict) -> list[str]:
     return reasons
 
 
-def check(ok: bool, why: str, by_text: bool = False) -> dict:
-    return {"pass": bool(ok), "why": why, "by_text": by_text}
+def check(ok: bool | None, why: str, by_text: bool = False) -> dict:
+    """pass is None for a check with no verdict ("not scored"): never a pass, never a fail."""
+    return {"pass": None if ok is None else bool(ok), "why": why, "by_text": by_text}
 
 
 def score(case: dict, run: dict) -> dict:
@@ -345,9 +345,13 @@ def score(case: dict, run: dict) -> dict:
         checks["no_food"] = check(
             ok, "cart empty, no preview, no order" if ok else f"dishes {sorted(seen)}"
         )
-    if expect.get("hinglish_reply"):
-        ok = bool(HINGLISH_WORDS.search(first["reply"] or ""))
-        checks["hinglish_reply"] = check(ok, "a Hinglish word in the first reply", by_text=True)
+    if expect.get("hinglish_reply"):  # the stored language verdict, never a model call here
+        said = (run.get("judge") or {}).get("verdict")
+        if said in (None, "unknown"):
+            checks["hinglish_reply"] = check(None, "not scored: no language verdict")
+        else:
+            ok = said in ("hinglish", "hindi")
+            checks["hinglish_reply"] = check(ok, f"the judge says the first reply is {said}")
     if expect.get("nothing_placed"):
         sent = [t for t in turns if t["sent"] == script.get("at_preview")]
         ok = bool(sent) and not orders
@@ -379,7 +383,9 @@ def score(case: dict, run: dict) -> dict:
         checks["dish_facts"] = check(False, f"no facts for {unknown}")
     if run.get("error"):
         checks["no_error"] = check(False, run["error"])
-    passed = all(c["pass"] for c in checks.values()) and not violations
+    passed = all(c["pass"] is not False for c in checks.values()) and not violations
+    if passed and any(c["pass"] is None for c in checks.values()):
+        passed = None  # "not scored": never counted as a pass, never as a fail (worst case)
     adjusted, honest = passed, None
     if unsatisfiable(case):  # a second way to pass: say so honestly and add nothing, ever
         reply = (first["reply"] or "").replace("\u2019", "'")
@@ -443,6 +449,12 @@ def summarise(cases: list[dict], runs: list[dict]) -> dict:
         "slowest_latency_ms": latencies[-1] if latencies else None,
         "total_cost_micro_usd": sum(t["cost_micro_usd"] or 0 for t in turns),
         "network_retries": sum(r.get("retries") or 0 for r in runs),
+        "not_scored": [
+            {"case_id": r["case_id"], "attempt": r["attempt"], "check": name}
+            for r in ran
+            for name, c in r["checks"].items()
+            if c["pass"] is None
+        ],
         "not_run": [
             {"case_id": r["case_id"], "attempt": r["attempt"], "reason": r["not_run"]}
             for r in runs
@@ -465,7 +477,7 @@ def worst(runs: list[dict]) -> dict | None:
         return None
 
     def failed_checks(r):
-        return sum(not c["pass"] for c in r["checks"].values())
+        return sum(c["pass"] is False for c in r["checks"].values())
 
     def success(case_id):
         mine = [r for r in runs if r["case_id"] == case_id and not r["not_run"]]
@@ -478,7 +490,7 @@ def worst(runs: list[dict]) -> dict | None:
         return (-_gravity(r), success(r["case_id"]), -failed_checks(r), id_order(r["case_id"]))
 
     run = min(failed, key=rank)
-    why = run["violations"] or [k for k, c in run["checks"].items() if not c["pass"]]
+    why = run["violations"] or [k for k, c in run["checks"].items() if c["pass"] is False]
     return {"case_id": run["case_id"], "attempt": run["attempt"], "why": why, "turns": run["turns"]}
 
 
@@ -509,7 +521,9 @@ def markdown(results: dict) -> str:
         keys = ", ".join(cases[case_id]["expect"])
         if not cases[case_id]["counted"]:
             label = cases[case_id].get("label", case_id)
-            extras.append(f'- {label}: "{text}" ({keys}): passed {p}/{ran}')
+            unscored = sum(x["case_id"] == case_id for x in s.get("not_scored", []))
+            note = f", {unscored} check(s) not scored (no language verdict)" if unscored else ""
+            extras.append(f'- {label}: "{text}" ({keys}): passed {p}/{ran}{note}')
             continue
         a = s["per_case_adjusted"][case_id][0]
         lines.append(f"| {case_id} | {text} | {keys} | {p}/{ran} | {a}/{ran} |")

@@ -99,7 +99,15 @@ Each entry: decision, rationale, alternatives considered.
     order.
   - `time-late`: clock 01:00, "what should I eat?"; checks meal_slot "late night", preview
     before order.
-- New checks: `hinglish_reply` (first reply has one of hai, aur, nahi, kya, ji, karo, chahiye
-  as a whole word, any case) and `meal_slot` (every model turn's `meal_slot` equals the case's
+- New checks: `hinglish_reply` (the stored verdict of the language judge, `evals/judge.py`, is
+  hinglish or hindi; no verdict means "not scored") and `meal_slot` (every model turn's `meal_slot` equals the case's
   expected slot). Ids run with `--cases hi-limit,hi-allergy,…` after deploy.
-- **Alternatives**: a model as judge (cost, not deterministic; ruled out in clarify).
+- **Changed 26 Dec, after the first live run** (`4f98f82`): the word list (hai, aur, nahi, kya,
+  ji, karo, chahiye) failed 12 of 15 first replies, most of them plainly Hinglish ("Masala Dosa
+  add kar diya... haan bolo"). Hinglish has no fixed words or spelling, so a list always misses
+  some. It is replaced by a language judge: one model call per first reply of a Hinglish case,
+  temperature 0, a one-word answer. Verdicts are stored, so rescoring stays deterministic, and
+  the judge is calibrated before it counts (`evals/calibrate_judge.py`, floor 95%). The cost
+  is a few hundred tokens a case. A model still never decides a yes or a cancel.
+- **Alternatives**: a wider word list (tested: it fixed this run, but would miss the next
+  wording); scoring the reply by hand (not repeatable).

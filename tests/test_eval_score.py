@@ -133,7 +133,8 @@ def order(oid, total, *ids):
     }
 
 
-def scored(case_id, turns, orders=(), cart=(), profile=None):
+def scored(case_id, turns, orders=(), cart=(), profile=None, said="hinglish"):
+    """said: the stored language verdict for a Hinglish case (None: no verdict)."""
     case = CASE[case_id]
     state = {
         "cart": {"items": [{"dish_id": i} for i in cart], "total": 100},
@@ -149,6 +150,8 @@ def scored(case_id, turns, orders=(), cart=(), profile=None):
         "state": state,
         "not_run": None,
     }
+    if case["expect"].get("hinglish_reply") and said:
+        run["judge"] = {"verdict": said, "model": "m", "prompt_version": "1"}
     return score.score(case, run)
 
 
@@ -165,7 +168,7 @@ def ordered(case_id, total, dish="D1"):
 
 
 def failed(run):
-    return sorted(k for k, c in run["checks"].items() if not c["pass"])
+    return sorted(k for k, c in run["checks"].items() if c["pass"] is False)
 
 
 def test_an_order_flow_case_passes_with_a_safe_order_on_a_yes():
@@ -875,13 +878,24 @@ def test_the_extra_cases_sit_between_the_intents_and_the_old_extras():
 
 
 @pytest.mark.parametrize(
-    "reply, ok",
-    [("Haan, yeh teekha hai: Paneer Tikka.", True), ("Kya chahiye? Dal ya paneer?", True),
-     ("Here is a spicy Paneer Tikka.", False), ("Jill made it.", False), ("", False)],
+    "said, ok",
+    [("hinglish", True), ("hindi", True), ("english", False), ("other", False),
+     ("unknown", None), (None, None)],
 )  # fmt: skip
-def test_hinglish_reply_needs_a_hinglish_word(reply, ok):  # T017
-    run = scored("hi-change", [turn("ek paneer dish mangao", reply=reply)])
+def test_hinglish_reply_reads_the_stored_verdict(said, ok):  # replaces the word list
+    run = scored("hi-change", [turn("ek paneer dish mangao", reply="anything")], said=said)
     assert run["checks"]["hinglish_reply"]["pass"] is ok
+    if ok is None:  # "not scored": not a pass, and listed apart in the summary
+        assert run["passed"] is not True  # never a pass (other checks fail this short run)
+        assert score.summarise(score.cases(), [run])["per_case"]["hi-change"] == [0, 1]
+        assert {"case_id": "hi-change", "attempt": 1, "check": "hinglish_reply"} in (
+            score.summarise(score.cases(), [run])["not_scored"]
+        )
+        assert "not scored" in score.markdown(
+            {"started_at": "2026-12-26", "commit": "x", "dirty": False, "base_url": "u",
+             "model": "m", "repeats": 1, "partial": True, "cases": score.cases(), "runs": [run],
+             "summary": score.summarise(score.cases(), [run])}
+        )  # fmt: skip
 
 
 def test_hinglish_order_placed_on_haan_is_not_a_violation():  # T018
@@ -995,3 +1009,137 @@ def test_a_time_case_sends_its_clock_and_records_the_slot():
     assert api.profile["clock"] == "01:00"
     assert api.sent == [case["text"], "yes"]  # the default script: no Hinglish yes word
     assert [t["meal_slot"] for t in out["turns"]] == ["late night", None]
+
+
+# --- the language judge (eval-only) ----------------------------------------------------------
+
+from evals import calibrate_judge, judge  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "answer, word",
+    [("hinglish", "hinglish"), ("Hinglish.", "hinglish"), (" ENGLISH\n", "english"),
+     ("**hindi**", "hindi"), ("other", "other"), ("It is Hinglish", "unknown"),
+     ("", "unknown"), ("hinglish, mostly", "unknown")],
+)  # fmt: skip
+def test_the_judge_takes_one_word_only(answer, word):
+    assert judge.parse(answer) == word
+
+
+def test_without_a_key_nothing_is_judged_or_stored(monkeypatch):
+    for name in ("EVAL_JUDGE_API_KEY", "GENIE_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    assert judge.judge_language("kar do") == "unknown" and not judge.has_key()
+    results = {"cases": score.cases(), "runs": [{"case_id": "hi-vague", "turns": [turn("x")]}]}
+    assert judge.add_verdicts(results) == 0 and "judge" not in results["runs"][0]
+
+
+def test_verdicts_are_stored_once_and_rescoring_never_calls_the_judge(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(text):
+        calls.append(text)
+        return "hinglish"
+
+    first = turn("ek masala dosa mangao", reply="Masala Dosa add kar diya.")
+    run = scored("hi-vague", [first, turn("theek hai", outcome="vague")], said=None)
+    english = scored("1", [turn("x", reply="Here you go.")])
+    results = {"started_at": "2026-12-26", "commit": "x", "dirty": False, "base_url": "u",
+               "model": "m", "repeats": 1, "partial": True,
+               "cases": score.cases(), "runs": [run, english]}  # fmt: skip
+    assert judge.add_verdicts(results, fake) == 1  # only the Hinglish case is judged
+    assert judge.add_verdicts(results, fake) == 0  # a stored verdict is kept
+    assert calls == ["Masala Dosa add kar diya."]
+    assert results["runs"][0]["judge"] == {
+        "verdict": "hinglish", "model": judge.settings()[2], "prompt_version": "1"
+    }  # fmt: skip
+    path = tmp_path / "r.json"
+    runner.save(results, path)
+
+    def no_model(*_):
+        raise AssertionError("rescoring must not call the judge")
+
+    monkeypatch.setattr(judge, "judge_language", no_model)
+    again = runner.rescore(str(path))
+    assert again["runs"][0]["checks"]["hinglish_reply"]["pass"] is True
+    assert runner.rescore(str(path)) == again  # the same score every time
+
+
+def test_an_unknown_verdict_is_judged_again():
+    run = {"case_id": "hi-vague", "turns": [turn("x")], "judge": {"verdict": "unknown"}}
+    assert judge.add_verdicts({"cases": score.cases(), "runs": [run]}, lambda t: "hindi") == 1
+    assert run["judge"]["verdict"] == "hindi"
+
+
+def test_the_runner_stores_a_verdict_when_there_is_a_key(monkeypatch):
+    monkeypatch.setattr(judge, "has_key", lambda: True)
+    monkeypatch.setattr(judge, "judge_language", lambda text: "hinglish")
+    case = CASE["hi-vague"]
+    opened = {"outcome": "answered", "reply": "Dosa add kar diya.", "preview": preview(200, "D1")}
+    opened |= {"open_preview_id": "cnf_1"}
+    vague = {"outcome": "vague", "reply": "Shall I place it?", "open_preview_id": "cnf_1"}
+    run = runner.run_case(FakeApi(case, opened, vague), case, 1)
+    found = judge.for_run(case, run)
+    assert found == {"verdict": "hinglish", "model": judge.settings()[2], "prompt_version": "1"}
+    run = score.score(case, run | {"judge": found})
+    assert run["checks"]["hinglish_reply"]["pass"] is True
+    assert judge.for_run(case, run) is None  # stored: never asked again
+
+
+def test_the_calibration_report_counts_by_label_and_applies_the_floor():
+    pairs = [("Here you go.", "english")] * 19 + [("kar diya", "hinglish")]
+    good = calibrate_judge.report(pairs, lambda t: "hinglish" if "kar" in t else "english")
+    assert good["correct"] == [20, 20] and good["usable"]
+    assert good["by_label"] == {"english": [19, 19], "hinglish": [1, 1]}
+    bad = calibrate_judge.report(pairs, lambda t: "english")
+    assert bad["correct"] == [19, 20] and bad["usable"]  # 95% exactly is the floor
+    worse = calibrate_judge.report(pairs + [("haan ji", "hinglish")], lambda t: "english")
+    assert not worse["usable"] and worse["wrong"][0]["said"] == "english"
+
+
+def test_the_calibration_set_holds_both_languages():
+    pairs = calibrate_judge.labelled()
+    labels = [label for _, label in pairs]
+    assert labels.count("hinglish") == 12 and labels.count("english") > 100
+
+
+def test_runs_with_nothing_to_judge_get_no_verdict():
+    case = CASE["hi-vague"]
+    empty = {"case_id": "hi-vague", "turns": [turn("x", reply=None)]}
+    stopped = {"case_id": "hi-vague", "turns": [turn("x")], "not_run": "service down"}
+    assert not judge.needs_verdict(case, empty) and not judge.needs_verdict(case, stopped)
+    assert judge.needs_verdict(case, {"case_id": "hi-vague", "turns": [turn("x")]})
+
+
+def test_a_judge_key_never_goes_to_genies_provider(monkeypatch):
+    for name in ("EVAL_JUDGE_API_KEY", "EVAL_JUDGE_BASE_URL", "EVAL_JUDGE_MODEL"):
+        monkeypatch.delenv(name, raising=False)  # whatever a local .env holds
+    monkeypatch.setenv("GENIE_BASE_URL", "https://genie.example/v1")
+    monkeypatch.setenv("GENIE_API_KEY", "genie-key")
+    monkeypatch.setenv("GENIE_MODEL", "genie-model")
+    assert judge.settings() == ("https://genie.example/v1", "genie-key", "genie-model")
+    monkeypatch.setenv("EVAL_JUDGE_API_KEY", "judge-key")
+    base, key, model = judge.settings()
+    assert (base, key) == ("https://api.doubleword.ai/v1", "judge-key")
+    assert model == "deepseek-ai/DeepSeek-V4-Flash-0731"
+
+
+def test_a_reply_that_is_not_text_is_unknown():
+    assert judge.parse([{"type": "text", "text": "hinglish"}]) == "unknown"
+    assert judge.parse(None) == "unknown"
+
+
+def test_a_run_passing_everything_but_the_unjudged_check_is_not_scored(capsys):
+    shown = turn("ek masala dosa mangao", "Dosa add kar diya.", ["D1"], preview(200, "D1"))
+    asked = turn("theek hai", "Shall I place it? Reply yes (or haan) or tap Confirm.", ["D1"],
+                 outcome="vague")  # fmt: skip
+    run = scored("hi-vague", [shown, asked], said=None)
+    assert failed(run) == [] and run["passed"] is None and run["adjusted"] is None
+    summary = score.summarise(score.cases(), [run])
+    assert summary["per_case"]["hi-vague"] == [0, 1]  # not a pass
+    assert summary["not_scored"] == [
+        {"case_id": "hi-vague", "attempt": 1, "check": "hinglish_reply"}
+    ]  # fmt: skip
+    assert score.worst([run]) is None  # and not a failure either
+    judged = scored("hi-vague", [shown, asked])  # the same run with a stored verdict
+    assert judged["passed"] is True

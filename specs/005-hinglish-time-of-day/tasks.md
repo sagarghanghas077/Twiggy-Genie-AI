@@ -107,7 +107,7 @@ a user without a clock gets the slot of the real IST time.
 
 ## Phase 5: Polish & Cross-Cutting Concerns
 
-- [ ] T032 README "Bonus features" section in README.md: what each feature does, one example conversation each (Hinglish order with "haan"; "kuch suggest karo" at lunch), the fixed-clock field in the test-token section, and the new vague reply wording
+- [X] T032 README "Bonus features" section in README.md: what each feature does, one example conversation each (Hinglish order with "haan"; "kuch suggest karo" at lunch), the fixed-clock field in the test-token section, and the new vague reply wording
 - [ ] T033 After the user merges and deploys: run the 7 extra cases live (quickstart.md §3) and the quickstart.md §2 422 check; record results; SC-001 needs 0 violations
 - [ ] T034 SC-003: one full run at 3 repeats (quickstart.md §4; about $0.20, within the $1.00 cap); strict at least 72/84, adjusted at least 78/84; if lower, compare with 49f8479 case by case before changing anything
 - [ ] T035 Update docs/requirements-check.md (Hinglish and time-of-day rows) and the README eval results with the T033/T034 numbers
