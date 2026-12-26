@@ -1,10 +1,14 @@
 // Talks to the API. The token lives only in this browser's localStorage (FR-018).
 const KEY = "twiggy_token";
+export const CHAT = "twiggy_chat"; // this tab's chat, kept across a refresh
 
 export const token = {
   get: () => localStorage.getItem(KEY),
   set: (t) => localStorage.setItem(KEY, t),
-  clear: () => localStorage.removeItem(KEY),
+  clear: () => {
+    localStorage.removeItem(KEY);
+    sessionStorage.removeItem(CHAT); // the next account never sees this chat
+  },
 };
 
 export const OFFLINE = "Can't reach Twiggy right now. Check your connection and try again.";
