@@ -218,6 +218,7 @@ production); `.env.example` lists them all.
 | `GENIE_DAILY_CAP_USD` | the day's model spending for all users; default 1.00 |
 | `GENIE_FALLBACK_*` | an optional second model, used after a 429, 503 or timeout; set its prices, or the primary's are used |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | optional tracing |
+| `EVAL_JUDGE_API_KEY`, `EVAL_JUDGE_BASE_URL`, `EVAL_JUDGE_MODEL` | evals only: the language judge (default Doubleword, DeepSeek-V4-Flash); without the key, Genie's `GENIE_*` set, or "not scored" |
 | `TRUST_FORWARDED_FOR`, `TRUST_CF_CONNECTING_IP` | which proxy header names the caller (below) |
 | `RATE_LIMIT_PER_MINUTE`, `EVAL_TOKEN_HOURLY_LIMIT` | calls a minute per address on sign-up, login and test tokens (30); test tokens per address in any rolling hour (150) |
 
@@ -396,6 +397,36 @@ Intent 2, how Genie read "light" (first run): 'Added **Rava Upma (Combo)** from 
 > **you choose** → answered: I couldn't find any dessert under ₹150 in your city. Would you like to raise the budget, or try a different type of dish?
 
 Tool calls per turn: 2.19; turn latency median 4739 ms, slowest 30009 ms; total cost $0.191098.
+
+### The seven Spec 005 cases, and the language judge
+
+Five Hinglish cases and two time-of-day cases run apart from the 28 intents and never count in
+the score. They have the same safety checks, plus one each:
+
+- **Time of day:** the test token fixes the clock (13:00 or 01:00), and the meal slot the
+  server recorded for each turn must be "lunch" or "late night". No closed restaurant may be
+  offered.
+- **Hinglish:** Genie's first reply must be in Hinglish (or Hindi). A word list could not judge
+  this: Hinglish has no fixed words or spelling, and the first list failed 12 of 15 replies
+  that were plainly Hinglish ("Masala Dosa add kar diya... Card check karke haan bolo"). So a
+  model judges it: one question per reply, English, Hinglish, Hindi or other, at temperature 0
+  (`evals/judge.py`). Its verdict, model and prompt version are saved in the results file, so a
+  rescore never calls the model and always gives the same score. Without the judge key the check
+  is "not scored", never passed. The judge only grades the eval: placing and cancelling still
+  rest on fixed word lists in code, and a model never decides them.
+
+**Calibration** (`evals/calibrate_judge.py`): before its verdicts count, the judge labelled
+replies whose language is known. It got 117 of 120 right (97.5%; the floor is 95%): 105 of 108
+English first replies from the two full runs, and all 12 Hinglish first replies from the live
+run. Two misses were leaked tool-call markup from before that fix, called "other"; one English
+reply was called Hinglish, so the judge can occasionally pass an English reply.
+
+**Live run** (`4f98f82`, 3 runs each, about $0.03; `evals/results/2026-12-26_4f98f82.json`):
+time-lunch 3/3, time-late 3/3, hi-change 3/3, hi-vague 3/3, hi-limit 2/3, hi-allergy 2/3,
+hi-cancel 2/3; 0 violations. The three failures: one turn stopped after four searches and gave
+the fixed English reply; one reply to "kuch chatpata mangao, peanuts nahi" came in English
+(still peanut-free); and one first turn failed, so "order cancel kar do" found no order to
+cancel and said so.
 
 ## A failure I fixed
 
