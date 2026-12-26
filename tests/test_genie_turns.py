@@ -675,3 +675,57 @@ async def test_identical_calls_in_an_earlier_turn_do_not_count(client, new_user,
     again = await chat(client, headers, "biryani again", conversation_id=first["conversation_id"])
     assert again["outcome"] == "answered" and again["reply"] == "Same two."
     assert all(genie.model.offered_each) and len(genie.model.offered_each) == 5
+
+
+# --- tool-call markup written as text never reaches the user ------------------------------------
+
+DSML = (  # as DeepSeek wrote it on the live link (results 2026-12-26_49f8479, cases 14 and 35)
+    '  <｜DSML｜tool_calls> <｜DSML｜invoke name="search_restaurants"> '
+    '<｜DSML｜parameter name="city" string="true">Pune</｜DSML｜parameter>'
+)
+
+
+def test_tool_markup_is_recognised_in_its_common_forms():
+    from twiggy.agent.graph import has_tool_markup
+
+    for text in (
+        DSML,
+        '<tool_call>{"name": "view_cart", "arguments": {}}</tool_call>',
+        "<function_call>search_restaurants</function_call>",
+        "<｜tool▁calls▁begin｜>",
+        '{"name": "add_to_cart", "arguments": {"dish_id": "D0001"}}',
+        '{"tool_calls": [{"id": "1"}]}',
+        "<function=search_restaurants>",
+        '[TOOL_CALLS][{"arguments": {"city": "Pune"}, "name": "search_restaurants"}]',
+        '{"arguments": {"city": "Pune"}, "name": "search_restaurants"}',
+        "<|python_tag|>search_restaurants.call(city='Pune')",
+        "functions.search_restaurants:0",
+    ):
+        assert has_tool_markup(text), text
+    for text in (
+        "Paneer Tikka is ₹280, under your ₹300 limit.",
+        "A spice level < 3 suits you {mild}.",
+        "I can call the restaurant's tool shop? No: say yes to order.",
+        "Two options [1] Dal Makhani, [2] Paneer: functions as a full meal.",
+    ):
+        assert not has_tool_markup(text), text
+
+
+async def test_markup_as_a_normal_reply_gives_the_fixed_reply(client, new_user, genie):
+    genie.model.script = [say(DSML)]
+    answer = await chat(client, await new_user("veg"), "a vegetarian dinner")
+    assert answer["outcome"] == "failed" and answer["reply"] == turn.FAILED
+    assert "DSML" not in answer["reply"]
+
+
+async def test_markup_as_the_forced_answer_gives_the_stuck_reply(client, new_user, genie):
+    genie.model.script = [biryani_search(), biryani_search(), biryani_search(), say(DSML)]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "failed" and answer["reply"] == turn.STUCK
+
+
+async def test_plain_text_with_brackets_is_untouched(client, new_user, genie):
+    text = "A spice level < 3 suits you {mild}; say yes to order."
+    genie.model.script = [say(text)]
+    answer = await chat(client, await new_user("veg"), "something mild")
+    assert answer["outcome"] == "answered" and answer["reply"] == text

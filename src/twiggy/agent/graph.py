@@ -4,6 +4,8 @@ START -> model --(tool call?)--> tools -> model ... --(plain answer)--> END
 """
 
 import json
+import logging
+import re
 from collections import Counter
 
 from langchain_core.messages import BaseMessage, HumanMessage
@@ -12,6 +14,28 @@ from langgraph.prebuilt import ToolNode, tools_condition
 
 from twiggy import config
 from twiggy.agent import llm, mcp_tools
+
+log = logging.getLogger("uvicorn.twiggy")
+
+# Tool-call markup some models write as text instead of a real call: DeepSeek's DSML tags
+# (seen live in cases 14 and 35), <tool_call>, <function_call>, <|tool_calls_begin|>, Mistral's
+# [TOOL_CALLS], Llama's <|python_tag|>, Kimi's functions.name:0, and a JSON tool-call object with
+# its keys in either order. A reply holding any of it never reaches the user.
+TOOL_MARKUP = re.compile(
+    r"<\s*[|｜]?\s*(dsml|tool[_▁ ]?calls?|function[_▁ ]?calls?|python_tag)\b"
+    r"|<function="
+    r"|\[TOOL_CALLS\]"
+    r"|\bfunctions\.\w+:\d+"
+    r'|"tool_calls"\s*:'
+    r'|\{\s*"(name|function)"\s*:\s*"[^"]*"\s*,\s*"(arguments|parameters|args)"\s*:'
+    r'|\{\s*"(arguments|parameters|args)"\s*:\s*\{[^{}]*\}\s*,\s*"(name|function)"\s*:',
+    re.IGNORECASE,
+)
+
+
+def has_tool_markup(text: str) -> bool:
+    return bool(TOOL_MARKUP.search(text))
+
 
 # A backstop only: each tool call is a model step and a tools step, plus a step to answer.
 RECURSION_LIMIT = 2 * config.GENIE_MAX_TOOL_CALLS + 2
@@ -53,17 +77,33 @@ class Stuck(ToolLimit):
     """The forced answer failed: an error, or a tool call when none was allowed."""
 
 
+class BadAnswer(Exception):
+    """The model's answer was tool-call markup written as text, not words for the user."""
+
+
+def checked(message):
+    """The model's answer, unless it is tool-call markup in its text (then BadAnswer)."""
+    content = message.content
+    text = content if isinstance(content, str) else message.text
+    if not message.tool_calls and has_tool_markup(text):
+        log.warning("genie answer was tool-call markup; replaced by the fixed reply")
+        raise BadAnswer
+    return message
+
+
 def build(tools: list, meter: llm.Meter):
     async def model(state: MessagesState) -> dict:
         if repeating(state["messages"]):  # then answer with what it has, in words
             try:
-                message = await llm.invoke(state["messages"], tools, meter, answer_only=True)
+                message = checked(
+                    await llm.invoke(state["messages"], tools, meter, answer_only=True)
+                )
             except Exception as error:  # any failure ends the turn with a fixed reply
                 raise Stuck from error
             if message.tool_calls:
                 raise Stuck
             return {"messages": [message]}
-        message = await llm.invoke(state["messages"], tools, meter)
+        message = checked(await llm.invoke(state["messages"], tools, meter))
         if message.tool_calls:
             if meter.tool_calls == config.GENIE_MAX_TOOL_CALLS:
                 raise ToolLimit  # the 9th call never runs

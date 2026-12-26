@@ -224,6 +224,32 @@ async def test_a_streamed_turn_ends_with_the_same_answer_as_json(client, new_use
     assert again["outcome"] == "answered"
 
 
+async def test_tool_markup_is_never_streamed(client, new_user, genie):
+    from tests.test_genie_turns import DSML
+
+    genie.model.script = [say(DSML)]
+    r = await client.post(
+        "/api/genie/chat",
+        headers={**await new_user(), "accept": "text/event-stream"},
+        json={"message": "dinner"},
+    )
+    events = parse_sse(r.text)
+    streamed = "".join(d["text"] for k, d in events if k == "token")
+    assert "DSML" not in streamed and "<" not in streamed
+    assert events[-1][0] == "done" and "DSML" not in events[-1][1]["reply"]
+
+
+def test_a_streamed_piece_waits_for_an_unclosed_bracket():
+    from twiggy.agent.turn import _safe_piece
+
+    drafts = {}
+    assert _safe_piece(drafts, "m", "Price ") == "Price "
+    assert _safe_piece(drafts, "m", "<") == ""  # could be the start of markup: held
+    assert _safe_piece(drafts, "m", " 300 > 200") == "< 300 > 200"  # closed and harmless
+    assert _safe_piece(drafts, "m", " <｜DSML｜tool_calls>") == ""  # markup: held for good
+    assert _safe_piece(drafts, "m", " more") == ""
+
+
 async def test_a_streamed_request_keeps_the_real_error_status(client, new_user, genie):
     headers = await new_user()
     streamed = {**headers, "accept": "text/event-stream"}
