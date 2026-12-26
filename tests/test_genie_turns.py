@@ -764,3 +764,14 @@ def test_cart_edits_and_later_sentences_never_cancel_the_order():  # review of T
         assert not mcp_tools.asks_to_cancel(text), text
     for text in ("Never mind. Cancel my order", "Not now... cancel my order", "Cancel!"):
         assert mcp_tools.asks_to_cancel(text), text
+
+
+
+def test_hinglish_cancels_with_a_possessive_or_polite_word():  # review of T012
+    for text in (
+        "mera order cancel kar do", "please order cancel karo", "order cancel kar do na",
+        "Mera order ko cancel kardo please", "plz cancel karo",
+    ):  # fmt: skip
+        assert mcp_tools.asks_to_cancel(text), text
+    for text in ("mera raita cancel kar do", "order ka raita cancel karo", "cancel mat karo na"):
+        assert not mcp_tools.asks_to_cancel(text), text

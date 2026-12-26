@@ -34,7 +34,10 @@ ASKS_TO_CANCEL = re.compile(
     r"^cancel$"
     r"|\bcancel\s+(?:(?:the|my|this|that)\s+)?(?:last\s+)?order\b(?!\s+(?:of|for)\b)"
     r"|\bcancel\s+(?:it|this|that)(?:\s+(?:please|now))?$"
-    r"|^(?:order\s+)?cancel\s+kar(?:o|\s+do)$"  # Hinglish puts the object first: whole message
+    # Hinglish puts the object first, so only "order" (with "mera", "please", "ko", "na" and
+    # the like) may surround it: "raita cancel kar do" is about the cart
+    r"|^(?:(?:mera|meri|my|please|plz|ye|yeh)\s+)*(?:order\s+(?:ko\s+)?)?cancel\s+kar(?:o|\s+do)"
+    r"(?:\s+(?:na|please|plz|jaldi))*$"
     r"|\bstop\s+the\s+order\b|\bdo(?:n\s?t|\s+not)\s+send\s+it$|\border\s+mat\s+bhejo\b|^mat\s+bhejo$"
 )
 NEGATED = re.compile(  # a negation before "cancel" in the sentence, or "cancel mat"
