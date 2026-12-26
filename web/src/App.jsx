@@ -4,6 +4,7 @@ import CartPanel from "./CartPanel.jsx";
 import Chat from "./Chat.jsx";
 import Profile from "./Profile.jsx";
 import SignIn from "./SignIn.jsx";
+import SpeakerToggle from "./SpeakerToggle.jsx";
 
 export default function App() {
   const [signedIn, setSignedIn] = useState(Boolean(token.get()));
@@ -11,6 +12,7 @@ export default function App() {
   const [turns, setTurns] = useState(0); // the cart reloads after each turn
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [speakerOn, setSpeakerOn] = useState(false); // read replies aloud; off by default
 
   useEffect(() => {
     onSignedOut(() => {
@@ -56,12 +58,13 @@ export default function App() {
     <div className="app">
       <header className="top">
         <h1>Twiggy Genie</h1>
+        <SpeakerToggle on={speakerOn} onChange={setSpeakerOn} />
         <span>{user.name || user.email}</span>
         <button className="quiet" onClick={signOut}>
           Sign out
         </button>
       </header>
-      <Chat onTurn={() => setTurns((n) => n + 1)} />
+      <Chat onTurn={() => setTurns((n) => n + 1)} speak={speakerOn} />
       <aside>
         <Profile user={user} onSaved={setUser} />
         <CartPanel version={turns} />

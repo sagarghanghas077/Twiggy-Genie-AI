@@ -1,4 +1,4 @@
-# Lint and tests on every push and pull request to main and development.
+# Lint and tests (server and page) on every push and pull request to main and development.
 # No secrets: the tests use their own throwaway Postgres in a service container.
 name: ci
 
@@ -36,3 +36,11 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+      # the page's component tests (Spec 006); jsdom, no browser
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm test
+        working-directory: web

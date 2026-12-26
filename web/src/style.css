@@ -152,4 +152,10 @@ ul.lines li, .receipt li, .total { display: flex; justify-content: space-between
   .top button { white-space: nowrap; margin-left: auto; }
   .chat { min-height: 70vh; }
   .log { max-height: 65vh; }
+  .say { flex-wrap: wrap; } /* the box gets its own line when the voice controls are there */
+  .say input { flex-basis: 100%; }
 }
+
+/* Voice (Spec 006): shown only where the browser supports speech */
+.mic.on, .speaker.on { background: var(--chili); border-color: var(--chili); color: var(--paper); }
+.voice-note { margin: 0.4rem 0 0; font-size: 0.85rem; }

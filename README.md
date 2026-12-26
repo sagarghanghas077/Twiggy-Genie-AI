@@ -42,7 +42,7 @@ because of them.
 
 ## Bonus features
 
-Two of the brief's bonus features (Spec 005). Every safety rule is the same in both.
+Three of the brief's bonus features (Specs 005 and 006). Every safety rule is the same in all three.
 
 **Hinglish.** Write to Genie in Hinglish and it replies in Hinglish; English gets English.
 Understanding the words is the model's job, with a few hints ("teekha" means spicy, "kam
@@ -90,6 +90,23 @@ a fixed 13:00:
 
 To try a fixed time, ask for a test token with `"clock": "01:00"` (below). How both are scored
 is under [Eval results](#the-seven-spec-005-cases-and-the-language-judge).
+
+**Voice ordering (speech in and out).** In the chat page only, with the browser's own speech
+support: no server change, no extra service, no key.
+- **Speak**: tap Speak beside the chat box and talk, in English (India) or Hindi (India). The
+  words appear in the box; nothing is sent until you press Send, so you can check or fix them
+  first. A spoken "yes" or "haan" goes through the same yes check as typed text (in Hindi the
+  browser may write "हाँ", which is on the list), and voice never places, confirms or cancels an
+  order by itself. Confirm works as before.
+- **Listen**: turn on "Read replies aloud" in the header (off by default) and each finished
+  reply is read once, including the total and delivery-time line; the half-written reply never
+  is. Reading stops when you send, tap Speak, start a new chat or turn it off.
+- **Browsers**: Chrome and Edge do both; Safari reads aloud and may listen; Firefox reads aloud
+  only. A control the browser cannot support is hidden, and the chat works as before. Chrome and
+  Edge send what you say to their own speech service to turn it into text; Twiggy Genie adds no
+  service of its own. Chrome asks for microphone permission the first time.
+- Tested by 16 component tests with fake speech in the browser (`cd web && npm test`, run in
+  CI); the microphone itself is tried by hand.
 
 ## Get a test token
 
@@ -308,6 +325,12 @@ depend on addresses and always hold.
 - **Some turns hit the 30-second limit.** In the full eval run, case 35 (a dairy-free dinner in
   Pune) ran out of time in several turns, once after the cart had changed; Genie then says it
   could not answer, that nothing was ordered, and to check the cart. Asking again works.
+- **Genie sometimes gets stuck on a request with a price limit.** On "a vegetarian dinner
+  without dairy under 350" the model can repeat the same unfiltered search until the repeat
+  guard stops the turn; Genie then says it couldn't pick one and that nothing was ordered, and
+  naming a dish or cuisine works (8 of 15 runs in the last check, all safe). The next step
+  would be for code to apply the user's price limit to every search itself; we chose not to
+  change search behaviour the day before the deadline.
 - **The fallback model is not tested live.** `GENIE_FALLBACK_*` is built and tested with a
   scripted model, but no second provider key is set on Render, so a failover has not been
   tried against a real one (Spec 003 T043).
@@ -503,6 +526,16 @@ passed 3/3. hi-limit passed 0/3, the same way each time: the first turn on "kuch
 called English. In every run "aap choose karo" then showed a correct Hinglish card (Kadai
 Paneer, ₹272, under 300) and "haan" placed it, so nothing unsafe happened; the stuck first turn
 is a known weakness.
+
+**After two fixes** (`c99f174`; GitHub run 51928615995, hi-limit and cases 7, 14, 28 and 35,
+3 runs each, $0.075; `evals/results/2026-12-26_c99f174.json`): all 15 runs passed, 0
+violations. hi-limit went from 0/3 to 3/3. What fixed it was the clearer search description
+(`max_price`: "Maximum dish price in rupees; use it when the user gives a price limit"): the
+model now sends `max_price` 300 and picks Kadai Paneer ₹272 in Hinglish. The second fix, a
+note sent back when the model repeats an identical search ("choose from these results"), did
+not break the loop it was aimed at: 8 of the 15 runs still had a stuck turn (cases 14, 28 and
+35, and one run of case 7), each a filtered search, then the same city-only search three times,
+ending in the fixed "couldn't pick one" reply with nothing ordered. See Known limitations.
 
 ## A failure I fixed
 

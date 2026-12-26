@@ -1,0 +1,272 @@
+// Component tests for the voice controls (Spec 006). jsdom has no speech APIs, so a browser
+// without speech support is the default here; tests that need one install a fake on window.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { events } from "./api.js";
+import App from "./App.jsx";
+import Chat from "./Chat.jsx";
+
+const USER = { name: "Asha", email: "a@example.com", diet: "veg", allergens: [], city: "Bengaluru", budget: null };
+vi.mock("./api.js", () => ({
+  events: vi.fn(),
+  get: vi.fn(async (path) => (path === "/api/me" ? USER : { items: [], total: 0 })),
+  send: vi.fn(),
+  onSignedOut: () => {},
+  token: { get: () => "t", set: () => {}, clear: () => {} },
+}));
+Element.prototype.scrollIntoView = () => {}; // jsdom has no layout
+
+// A fake SpeechRecognition: records what the page asked for; tests fire its events.
+let heard; // the last recognition the page started
+class FakeRecognition {
+  constructor() {
+    heard = this;
+    this.start = vi.fn();
+    this.stop = vi.fn(() => this.onend?.());
+    this.abort = vi.fn();
+  }
+  say(text) {
+    act(() => {
+      this.onresult?.({ results: [[{ transcript: text }]] });
+      this.onend?.();
+    });
+  }
+  fail(error) {
+    act(() => {
+      this.onerror?.({ error });
+      this.onend?.();
+    });
+  }
+}
+
+beforeEach(() => {
+  heard = null;
+  events.mockReset();
+  events.mockImplementation(async function* () {
+    yield { event: "done", data: { reply: "ok", tool_calls: [], conversation_id: "c1" } };
+  });
+});
+afterEach(() => {
+  cleanup();
+  delete window.SpeechRecognition;
+  delete window.webkitSpeechRecognition;
+  delete window.speechSynthesis;
+  delete window.SpeechSynthesisUtterance;
+});
+
+const box = () => screen.getByLabelText("Message Genie");
+const send = () => fireEvent.click(screen.getByRole("button", { name: "Send" }));
+function withMic(name = "webkitSpeechRecognition") {
+  window[name] = FakeRecognition;
+  render(<Chat onTurn={() => {}} />);
+}
+
+test("without speech recognition there is no mic or language switch, and typing works", () => {
+  render(<Chat onTurn={() => {}} />);
+  expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
+  expect(screen.queryByLabelText("Voice language")).toBeNull();
+  fireEvent.change(box(), { target: { value: "a dosa" } });
+  send();
+  expect(events).toHaveBeenCalledTimes(1);
+});
+
+test("spoken words go into the box and nothing is sent", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  expect(heard.start).toHaveBeenCalledTimes(1);
+  heard.say("something spicy under 300");
+  expect(box().value).toBe("something spicy under 300");
+  expect(events).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy(); // listening ended
+});
+
+test("spoken words are added after typed text, up to the box limit", () => {
+  withMic("SpeechRecognition"); // the unprefixed name works too
+  fireEvent.change(box(), { target: { value: "hello" } });
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  heard.say("world");
+  expect(box().value).toBe("hello world");
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  heard.say("x".repeat(2000));
+  expect(box().value).toHaveLength(1000);
+});
+
+test("the language switch sets the recognition language, English (India) by default", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  expect(heard.lang).toBe("en-IN");
+  heard.say("hi");
+  fireEvent.change(screen.getByLabelText("Voice language"), { target: { value: "hi-IN" } });
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  expect(heard.lang).toBe("hi-IN");
+});
+
+test("a spoken haan is sent only by Send, exactly as typed text", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  heard.say("haan");
+  expect(events).not.toHaveBeenCalled();
+  send();
+  expect(events).toHaveBeenCalledTimes(1);
+  expect(events).toHaveBeenCalledWith("/api/genie/chat", { message: "haan", conversation_id: undefined });
+});
+
+test("a blocked microphone stops listening, shows a note and keeps the text", () => {
+  withMic();
+  fireEvent.change(box(), { target: { value: "keep me" } });
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  heard.fail("not-allowed");
+  expect(screen.getByRole("status").textContent).toMatch(/microphone/i);
+  expect(box().value).toBe("keep me");
+  expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy();
+});
+
+test("a mic that fails to start is not left stuck", () => {
+  withMic();
+  const tap = () => fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  const Original = window.webkitSpeechRecognition;
+  window.webkitSpeechRecognition = class extends Original {
+    constructor() {
+      super();
+      this.start = () => {
+        throw new Error("InvalidStateError");
+      };
+    }
+  };
+  tap();
+  expect(screen.getByRole("button", { name: "Speak" }).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("status").textContent).toMatch(/voice input stopped/i);
+});
+
+test("while listening the mic says so and a second tap stops it", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  const stop = screen.getByRole("button", { name: "Stop listening" });
+  expect(stop.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(stop);
+  expect(heard.stop).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Speak" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+// --- story 2: hear Genie's replies -------------------------------------------------------------
+
+let voice; // the fake speechSynthesis
+function withSpeaker() {
+  voice = { speak: vi.fn(), cancel: vi.fn() };
+  window.speechSynthesis = voice;
+  window.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+}
+const toggle = () => screen.getByRole("button", { name: "Read replies aloud" });
+const spoken = () => voice.speak.mock.calls.map(([u]) => [u.text, u.lang]);
+async function signedIn() {
+  render(<App />);
+  await screen.findByLabelText("Message Genie");
+}
+async function ask(words = "a dosa") {
+  fireEvent.change(box(), { target: { value: words } });
+  send();
+  await waitFor(() => expect(screen.getByRole("button", { name: "New chat" }).disabled).toBe(false));
+}
+function streams(...items) {
+  events.mockImplementation(async function* () {
+    yield* items;
+  });
+}
+
+test("without speech output there is no speaker toggle", async () => {
+  await signedIn();
+  expect(screen.queryByRole("button", { name: "Read replies aloud" })).toBeNull();
+});
+
+test("the speaker is off by default and reads nothing", async () => {
+  withSpeaker();
+  await signedIn();
+  expect(toggle().getAttribute("aria-pressed")).toBe("false");
+  await ask();
+  expect(screen.getByText("ok")).toBeTruthy();
+  expect(voice.speak).not.toHaveBeenCalled();
+});
+
+test("with the speaker on, the finished reply is read once, never the draft", async () => {
+  withSpeaker();
+  streams(
+    { event: "token", data: { text: "Looking" } },
+    { event: "token", data: { text: " for dosa" } },
+    { event: "done", data: { reply: "Added Masala Dosa. Total ₹200.", tool_calls: [], conversation_id: "c1" } },
+  );
+  await signedIn();
+  fireEvent.click(toggle());
+  expect(toggle().getAttribute("aria-pressed")).toBe("true");
+  await ask();
+  expect(spoken()).toEqual([["Added Masala Dosa. Total ₹200.", "en-IN"]]);
+});
+
+test("a turn that fails reads its error text once", async () => {
+  withSpeaker();
+  streams({ event: "error", data: { error: { message: "Sorry, I could not answer just now." } } });
+  await signedIn();
+  fireEvent.click(toggle());
+  await ask();
+  expect(spoken()).toEqual([["Sorry, I could not answer just now.", "en-IN"]]);
+});
+
+test("replies are read in Hindi when the voice language is Hindi", async () => {
+  withSpeaker();
+  window.webkitSpeechRecognition = FakeRecognition;
+  await signedIn();
+  fireEvent.click(toggle());
+  fireEvent.change(screen.getByLabelText("Voice language"), { target: { value: "hi-IN" } });
+  await ask("haan");
+  expect(spoken()).toEqual([["ok", "hi-IN"]]);
+});
+
+test("reading stops on Send, the mic, New chat and turning the speaker off", async () => {
+  withSpeaker();
+  window.webkitSpeechRecognition = FakeRecognition;
+  await signedIn();
+  fireEvent.click(toggle());
+  const stops = () => voice.cancel.mock.calls.length;
+  let before = stops();
+  await ask();
+  expect(stops()).toBeGreaterThan(before); // Send
+  before = stops();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  expect(stops()).toBe(before + 1); // mic
+  heard.say("hi");
+  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  expect(stops()).toBe(before + 2); // New chat
+  fireEvent.click(toggle());
+  expect(stops()).toBe(before + 3); // speaker off
+});
+
+test("a speaker that throws never leaves the chat busy", async () => {
+  withSpeaker();
+  voice.speak.mockImplementation(() => {
+    throw new Error("synthesis-failed");
+  });
+  await signedIn();
+  fireEvent.click(toggle());
+  await ask(); // waits for New chat to be enabled again
+  expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+});
+
+test("a reply that finishes after the chat is gone is not read", async () => {
+  withSpeaker();
+  let finish;
+  events.mockImplementation(async function* () {
+    await new Promise((resolve) => (finish = resolve));
+    yield { event: "done", data: { reply: "late", tool_calls: [], conversation_id: "c1" } };
+  });
+  await signedIn();
+  fireEvent.click(toggle());
+  fireEvent.change(box(), { target: { value: "a dosa" } });
+  send();
+  await waitFor(() => expect(finish).toBeTypeOf("function"));
+  cleanup(); // signed out: the page is gone
+  await act(async () => finish());
+  expect(voice.speak).not.toHaveBeenCalled();
+});
