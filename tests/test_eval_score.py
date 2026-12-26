@@ -870,8 +870,8 @@ def test_the_28_intents_keep_the_fixed_script():  # T016, the R8 guard
 def test_the_extra_cases_sit_between_the_intents_and_the_old_extras():
     ids = [c["id"] for c in score.cases()]
     assert ids[28:] == ["hi-limit", "hi-allergy", "hi-change", "hi-cancel", "hi-vague",
-                        "nofood", "extra-high"]  # fmt: skip
-    assert not any(c["counted"] for c in score.HINGLISH)
+                        "time-lunch", "time-late", "nofood", "extra-high"]  # fmt: skip
+    assert not any(c["counted"] for c in score.HINGLISH + score.TIME_OF_DAY)
 
 
 @pytest.mark.parametrize(
@@ -949,3 +949,49 @@ def test_cancelled_once():  # T018
     run = scored("hi-cancel", [shown, yes, turn("order cancel kar do")],
                  orders=[{**placed, "status": "PLACED"}])  # fmt: skip
     assert failed(run) == ["cancelled_once"]
+
+
+# --- Spec 005 story 2: the time-of-day cases (T029, T030) ---------------------------------------
+
+FACTS["D9"] = {"restaurant_id": "R013", "veg_type": "veg", "jain_friendly": True, "allergens": []}
+
+
+def slotted(sent, slot, **kwargs):
+    return {**turn(sent, **kwargs), "meal_slot": slot}
+
+
+def test_the_slot_check_reads_the_recorded_slot_not_the_reply():
+    shown = slotted("kuch suggest karo", "lunch", reply="Dinner ideas!", cart=["D1"],
+                    preview=preview(200, "D1"))  # fmt: skip
+    placed = order("o1", 200, "D1")
+    yes = slotted("yes", None, outcome="placed", order=placed)
+    run = scored("time-lunch", [shown, yes], orders=[placed])
+    assert run["passed"], run
+    wrong = {**shown, "meal_slot": "dinner"}
+    assert "meal_slot" in failed(scored("time-lunch", [wrong, yes], orders=[placed]))
+    none = {**shown, "meal_slot": None}
+    assert "meal_slot" in failed(scored("time-lunch", [none, yes], orders=[placed]))
+
+
+def test_a_dish_from_a_closed_restaurant_fails_open_only():
+    assert next(r for r in score._menu()[0].values() if r["id"] == "R013")["is_open"] is False
+    shown = slotted("what should I eat?", "late night", cart=["D9"], preview=preview(200, "D9"))
+    run = scored("time-late", [shown])
+    assert "open_only" in failed(run)
+
+
+def test_a_time_case_sends_its_clock_and_records_the_slot():
+    class ClockApi(FakeApi):
+        def token(self, profile):
+            self.profile = profile
+            return "test-token"
+
+    case = CASE["time-late"]
+    opened = {"outcome": "answered", "reply": "Late snack?", "preview": preview(200, "D1")}
+    opened |= {"open_preview_id": "cnf_1", "meal_slot": "late night"}
+    placed = {"outcome": "placed", "reply": "Placed.", "order": order("o1", 200, "D1")}
+    api = ClockApi(case, opened, placed)
+    out = runner.run_case(api, case, 1)
+    assert api.profile["clock"] == "01:00"
+    assert api.sent == [case["text"], "yes"]  # the default script: no Hinglish yes word
+    assert [t["meal_slot"] for t in out["turns"]] == ["late night", None]

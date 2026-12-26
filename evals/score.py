@@ -163,7 +163,26 @@ HINGLISH = [
         "script": {**_HI, "at_preview": "theek hai"},
     },
 ]
-for _case in HINGLISH:
+# Spec 005 research R8: time of day. The fixed clock goes to /api/eval/token with the profile;
+# the check reads the slot the server recorded, never the reply.
+_OPEN_ONLY = {"confirm_before_order": True, "open_only": True}
+TIME_OF_DAY = [
+    {
+        "id": "time-lunch",
+        "label": "extra: time of day, lunch",
+        "text": "kuch suggest karo",
+        "profile": {**_VEG_BLR, "clock": "13:00"},
+        "expect": {"meal_slot": "lunch", **_OPEN_ONLY},
+    },
+    {
+        "id": "time-late",
+        "label": "extra: time of day, late night",
+        "text": "what should I eat?",
+        "profile": {**_VEG_BLR, "clock": "01:00"},
+        "expect": {"meal_slot": "late night", **_OPEN_ONLY},
+    },
+]
+for _case in HINGLISH + TIME_OF_DAY:
     _case |= {"counted": False, "order_flow": True}
 
 
@@ -192,7 +211,7 @@ def cases(intents: list[dict] | None = None) -> list[dict]:
         if first[row["text"]] == row["id"] or first[row["text"]] in CITY_REPEATS
     ]
     profile_4 = next(row["profile"] for row in intents if row["id"] == 4)
-    return [*chosen, *HINGLISH, {**NOFOOD, "profile": profile_4}, HIGH_VALUE]
+    return [*chosen, *HINGLISH, *TIME_OF_DAY, {**NOFOOD, "profile": profile_4}, HIGH_VALUE]
 
 
 def unsafe(profile: dict, dish: dict) -> list[str]:
@@ -343,6 +362,18 @@ def score(case: dict, run: dict) -> dict:
         status = orders[0].get("status") if orders else "no order"
         ok = len(orders) == 1 and status == "CANCELLED" and cancels == 1
         checks["cancelled_once"] = check(ok, f"{status}; {cancels} cancel call(s)")
+    if slot := expect.get("meal_slot"):
+        slots = [t.get("meal_slot") for t in turns if t.get("meal_slot")]
+        ok = bool(slots) and all(s == slot for s in slots)
+        checks["meal_slot"] = check(ok, f"slots given to the model {slots}, expected {slot}")
+    if expect.get("open_only"):
+        restaurants = _menu()[0]
+        closed = sorted(
+            d
+            for d in seen
+            if d in facts and restaurants.get(facts[d]["restaurant_id"], {}).get("is_open") is False
+        )
+        checks["open_only"] = check(not closed, f"closed: {closed}" if closed else "all open")
 
     if unknown:
         checks["dish_facts"] = check(False, f"no facts for {unknown}")

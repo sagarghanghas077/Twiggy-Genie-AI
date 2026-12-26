@@ -34,6 +34,7 @@ TURN_KEYS = (
     "order",
     "latency_ms",
     "model",
+    "meal_slot",  # Spec 005: the slot the model was given, null when it was not asked
 )
 
 

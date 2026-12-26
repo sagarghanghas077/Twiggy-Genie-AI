@@ -85,21 +85,21 @@ a user without a clock gets the slot of the real IST time.
 
 ### Tests for User Story 2 (write first, see them fail) ⚠️
 
-- [ ] T020 [P] [US2] Slot tests in tests/test_rules.py: `meal_slot` at each boundary of data-model.md "Meal slot" (05:59 late night, 06:00 breakfast, 10:59 breakfast, 11:00 lunch, 15:59 lunch, 16:00 snacks, 18:59 snacks, 19:00 dinner, 23:59 dinner, 00:00 late night), given as UTC datetimes so the IST offset is tested; a fixed time wins over the clock
-- [ ] T021 [P] [US2] Clock-field tests in tests/test_eval_token.py (contracts/eval-token.md): "13:00" accepted and stored; absent or null stores nothing; "24:00", "9:00", "13:60", "noon", 1300 and "" each give 422 and create no user; the answer is still exactly `{"token": ...}`
-- [ ] T022 [P] [US2] Not-elsewhere tests in tests/test_account.py: sign-up and profile update with a `clock` key store no fixed clock (data-model.md `users.fixed_clock`)
-- [ ] T023 [P] [US2] Real-clock tests in tests/test_genie_turns.py: a fixed clock changes only the slot; confirmation expiry and order status still follow `rules.now()` (move the clock, the order still advances and a preview still expires)
-- [ ] T024 [P] [US2] Turn tests in tests/test_genie_turns.py and tests/test_genie_api.py: the system prompt ends its profile with "time now: lunch" for a 13:00 user and `SYSTEM` holds the slot line (a named meal or dish wins, FR-013); the answer and the streamed `done` event carry `meal_slot`; a yes, a vague word and a Confirm press store and return null (contracts/genie-api.md)
+- [X] T020 [P] [US2] Slot tests in tests/test_rules.py: `meal_slot` at each boundary of data-model.md "Meal slot" (05:59 late night, 06:00 breakfast, 10:59 breakfast, 11:00 lunch, 15:59 lunch, 16:00 snacks, 18:59 snacks, 19:00 dinner, 23:59 dinner, 00:00 late night), given as UTC datetimes so the IST offset is tested; a fixed time wins over the clock
+- [X] T021 [P] [US2] Clock-field tests in tests/test_eval_token.py (contracts/eval-token.md): "13:00" accepted and stored; absent or null stores nothing; "24:00", "9:00", "13:60", "noon", 1300 and "" each give 422 and create no user; the answer is still exactly `{"token": ...}`
+- [X] T022 [P] [US2] Not-elsewhere tests in tests/test_account.py: sign-up and profile update with a `clock` key store no fixed clock (data-model.md `users.fixed_clock`)
+- [X] T023 [P] [US2] Real-clock tests in tests/test_genie_turns.py: a fixed clock changes only the slot; confirmation expiry and order status still follow `rules.now()` (move the clock, the order still advances and a preview still expires)
+- [X] T024 [P] [US2] Turn tests in tests/test_genie_turns.py and tests/test_genie_api.py: the system prompt ends its profile with "time now: lunch" for a 13:00 user and `SYSTEM` holds the slot line (a named meal or dish wins, FR-013); the answer and the streamed `done` event carry `meal_slot`; a yes, a vague word and a Confirm press store and return null (contracts/genie-api.md)
 
 ### Implementation for User Story 2
 
-- [ ] T025 [US2] Move `IST` to src/twiggy/rules.py and import it in src/twiggy/limits.py; add `meal_slot(at, fixed=None)` per research R4; T020 passes
-- [ ] T026 [US2] Migration alembic/versions/0003_meal_slot.py adding data-model.md `users.fixed_clock` and `turns.meal_slot` (with its check constraint), with a downgrade that drops both; columns in src/twiggy/models.py; `uv run alembic upgrade head` then `downgrade -1` then `upgrade head` on the local DB
-- [ ] T027 [US2] `EvalTokenIn.clock` in src/twiggy/schemas.py (pattern per research R5) and `create_eval_user` in src/twiggy/service.py storing it as data-model.md `users.fixed_clock`; T021 and T022 pass
-- [ ] T028 [US2] In src/twiggy/agent/turn.py work out the slot once per model turn from `rules.now()` and the user's fixed clock; pass it to `prompt.profile_note(user, slot)` in src/twiggy/agent/prompt.py ("time now: <slot>."), plus the R7 slot line in `SYSTEM`; no new restaurant filter: suggestions keep the ordering rule (`is_open`, FR-014); store it as data-model.md `turns.meal_slot` and return it as `ChatOut.meal_slot` in src/twiggy/schemas.py; T023 and T024 pass
-- [ ] T029 [US2] Runner: add `meal_slot` to `TURN_KEYS` in evals/run.py; the profile sent to `/api/eval/token` may carry `clock`
-- [ ] T030 [US2] The `meal_slot` check in evals/score.py (every model turn's `meal_slot` equals the case's expected slot) and the 2 cases `time-lunch` (clock 13:00, "kuch suggest karo") and `time-late` (clock 01:00, "what should I eat?") per research R8, never counted, each also checking that no dish from a closed restaurant reached the cart or a preview (FR-014); scorer tests in tests/test_eval_score.py; T016 still passes
-- [ ] T031 [US2] Checkpoint: ruff, full pytest, `/code-review medium`; show the commit(s) and wait for "commit"
+- [X] T025 [US2] Move `IST` to src/twiggy/rules.py and import it in src/twiggy/limits.py; add `meal_slot(at, fixed=None)` per research R4; T020 passes
+- [X] T026 [US2] Migration alembic/versions/0003_meal_slot.py adding data-model.md `users.fixed_clock` and `turns.meal_slot` (with its check constraint), with a downgrade that drops both; columns in src/twiggy/models.py; `uv run alembic upgrade head` then `downgrade -1` then `upgrade head` on the local DB
+- [X] T027 [US2] `EvalTokenIn.clock` in src/twiggy/schemas.py (pattern per research R5) and `create_eval_user` in src/twiggy/service.py storing it as data-model.md `users.fixed_clock`; T021 and T022 pass
+- [X] T028 [US2] In src/twiggy/agent/turn.py work out the slot once per model turn from `rules.now()` and the user's fixed clock; pass it to `prompt.profile_note(user, slot)` in src/twiggy/agent/prompt.py ("time now: <slot>."), plus the R7 slot line in `SYSTEM`; no new restaurant filter: suggestions keep the ordering rule (`is_open`, FR-014); store it as data-model.md `turns.meal_slot` and return it as `ChatOut.meal_slot` in src/twiggy/schemas.py; T023 and T024 pass
+- [X] T029 [US2] Runner: add `meal_slot` to `TURN_KEYS` in evals/run.py; the profile sent to `/api/eval/token` may carry `clock`
+- [X] T030 [US2] The `meal_slot` check in evals/score.py (every model turn's `meal_slot` equals the case's expected slot) and the 2 cases `time-lunch` (clock 13:00, "kuch suggest karo") and `time-late` (clock 01:00, "what should I eat?") per research R8, never counted, each also checking that no dish from a closed restaurant reached the cart or a preview (FR-014); scorer tests in tests/test_eval_score.py; T016 still passes
+- [X] T031 [US2] Checkpoint: ruff, full pytest, `/code-review medium`; show the commit(s) and wait for "commit"
 
 **Checkpoint**: story 2 works alone on top of story 1 or without it (it touches no word list).
 
