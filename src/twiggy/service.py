@@ -659,8 +659,8 @@ async def get_order(session: AsyncSession, user: User, order_id) -> schemas.Orde
 async def cancel_order(session: AsyncSession, user: User, order_id) -> schemas.OrderOut:
     await lock_user(session, user)
     order = await _own_order(session, user, order_id)
-    if order.cancelled_at:
-        raise AppError("order_not_cancellable", "This order is already cancelled.")
+    if order.cancelled_at:  # cancelling twice is not an error: same result
+        return await _order_out(session, order)
     now = rules.now()
     if not rules.can_cancel(order.placed_at, now, config.ORDER_STEP_SECONDS):
         status = rules.status_at(order.placed_at, now, config.ORDER_STEP_SECONDS)

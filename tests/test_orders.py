@@ -329,7 +329,7 @@ async def test_cancel_while_preparing(client, new_user, clock):
         "CANCELLED"
     )
     again = await client.post(f"/api/orders/{order_id}/cancel", headers=headers)
-    assert again.status_code == 409 and code(again) == "order_not_cancellable"
+    assert again.status_code == 200 and again.json() == r.json()
 
 
 async def test_cannot_cancel_once_out_for_delivery(client, new_user, clock):

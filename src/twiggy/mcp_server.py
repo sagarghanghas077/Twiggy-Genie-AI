@@ -264,7 +264,7 @@ async def list_orders(ctx: Context, limit: schemas.OrderLimit = 5) -> schemas.Or
     description=(
         "Cancel one of the user's orders, only when the user asks. Possible up to and "
         "including PREPARING; later the server refuses with order_not_cancellable and the "
-        "current status."
+        "current status. Cancelling an order that is already cancelled returns it unchanged."
     ),
 )
 async def cancel_order(ctx: Context, order_id: schemas.OrderId) -> schemas.OrderOut:

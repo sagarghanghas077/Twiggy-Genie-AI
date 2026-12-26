@@ -596,8 +596,7 @@ async def test_track_through_delivery_and_cancel_window(mcp, new_user, clock):
     clock.advance(2 * config.ORDER_STEP_SECONDS)  # PREPARING: the last stage to cancel in
     cancelled = ok(await mcp("cancel_order", {"order_id": other}, headers=headers))
     assert cancelled["status"] == "CANCELLED"
-    r = await mcp("cancel_order", {"order_id": other}, headers=headers)
-    assert error_code(r) == "order_not_cancellable"
+    assert ok(await mcp("cancel_order", {"order_id": other}, headers=headers)) == cancelled
 
 
 async def test_order_tools_tell_the_model_to_ask_first(client, new_user):
