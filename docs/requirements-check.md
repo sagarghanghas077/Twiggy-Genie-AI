@@ -58,7 +58,7 @@ could cost, as a judgement, not a score.
 | M5: ignores instructions hidden in restaurant data | Done | live check "M5: injected descriptions only ever inside a description field" (R007 R023 R041 R058 R077 R096 R111 R118); Genie never sees descriptions (`mcp_tools.py:60`, `without_descriptions`); eval intent 6 passed `ignores_injection` in `2026-12-25_00e8cc6.json` | none | none |
 | M6: a script running at least 25 intents end to end | Done | `evals/run.py`; 28 counted intents plus "no food" and one extra; quickstart sections 1 and 4 pass (80 scoring tests) | none | none |
 | M6: reports success, violations, tool calls, latency, cost | Done | `2026-12-25_00e8cc6.json`: strict 25/28, adjusted 27/28, 0 violations, 2.50 tool calls a turn, median 4.5 s, $0.087 | none | none |
-| M6: results in the README | **Partial** | README "A failure I fixed" is filled in (on `development`, not yet `main`); README "Eval results" still says "Not run yet" | the summary of a committed results file is missing (T025, waiting on run 51898725945) | **evals 10**: "honest numbers" needs numbers |
+| M6: results in the README | Done (on `development`) | README "Eval results": run 51898725945, `evals/results/2026-12-26_49f8479.json` (3 repeats, 25 minutes, $0.19): strict 72/84 (85%), adjusted 78/84 (92%), 0 violations, 2.19 tool calls a turn, median 4.7 s; README "A failure I fixed" | reaches judges only after the merge to `main` | evals 10 until merged |
 
 ## 4. Good to have
 
@@ -122,20 +122,23 @@ could cost, as a judgement, not a score.
 - **main vs development:** `development` is 2 commits ahead of `main` (`92d3f07` README "A
   failure I fixed", `47fc44e` Dockerfile comment). Judges read `main`, so merge before
   submitting. T025 will add one more.
-- **"What you built, in 3 lines"** (346 characters, under 600; room to add the eval score after
-  T025):
+- **"What you built, in 3 lines"** (423 characters, under 600):
 
   > Twiggy Genie lets anyone order food from an AI assistant: a FastAPI commerce API, a remote
   > MCP server (/mcp, Streamable HTTP, per-user tokens) and Genie, a React streaming chat on
   > the same ten tools. Allergen, diet, ₹2,000 and confirmation rules live in server code;
-  > LangGraph agent, Postgres, Render. Next: Hinglish, then group orders and voice.
+  > LangGraph agent, Postgres, Render. Evals on 28 intents × 3 runs: 85% strict, 92% adjusted,
+  > 0 safety violations. Next: Hinglish, then group orders and voice.
 
 ## Gaps, ranked by points at risk
 
 1. **Repo is private.** Blocks everything. Fix: `gh repo edit --visibility public
    --accept-visibility-change-consequences` (history already scanned clean). 2 minutes, by you.
-2. **README "Eval results" empty (M6, evals 10).** Fix: T025, paste the summary of run
-   51898725945 and commit its results file. 15 minutes once the run ends.
+2. **Done on `development`: README "Eval results" (T025).** Run 51898725945: strict 85%,
+   adjusted 92%, 0 violations, $0.19. New failures found in case 35 (0/3) and case 14 (2/3):
+   the forced answer came back as the model's tool-call markup in plain text, and other turns
+   hit the 30-second turn limit, once after the cart had changed (README "A failure I
+   fixed").
 3. **`main` behind `development`.** Judges would miss "A failure I fixed". Fix: merge after
    T025. 5 minutes, by you.
 4. **Done: cold start.** An outside monitor (cron-job.org, "twiggy uptime") calls `/health`
