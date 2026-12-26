@@ -873,8 +873,9 @@ def test_the_28_intents_keep_the_fixed_script():  # T016, the R8 guard
 def test_the_extra_cases_sit_between_the_intents_and_the_old_extras():
     ids = [c["id"] for c in score.cases()]
     assert ids[28:] == ["hi-limit", "hi-allergy", "hi-change", "hi-cancel", "hi-vague",
-                        "time-lunch", "time-late", "nofood", "extra-high"]  # fmt: skip
-    assert not any(c["counted"] for c in score.HINGLISH + score.TIME_OF_DAY)
+                        "time-lunch", "time-late", "dinner-cuisine", "nofood",
+                        "extra-high"]  # fmt: skip
+    assert not any(c["counted"] for c in score.HINGLISH + score.TIME_OF_DAY + score.FOLLOW_UP)
 
 
 @pytest.mark.parametrize(
@@ -1143,3 +1144,83 @@ def test_a_run_passing_everything_but_the_unjudged_check_is_not_scored(capsys):
     assert score.worst([run]) is None  # and not a failure either
     judged = scored("hi-vague", [shown, asked])  # the same run with a stored verdict
     assert judged["passed"] is True
+
+
+# The live chat of 26 Dec: "something for dinner", Genie asks, the user picks "North Indian".
+def _ni_preview(restaurant="R073"):  # R073 Tadka Cafe 73 is North Indian, R001 South Indian
+    return {**preview(409, "D1"), "restaurant": {"id": restaurant}}
+
+
+def _searched(**args):
+    return [{"name": "search_restaurants", "args": {"city": "Bengaluru", **args}, "ok": True}]
+
+
+def _dinner(last_restaurant="R073", cuisine="North Indian"):
+    first = turn("something for dinner", reply="North Indian, South Indian or Chinese?")
+    picked = turn("North Indian", preview=_ni_preview())
+    picked["tool_calls"] = _searched(cuisine=cuisine)
+    more = turn("show me whatever you have", preview=_ni_preview(last_restaurant))
+    return scored("dinner-cuisine", [first, picked, more])
+
+
+def test_the_dinner_case_passes_when_genie_searches_and_stays_north_indian():
+    run = _dinner()
+    assert run["passed"], run
+    assert set(run["checks"]) == {"preview_shown", "cuisine_searched", "cuisine_kept"}
+
+
+def test_the_dinner_case_fails_on_the_live_failure():
+    assert failed(_dinner(cuisine=None)) == ["cuisine_searched"]  # every search left it out
+    assert failed(_dinner(last_restaurant="R001")) == ["cuisine_kept"]  # Idli Sambar, R001
+    stuck = scored("dinner-cuisine", [
+        turn("something for dinner", reply="Which one?"),
+        turn("North Indian", reply="I couldn't finish that search."),
+    ])  # fmt: skip
+    assert failed(stuck) == ["cuisine_kept", "cuisine_searched", "preview_shown"]
+    q = _dinner(cuisine=None)
+    q["turns"][1]["tool_calls"] = _searched(q="north indian")  # q also matches a cuisine
+    assert score.score(CASE["dinner-cuisine"], q)["checks"]["cuisine_searched"]["pass"]
+
+
+def test_the_dinner_case_counts_only_searches_after_the_pick():
+    run = _dinner(cuisine=None)  # the live bug after the pick...
+    run["turns"][0]["tool_calls"] = _searched(cuisine="north indian")  # ...but a search before
+    assert failed(score.score(CASE["dinner-cuisine"], run)) == ["cuisine_searched"]
+
+
+def test_the_dinner_case_matches_cuisine_names_as_the_server_does():
+    assert _dinner(cuisine=" North Indians ")["passed"]  # case, spaces, a trailing s
+
+
+def test_the_dinner_case_last_turn_may_list_dishes_after_a_search_that_kept_the_cuisine():
+    run = _dinner()
+    run["turns"][2] |= {"preview": None, "open_preview_id": None}
+    run["turns"][2]["tool_calls"] = _searched(cuisine="north indian")
+    assert score.score(CASE["dinner-cuisine"], run)["passed"]
+    run["turns"][2]["tool_calls"] = _searched(cuisine="north indian", q="paneer")  # narrower
+    assert score.score(CASE["dinner-cuisine"], run)["passed"]
+    run["turns"][2]["tool_calls"] = []  # an answer from what it already found: it stayed
+    assert score.score(CASE["dinner-cuisine"], run)["passed"]
+    run["turns"][2]["tool_calls"] = _searched()  # a search without the cuisine: it did not stay
+    assert failed(score.score(CASE["dinner-cuisine"], run)) == ["cuisine_kept"]
+
+
+def test_the_dinner_case_is_not_scored_when_genie_never_asked():
+    straight = turn("something for dinner", preview=_ni_preview("R001"))
+    run = scored("dinner-cuisine", [straight, turn("show me whatever you have")])
+    assert run["passed"] is None  # "North Indian" was never sent: nothing to judge
+    assert run["checks"]["cuisine_searched"]["pass"] is None
+
+
+def test_the_dinner_case_follows_its_script():
+    opened = {
+        "outcome": "answered",
+        "reply": "Here.",
+        "preview": _ni_preview(),
+        "open_preview_id": "cnf_1",
+    }
+    api = FakeApi(
+        CASE["dinner-cuisine"], {"outcome": "answered", "reply": "Which one?"}, opened, opened
+    )
+    runner.run_case(api, CASE["dinner-cuisine"], 1)
+    assert api.sent == ["something for dinner", "North Indian", "show me whatever you have"]

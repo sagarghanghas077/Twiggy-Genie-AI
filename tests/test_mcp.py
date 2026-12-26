@@ -707,3 +707,9 @@ async def test_the_prompt_names_only_parameters_the_search_tools_have():
         assert named <= set(tools[name]), (name, named - set(tools[name]))
         for field, words in (("max_price", "price limit"), ("max_eta", "only when")):
             assert words in tools[name][field]["description"], (name, field)
+    # live 26 Dec: Genie asked "North Indian, South Indian or Chinese?", the user said "North
+    # Indian", and every search left the cuisine out
+    cuisine = tools["search_restaurants"]["cuisine"]["description"]
+    assert "one-word answer to a question about cuisine" in cuisine and "follow-up" in cuisine
+    assert "your own question" not in cuisine  # read by every MCP client, not only Genie
+    assert "outside it" in cuisine  # "actually, a biryani" drops North Indian

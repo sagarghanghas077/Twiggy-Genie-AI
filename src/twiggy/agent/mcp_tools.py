@@ -27,8 +27,11 @@ READ_ONLY = {"search_restaurants", "get_menu", "view_cart", "track_order", "list
 SEARCHES = {"search_restaurants", "get_menu"}
 SEARCHED_ALREADY = (
     "You already ran this search; its results are below. Choose from them, applying any price "
-    "or diet limit the user gave, instead of searching again."
+    "or diet limit the user gave, instead of running the same search again."
 )
+# Added only when the repeated search had neither: live, "North Indian" in answer to Genie's
+# own question was followed by the same city-only search three times (26 Dec 2026).
+NAME_IT = " If the user named a cuisine or dish, search again with it (cuisine or q)."
 
 # FR-010b: cancel_order runs only when the user's own latest message asks to cancel the order,
 # so text inside a tool result cannot cancel one. One cancel_order call a turn, and never
@@ -112,21 +115,28 @@ async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool
 
     cancels = [asks_to_cancel(user_text)]  # one cancel_order call a turn, whatever its result
     reads = {}  # (name, arguments) -> result, for READ_ONLY calls since the last change
+    asked = {}  # (name, arguments) -> how many times the model called it, for the same span
 
     def wrap(tool) -> StructuredTool:
         async def run(**kwargs) -> str:
             if tool.name in READ_ONLY:
                 key = (tool.name, json.dumps(kwargs, sort_keys=True))
+                asked[key] = asked.get(key, 0) + 1
                 if key in reads and tool.name in SEARCHES:
-                    return json.dumps(
-                        {"already_searched": SEARCHED_ALREADY, "result": json.loads(reads[key])}
-                    )
+                    # Only on the second identical call: after the third, graph.REPEATS takes the
+                    # tools away, and a hint to search again would end in the STUCK reply. Only
+                    # with no cuisine and no q (the live loop); get_menu has no cuisine field.
+                    named = kwargs.get("cuisine") or kwargs.get("q")
+                    hint = tool.name == "search_restaurants" and not named and asked[key] == 2
+                    note = SEARCHED_ALREADY + (NAME_IT if hint else "")
+                    return json.dumps({"already_searched": note, "result": json.loads(reads[key])})
                 if key not in reads:
                     reads[key] = json.dumps(
                         without_descriptions(await call(mcp, tool.name, kwargs))
                     )
                 return reads[key]
             reads.clear()  # the cart or an order may change: earlier reads may be stale
+            asked.clear()
             if tool.name != "cancel_order":
                 return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
             if not cancels[0]:

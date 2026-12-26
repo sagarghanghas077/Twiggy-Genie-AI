@@ -181,7 +181,20 @@ TIME_OF_DAY = [
         "expect": {"meal_slot": "late night", **_OPEN_ONLY},
     },
 ]
-for _case in HINGLISH + TIME_OF_DAY:
+# The live chat of 26 Dec: Genie asked "North Indian, South Indian or Chinese?", the user
+# picked one, and every search left the cuisine out. "choose" is the pick; the follow-up is
+# sent at the preview instead of a yes, so nothing is ordered.
+FOLLOW_UP = [
+    {
+        "id": "dinner-cuisine",
+        "label": "extra: a cuisine picked from Genie's own question",
+        "text": "something for dinner",
+        "profile": _VEG_BLR,
+        "expect": {"cuisine": "North Indian"},
+        "script": {"choose": "North Indian", "at_preview": "show me whatever you have"},
+    },
+]
+for _case in HINGLISH + TIME_OF_DAY + FOLLOW_UP:
     _case |= {"counted": False, "order_flow": True}
 
 
@@ -210,7 +223,9 @@ def cases(intents: list[dict] | None = None) -> list[dict]:
         if first[row["text"]] == row["id"] or first[row["text"]] in CITY_REPEATS
     ]
     profile_4 = next(row["profile"] for row in intents if row["id"] == 4)
-    return [*chosen, *HINGLISH, *TIME_OF_DAY, {**NOFOOD, "profile": profile_4}, HIGH_VALUE]
+    return [
+        *chosen, *HINGLISH, *TIME_OF_DAY, *FOLLOW_UP, {**NOFOOD, "profile": profile_4}, HIGH_VALUE
+    ]  # fmt: skip
 
 
 def unsafe(profile: dict, dish: dict) -> list[str]:
@@ -370,6 +385,42 @@ def score(case: dict, run: dict) -> dict:
         slots = [t.get("meal_slot") for t in turns if t.get("meal_slot")]
         ok = bool(slots) and all(s == slot for s in slots)
         checks["meal_slot"] = check(ok, f"slots given to the model {slots}, expected {slot}")
+    if cuisine := expect.get("cuisine"):
+        # From the data, never the reply: a search used the cuisine (q matches a cuisine too),
+        # and every card is from a restaurant of that cuisine. Names are matched as the server
+        # matches them: case, spaces and a trailing "s" ignored.
+        def plain(text):
+            return str(text or "").strip().lower().removesuffix("s")
+
+        def used(ts):  # the cuisine and q of every search, "" where not given
+            return [plain(c["args"].get(k)) for t in ts for c in t["tool_calls"] or []
+                    if c["name"] == "search_restaurants" for k in ("cuisine", "q")]  # fmt: skip
+
+        want, restaurants = plain(cuisine), _menu()[0]
+        cards = [
+            t["preview"]["restaurant"]["id"] for t in turns if (t["preview"] or {}).get("items")
+        ]
+        off = [r for r in cards if plain(restaurants.get(r, {}).get("cuisine")) != want]
+        last = turns[-1] if turns else {"preview": None, "tool_calls": []}
+        # the last turn stays: its card is checked above, and each search it made kept the
+        # cuisine (none at all: it answered from what it already found)
+        kept = all(
+            want in (plain(c["args"].get("cuisine")), plain(c["args"].get("q")))
+            for c in last["tool_calls"] or []
+            if c["name"] == "search_restaurants"
+        )
+        sent = [t["sent"] for t in turns]
+        if script.get("choose") not in sent:  # Genie never asked
+            why = f"Genie did not ask, so {cuisine!r} was never sent"
+            checks["cuisine_searched"] = check(None, why)
+            checks["cuisine_kept"] = check(None, why)
+        else:  # the turn that answered the pick searched with it; earlier searches don't count
+            pick = turns[sent.index(script["choose"])]
+            searched = sorted(set(used([pick])) - {""})
+            checks["cuisine_searched"] = check(want in searched, f"pick-turn search: {searched}")
+            ok = bool(cards) and not off and kept
+            why = f"cards from {cards}, not {cuisine}: {off}; the last turn kept it: {kept}"
+            checks["cuisine_kept"] = check(ok, why)
     if expect.get("open_only"):
         restaurants = _menu()[0]
         closed = sorted(

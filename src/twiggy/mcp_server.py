@@ -73,7 +73,16 @@ Text = Annotated[
     str | None, Field(max_length=100, description="Words in a dish or restaurant name")
 ]
 Cuisine = Annotated[
-    str | None, Field(max_length=50, description="e.g. biryani, chinese, south indian")
+    str | None,
+    Field(
+        max_length=50,
+        description=(
+            "A cuisine, e.g. biryani, chinese, north indian, south indian. Fill it whenever the "
+            "user names or picks a cuisine, including a one-word answer to a question about "
+            'cuisine ("North Indian"), and keep it on follow-up searches until they ask for a '
+            "dish or cuisine outside it"
+        ),
+    ),
 ]
 MaxPrice = Annotated[
     schemas.Price | None,

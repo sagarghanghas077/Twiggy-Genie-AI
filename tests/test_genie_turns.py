@@ -10,7 +10,7 @@ from sqlalchemy import delete
 from tests.fake_model import HANG, call, say
 from tests.test_orders import DISHES, OPEN_BLR, RESTAURANTS, cart_for, order_count
 from twiggy import config
-from twiggy.agent import llm, mcp_tools, prompt, turn
+from twiggy.agent import graph, llm, mcp_tools, prompt, turn
 from twiggy.models import Conversation, Turn, User
 
 CITY_R007 = RESTAURANTS["R007"]["city"]
@@ -845,6 +845,41 @@ async def test_a_repeated_search_returns_its_result_with_a_note_to_choose(client
     again = json.loads(second)
     assert again == {"already_searched": mcp_tools.SEARCHED_ALREADY, "result": json.loads(first)}
     assert "price or diet limit" in again["already_searched"]
+    assert "cuisine or q" not in again["already_searched"]  # it already had q: biryani
+
+
+async def test_a_repeated_search_without_cuisine_or_q_says_to_use_them(client, new_user, genie):
+    city_only = lambda: call("search_restaurants", {"city": "Bengaluru"})  # noqa: E731
+    genie.model.script = [city_only(), city_only(), say("Which cuisine?")]
+    await chat(client, await new_user("nonveg"), "North Indian")
+    second = [m.content for m in genie.model.seen if isinstance(m, ToolMessage)][1]
+    note = json.loads(second)["already_searched"]
+    assert note == mcp_tools.SEARCHED_ALREADY + mcp_tools.NAME_IT
+    assert "search again with it (cuisine or q)" in note
+
+
+async def test_the_cuisine_hint_is_not_given_when_the_next_call_cannot_search(
+    client, new_user, genie
+):  # after the third identical read the guard takes the tools away (graph.REPEATS)
+    city_only = lambda: call("search_restaurants", {"city": "Bengaluru"})  # noqa: E731
+    genie.model.script = [city_only(), city_only(), city_only(), say("North Indian it is.")]
+    await chat(client, await new_user("nonveg"), "North Indian")
+    notes = [json.loads(m.content).get("already_searched")
+             for m in genie.model.seen if isinstance(m, ToolMessage)]  # fmt: skip
+    assert notes == [
+        None,
+        mcp_tools.SEARCHED_ALREADY + mcp_tools.NAME_IT,
+        mcp_tools.SEARCHED_ALREADY,
+    ]
+    assert graph.REPEATS == 3  # the hint goes on the second call only while this holds
+
+
+async def test_a_repeated_menu_read_gets_no_cuisine_hint(client, new_user, genie):
+    menu = lambda: call("get_menu", {"restaurant_id": "R001"})  # noqa: E731
+    genie.model.script = [menu(), menu(), say("Here.")]
+    await chat(client, await new_user("nonveg"), "the menu")
+    second = [m.content for m in genie.model.seen if isinstance(m, ToolMessage)][1]
+    assert json.loads(second)["already_searched"] == mcp_tools.SEARCHED_ALREADY  # no cuisine field
 
 
 async def test_other_repeated_reads_and_new_searches_get_no_note(client, new_user, genie):

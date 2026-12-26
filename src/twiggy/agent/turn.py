@@ -36,10 +36,7 @@ log = logging.getLogger("uvicorn.twiggy")
 
 FAILED = "Sorry, I could not answer just now. Nothing was ordered; please try again."
 TOOL_LIMIT = "I could not finish that in one go, so I stopped. Nothing was ordered."
-STUCK = (
-    "I found some options but couldn't pick one. Nothing was ordered. Tell me a cuisine or "
-    "a dish and I'll show you a preview."
-)
+STUCK = "I couldn't finish that. Nothing was ordered. Try again, or name a dish."
 CART_TOUCHED = " Your cart did change before I stopped, so check it first."
 CART_CHANGERS = {"add_to_cart", "update_cart_item"}
 UNFINISHED = {
