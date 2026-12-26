@@ -1,5 +1,6 @@
 # Run the Genie evals against a deployed URL from GitHub's network, started by hand.
-# No secrets: the runner uses only the public test-token endpoint of the URL given.
+# One secret, EVAL_JUDGE_API_KEY: the language judge of the Hinglish cases (evals/judge.py).
+# Without it the run still works and the hinglish_reply check is "not scored". Never printed.
 name: eval
 
 on:
@@ -39,6 +40,7 @@ jobs:
           BASE_URL: ${{ inputs.base_url }}
           REPEATS: ${{ inputs.repeats }}
           CASES: ${{ inputs.cases }}
+          EVAL_JUDGE_API_KEY: ${{ secrets.EVAL_JUDGE_API_KEY }}
         run: |
           args=(--base-url "$BASE_URL" --repeats "$REPEATS")
           if [ -n "$CASES" ]; then args+=(--cases "$CASES"); fi

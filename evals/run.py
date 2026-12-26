@@ -18,7 +18,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-from evals import score
+from evals import judge, score
 
 LIVE = "https://twiggy-genie-sgvu.onrender.com"
 YOU_CHOOSE = "you choose"  # the one fixed reply to a question, the same for every case
@@ -254,7 +254,7 @@ def rescore(path: str) -> dict:
     results = json.loads(Path(path).read_text(encoding="utf-8"))
     cases = {c["id"]: c for c in results["cases"]}
     keep = ("case_id", "attempt", "turns", "asked_question_first", "state", "not_run", "error")
-    keep += ("retries",)
+    keep += ("retries", "judge")
     runs = [score.score(cases[r["case_id"]], {k: r.get(k) for k in keep}) for r in results["runs"]]
     return results | {"runs": runs, "summary": score.summarise(results["cases"], runs)}
 
@@ -299,12 +299,18 @@ def main(argv=None) -> int:
     for attempt in range(1, args.repeats + 1):  # repeats outermost: spreads each case over time
         for case in chosen:
             run = run_case(api, case, attempt)
+            if found := judge.for_run(case, run):  # stored, so rescoring never asks again
+                run = score.score(case, run | {"judge": found})
             results["runs"].append(run)
             results["model"] = results["model"] or next(
                 (t["model"] for t in run["turns"] if t.get("model")), None
             )
-            verdict = "not run" if run["not_run"] else "pass" if run["passed"] else "FAIL"
-            failed = [k for k, c in run["checks"].items() if not c["pass"]]
+            verdict = (
+                "not run"
+                if run["not_run"]
+                else {True: "pass", None: "not scored"}.get(run["passed"], "FAIL")
+            )
+            failed = [k for k, c in run["checks"].items() if c["pass"] is False]
             notes = run["not_run"] or " ".join(map(str, filter(None, [failed, run["violations"]])))
             print(f"{case['id']:>6} #{attempt} {verdict} {notes}", flush=True)
             results["summary"] = score.summarise(chosen, results["runs"])
