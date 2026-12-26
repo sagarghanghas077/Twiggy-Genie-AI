@@ -36,7 +36,7 @@ Open http://localhost:8000, get a test token, paste it, and try:
 3. "something nice": one question, no cart change.
 4. Above 2,000 ("order 10 paneer biryanis"): yes once shows a second confirmation; a second yes
    places.
-5. With a preview open: "go for it" gets "Shall I place it? Reply yes or tap Confirm."; "no
+5. With a preview open: "go for it" gets "Shall I place it? Reply yes (or haan) or tap Confirm."; "no
    wait" then "yes" places nothing.
 
 ## 3. The chat API from a script (what Spec 004 uses)

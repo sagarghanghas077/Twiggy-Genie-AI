@@ -1,6 +1,9 @@
 """Story 2: money never moves without a clear yes (specs/003-genie-agent, FR-005 to FR-006)."""
 
 import asyncio
+import unicodedata
+
+import pytest
 
 from tests.fake_model import call, say
 from tests.test_genie_turns import chat
@@ -253,3 +256,99 @@ def test_the_preview_line_carries_the_budget_warning_and_the_second_yes_note():
         plain
         == "Preview: D0001 ×10; total ₹300; about 40 minutes. Reply yes or tap Confirm to place it."
     )
+
+
+# --- Spec 005 story 1: Hinglish (T003-T006, T008) -----------------------------------------------
+
+
+OPEN = ("cnf_a", "first")
+
+
+def test_normalise_keeps_devanagari_and_drops_punctuation_and_symbols():  # T003, research R1
+    for word in ("हाँ", "हां", "हाँ जी"):
+        assert confirm.normalise(word) == unicodedata.normalize("NFC", word)
+    decomposed = unicodedata.normalize("NFD", "हाँ")
+    assert confirm.normalise(decomposed) == unicodedata.normalize("NFC", "हाँ")
+    assert confirm.normalise("हाँ!!") == "हाँ"
+    for text in ("yes 👍", "Yes!!", " YES. ", "yes ₹", "¡yes¿"):
+        assert confirm.normalise(text) == "yes", text
+    assert confirm.normalise("Order kardo!") == "order kar do"
+    assert confirm.normalise("KarDo") == "kar do"
+    assert confirm.normalise("kardon") == "kardon"  # only the whole word
+    assert confirm.decide(OPEN, "ह", None) == "run_graph"  # a bare letter is not a yes
+    assert confirm.decide(OPEN, "yes 👍", None) == "place"  # English unchanged
+
+
+HINGLISH_YES = (
+    "haan", "han", "haa", "ha", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo",
+    "theek hai order karo", "हाँ", "हां", "हाँ जी",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("word", HINGLISH_YES)
+def test_every_hinglish_yes_places(word):  # T004
+    for text in (word, f"  {word}!! ", f"{word}.", word.upper(), word.replace(" ", "   ")):
+        assert confirm.decide(OPEN, text, None) == "place", text
+    assert confirm.decide(None, word, None) == "run_graph"  # nothing open: the model answers
+
+
+def test_kardo_forms_place():  # T004
+    for text in ("kardo", "order kardo", "Order KarDo!"):
+        assert confirm.decide(OPEN, text, None) == "place", text
+
+
+def test_yes_like_words_with_more_do_not_place():  # T004
+    for text in ("haha", "ha ha", "ha but add raita", "haan haan", "hai", "हा"):
+        assert confirm.decide(OPEN, text, None) == "run_graph", text
+
+
+@pytest.mark.parametrize("word", ("theek hai", "ok ji"))
+def test_hinglish_vague_words_ask_again(word):  # T005
+    for text in (word, f"{word.title()}!", f"  {word}. "):
+        assert confirm.decide(OPEN, text, None) == "vague", text
+
+
+def test_the_vague_reply_names_haan():  # T005
+    assert confirm.VAGUE_REPLY == "Shall I place it? Reply yes (or haan) or tap Confirm."
+    assert confirm.decide(OPEN, "theek hai order karo", None) == "place"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ("nahi", "ruko", "mat karo", "abhi nahi", "haan but ek aur add karo", "yes but add a raita",
+     "Nahi!", "haan, ek aur add karo"),
+)  # fmt: skip
+def test_refusals_and_changes_never_place(text):  # T006
+    assert confirm.decide(OPEN, text, None) == "run_graph"
+
+
+async def test_a_hinglish_vague_word_gets_the_fixed_reply(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    answer = await say_to(client, headers, card, "theek hai", genie)
+    assert answer["outcome"] == "vague" and answer["reply"] == confirm.VAGUE_REPLY
+    assert await order_count(session) == 0
+    placed = await say_to(client, headers, card, "haan", genie)
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+
+
+async def test_a_hinglish_change_places_nothing(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    answer = await say_to(client, headers, card, "haan but ek aur add karo", genie)
+    assert answer["outcome"] == "answered" and answer["open_preview_id"] is None
+    assert await order_count(session) == 0
+
+
+async def test_above_2000_hinglish_needs_two_separate_yes(client, new_user, genie, session):  # T008
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie, cart_for(2400))
+    second = await say_to(client, headers, card, "haan", genie)
+    assert second["outcome"] == "second_confirmation" and await order_count(session) == 0
+    placed = await say_to(client, headers, card, "हाँ", genie)
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+
+
+def test_emoji_selectors_and_invisible_characters_do_not_hide_a_yes():  # review of T010
+    for text in ("yes ✔️", "yes ❤️", "yes\u200b", "\u200bhaan", "yes 👍🏽", "haan ✅"):
+        assert confirm.decide(OPEN, text, None) == "place", repr(text)

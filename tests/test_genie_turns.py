@@ -729,3 +729,38 @@ async def test_plain_text_with_brackets_is_untouched(client, new_user, genie):
     genie.model.script = [say(text)]
     answer = await chat(client, await new_user("veg"), "something mild")
     assert answer["outcome"] == "answered" and answer["reply"] == text
+
+
+# --- Spec 005 story 1: Hinglish cancel phrases and the language line (T007, T009) --------------
+
+
+def test_hinglish_cancel_phrases_ask_to_cancel():  # T007; new tests only (R2)
+    for text in (
+        "cancel karo", "Cancel karo!!", "order cancel kar do", "order cancel kardo",
+        "ORDER CANCEL KAR DO.", "mat bhejo", "Mat bhejo!", "order mat bhejo", "Order mat bhejo.",
+        "Never mind. Cancel my order",  # a negation in an earlier sentence does not count
+    ):  # fmt: skip
+        assert mcp_tools.asks_to_cancel(text), text
+    for text in ("cancel mat karo", "order cancel nahi karna", "Cancel mat karo!"):
+        assert not mcp_tools.asks_to_cancel(text), text
+
+
+def test_the_prompt_asks_for_the_users_language():  # T009, research R7
+    assert "Reply in the language the user writes in" in prompt.SYSTEM
+    assert "teekha" in prompt.SYSTEM and "kam teekha" in prompt.SYSTEM
+
+
+async def test_a_hinglish_request_runs_the_graph(client, new_user, genie):  # T009
+    genie.model.script = [say("Haan, yeh dekho: kuch teekha options.")]
+    answer = await chat(client, await new_user("veg"), "kuch teekha mangao 300 ke andar")
+    assert answer["outcome"] == "answered" and "teekha" in answer["reply"]
+
+
+def test_cart_edits_and_later_sentences_never_cancel_the_order():  # review of T012
+    for text in (
+        "Cancel that. Add a biryani instead", "Cancel it. Add a dal instead", "Thanks. Cancel.",
+        "raita cancel kardo", "paneer roll cancel karo", "raita cancel kar do",
+    ):  # fmt: skip
+        assert not mcp_tools.asks_to_cancel(text), text
+    for text in ("Never mind. Cancel my order", "Not now... cancel my order", "Cancel!"):
+        assert mcp_tools.asks_to_cancel(text), text

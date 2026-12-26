@@ -15,6 +15,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from twiggy import config
+from twiggy.agent import confirm
 
 HIDDEN = {"place_order"}  # only code places an order, never the model (FR-003, FR-005)
 # Tools that only read: the same call again in one turn returns the earlier result without
@@ -25,19 +26,20 @@ READ_ONLY = {"search_restaurants", "get_menu", "view_cart", "track_order", "list
 # so text inside a tool result cannot cancel one. One cancel_order call a turn, and never
 # when "cancel" is negated ("don't cancel", "cancel mat karo"); "cancel the extra raita" or
 # "cancel this paneer roll" is about the cart, not the order. A miss only means the user asks
-# again. ponytail: a word list; Spec 005 may add forms.
+# again. The patterns read the whole message after confirm.normalise (Spec 005 research R2):
+# lowercase, no punctuation, so "don't" is "don t" and "kardo" is "kar do"; only the negation
+# check goes sentence by sentence, as it did before.
+# ponytail: a word list.
 ASKS_TO_CANCEL = re.compile(
-    r"^\W*cancel\W*$"
+    r"^cancel$"
     r"|\bcancel\s+(?:(?:the|my|this|that)\s+)?(?:last\s+)?order\b(?!\s+(?:of|for)\b)"
-    r"|\bcancel\s+(?:it|this|that)(?:\s+(?:please|now))?\W*$"
-    r"|\b(?:order\s+)?cancel\s+kar(?:o|\s+do)\b"
-    r"|\bstop\s+the\s+order\b|\bdo(?:n'?t|\s+not)\s+send\s+it\W*$|\border\s+mat\s+bhejo\b|^\W*mat\s+bhejo\W*$",
-    re.I,
+    r"|\bcancel\s+(?:it|this|that)(?:\s+(?:please|now))?$"
+    r"|^(?:order\s+)?cancel\s+kar(?:o|\s+do)$"  # Hinglish puts the object first: whole message
+    r"|\bstop\s+the\s+order\b|\bdo(?:n\s?t|\s+not)\s+send\s+it$|\border\s+mat\s+bhejo\b|^mat\s+bhejo$"
 )
-NEGATED = re.compile(  # a negation before "cancel" in the same sentence, or "cancel mat"
-    r"\b(?:don'?t|do\s+not|didn'?t|did\s+not|never|not)\b[^.!?]*?\b(?:cancel|stop)\b"
-    r"|\bcancel\s+(?:\w+\s+)?(?:mat|nahi|nahin)\b",
-    re.I,
+NEGATED = re.compile(  # a negation before "cancel" in the sentence, or "cancel mat"
+    r"\b(?:don\s?t|do\s+not|didn\s?t|did\s+not|never|not)\b.*?\b(?:cancel|stop)\b"
+    r"|\bcancel\s+(?:\w+\s+)?(?:mat|nahi|nahin)\b"
 )
 ASKS_ABOUT = re.compile(  # a question about cancelling, or a complaint, anywhere in the message
     r"\b(?:how|why|what|when|did\s+you|should|can\s+i|could\s+i|may\s+i|is\s+it|button)\b", re.I
@@ -51,10 +53,11 @@ CANCEL_NOT_REQUESTED = {
 
 
 def asks_to_cancel(text: str) -> bool:
-    text = text.replace("\u2019", "'")
-    if ASKS_ABOUT.search(text) or NEGATED.search(text):
+    words = confirm.normalise(text)
+    sentences = [confirm.normalise(part) for part in re.split(r"[.!?]+", text)]
+    if ASKS_ABOUT.search(words) or any(map(NEGATED.search, sentences)):
         return False
-    return bool(ASKS_TO_CANCEL.search(text))
+    return bool(ASKS_TO_CANCEL.search(words))
 
 
 def without_descriptions(data):

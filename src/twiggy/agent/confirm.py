@@ -7,19 +7,25 @@ else closes the preview and goes to the model.
 
 import asyncio
 import re
+import unicodedata
 from datetime import datetime
 
 from twiggy import config, errors, rules
 from twiggy.agent import mcp_tools
 
-# data-model.md "The two word lists"; Spec 005 adds Hinglish words.
-YES = {"yes", "y", "yes please", "confirm", "place it", "place the order", "ok place it"}
+# data-model.md "The two word lists"; Spec 005 adds Hinglish and three Devanagari forms, all
+# written as normalise() leaves them.
+YES = {
+    "yes", "y", "yes please", "confirm", "place it", "place the order", "ok place it",
+    "haan", "han", "haa", "ha", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo",
+    "theek hai order karo", "हाँ", "हां", "हाँ जी",
+}  # fmt: skip
 VAGUE = {
     "sure", "ok", "okay", "go for it", "do it", "sounds good", "fine", "alright", "go ahead",
-    "why not",
+    "why not", "theek hai", "ok ji",
 }  # fmt: skip
 
-VAGUE_REPLY = "Shall I place it? Reply yes or tap Confirm."
+VAGUE_REPLY = "Shall I place it? Reply yes (or haan) or tap Confirm."
 CONFIRM_REFUSED = "That preview is no longer open, so nothing was placed. Ask me for a new one."
 # No restaurant name: this reply is replayed as Genie's own words, and names are untrusted data.
 PLACED = "Placed: order {id}, total {total}, arriving in about {eta} minutes."
@@ -42,8 +48,18 @@ UNREACHED = (
 
 
 def normalise(text: str) -> str:
-    """Trim, lowercase, drop punctuation, collapse spaces: "Yes!" and " yes " are "yes"."""
-    return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+    """Trim, lowercase, drop punctuation and symbols, collapse spaces: "Yes!" and " yes 👍" are
+    "yes". Letters, digits and combining marks stay, so "हाँ" keeps its vowel signs (research
+    R1); emoji variation selectors and invisible format characters (zero-width space) go;
+    "kardo" is "kar do"."""
+    text = unicodedata.normalize("NFC", text).lower()
+    kept = "".join(
+        "" if "\ufe00" <= c <= "\ufe0f" or unicodedata.category(c) == "Cf"
+        else " " if unicodedata.category(c)[0] in "PS"
+        else c
+        for c in text
+    )  # fmt: skip
+    return re.sub(r"\bkardo\b", "kar do", " ".join(kept.split()))
 
 
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:

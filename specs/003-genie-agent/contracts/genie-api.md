@@ -57,7 +57,7 @@ Answer `200` (JSON by default):
   page enables Confirm only on that card.
 - `order`: the `OrderOut` when this turn placed one (outcome `placed`), else null.
 - `tool_calls`: every tool call of the turn, including the code-made `place_order`.
-- Fixed replies (code, not the model): vague (`"Shall I place it? Reply yes or tap Confirm."`),
+- Fixed replies (code, not the model): vague (`"Shall I place it? Reply yes (or haan) or tap Confirm."`),
   daily cap (`"Genie is resting until tomorrow. You can still order through the API."`),
   per-user limit, tool limit, model failure, placed, second confirmation, place refused.
 

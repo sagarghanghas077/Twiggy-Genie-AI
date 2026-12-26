@@ -216,7 +216,7 @@ alone, so nothing is kept between requests and any instance can answer.
     `ok place it`), or the Confirm button with the open preview's id: code places it through
     its own MCP client, with no model call;
   - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,
-    `alright`, `go ahead`, `why not`): the fixed reply "Shall I place it? Reply yes or tap
+    `alright`, `go ahead`, `why not`): the fixed reply "Shall I place it? Reply yes (or haan) or tap
     Confirm.", and the preview stays open;
   - anything else ("yes, make it two", "no wait", a question): the preview closes and the
     message goes to the model.
