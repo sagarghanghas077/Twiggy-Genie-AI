@@ -73,7 +73,16 @@ Text = Annotated[
     str | None, Field(max_length=100, description="Words in a dish or restaurant name")
 ]
 Cuisine = Annotated[
-    str | None, Field(max_length=50, description="e.g. biryani, chinese, south indian")
+    str | None,
+    Field(
+        max_length=50,
+        description=(
+            "A cuisine, e.g. biryani, chinese, north indian, south indian. Fill it whenever the "
+            "user names or picks a cuisine, including a one-word answer to a question about "
+            'cuisine ("North Indian"), and keep it on follow-up searches until they ask for a '
+            "dish or cuisine outside it"
+        ),
+    ),
 ]
 MaxPrice = Annotated[
     schemas.Price | None,
@@ -100,8 +109,9 @@ UNTRUSTED_NOTE = (
         "spice level, delivery ETA in minutes) and `matching_dishes`, the total count. Only "
         "dishes the user can eat are listed: their diet and allergies are applied by the "
         "server. A closed restaurant is listed with `is_open: false` and a `message`; its dishes "
-        "cannot be ordered. Use a dish id with add_to_cart, or get_menu for the full menu. "
-        + UNTRUSTED_NOTE
+        "cannot be ordered. When nothing matches but a restaurant by that name is in another "
+        "city, the page `message` says so: tell the user it cannot deliver to them. Use a dish "
+        "id with add_to_cart, or get_menu for the full menu. " + UNTRUSTED_NOTE
     ),
 )
 async def search_restaurants(
@@ -255,7 +265,7 @@ async def list_orders(ctx: Context, limit: schemas.OrderLimit = 5) -> schemas.Or
     description=(
         "Cancel one of the user's orders, only when the user asks. Possible up to and "
         "including PREPARING; later the server refuses with order_not_cancellable and the "
-        "current status."
+        "current status. Cancelling an order that is already cancelled returns it unchanged."
     ),
 )
 async def cancel_order(ctx: Context, order_id: schemas.OrderId) -> schemas.OrderOut:

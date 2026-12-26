@@ -57,7 +57,9 @@ class _Position(BaseModel):
 
 class SignupIn(_Position):
     email: Email
-    password: Annotated[str, Field(min_length=config.MIN_PASSWORD_LENGTH, max_length=200)]
+    password: Annotated[
+        str, Field(min_length=config.MIN_PASSWORD_LENGTH, max_length=config.MAX_PASSWORD_LENGTH)
+    ]
     name: str = Field(default="", max_length=100)
     diet: Diet
     allergens: Allergens = []
@@ -146,8 +148,7 @@ class RestaurantOut(BaseModel):
     id: str
     name: str = Field(description=UNTRUSTED)
     city: str
-    cuisine: str
-    description: str = Field(description=UNTRUSTED)  # display only
+    cuisine: str  # no description: the dataset's injections all sit there (GRD-16)
     lat: float
     lng: float
     rating: float
@@ -188,6 +189,7 @@ class DishPage(BaseModel):
 class RestaurantPage(BaseModel):
     items: list[RestaurantHit]
     total: int
+    message: str | None = None  # e.g. the named restaurant is in another city
 
 
 class DishBrief(BaseModel):
@@ -219,6 +221,7 @@ BLOCKED_NOTE = (
 class McpRestaurantPage(BaseModel):
     items: list[RestaurantHitWithDishes]
     total: int
+    message: str | None = None  # e.g. the named restaurant is in another city
     note: str = SAFE_NOTE  # search never lists a dish the user cannot eat
 
 
@@ -319,6 +322,8 @@ class PlaceOut(BaseModel):
     total: int | None = None
     confirmation_id: str | None = None
     expires_at: datetime | None = None
+    over_budget: bool | None = None
+    over_by: int | None = None
     message: str | None = None
 
 

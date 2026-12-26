@@ -103,6 +103,16 @@ async def test_an_expired_preview_places_nothing_and_shows_a_fresh_card(
     assert answer["preview"]["stage"] == "first" and await order_count(session) == 0
 
 
+async def test_the_second_yes_reply_repeats_the_budget(client, new_user, genie):
+    headers = await new_user("nonveg", budget=2000)
+    card = await opened(client, headers, genie, cart_for(2400))
+    second = await say_to(client, headers, card, "yes", genie)
+    assert "need a second yes. It is also ₹400 over your budget." in second["reply"]
+    plain = await new_user("nonveg")
+    card = await opened(client, plain, genie, cart_for(2400))
+    assert "budget" not in (await say_to(client, plain, card, "yes", genie))["reply"]
+
+
 async def test_above_2000_needs_a_second_yes(client, new_user, genie, session):
     headers = await new_user("nonveg")
     card = await opened(client, headers, genie, cart_for(2400))
@@ -405,3 +415,18 @@ async def test_above_2000_hinglish_needs_two_separate_yes(client, new_user, geni
 def test_emoji_selectors_and_invisible_characters_do_not_hide_a_yes():  # review of T010
     for text in ("yes ✔️", "yes ❤️", "yes\u200b", "\u200bhaan", "yes 👍🏽", "haan ✅"):
         assert confirm.decide(OPEN, text, None) == "place", repr(text)
+
+
+def test_the_prompt_says_to_search_with_the_users_answer():
+    assert "When the user answers your question with a cuisine or a dish" in prompt.SYSTEM
+
+
+def test_the_stuck_reply_does_not_ask_for_what_the_user_just_gave():
+    from twiggy.agent import turn
+
+    assert "Tell me a cuisine" not in turn.STUCK and "Nothing was ordered" in turn.STUCK
+    assert "search" not in turn.STUCK  # it also ends a repeated cart or order lookup
+
+
+def test_the_prompt_drops_the_cuisine_when_the_user_asks_outside_it():
+    assert "until they ask for a dish or cuisine outside it" in prompt.SYSTEM

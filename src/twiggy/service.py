@@ -138,6 +138,11 @@ def _name_first(q: str | None):
     return lambda d: (not (text and text in d.name.casefold()), -d.rating, d.id)
 
 
+def _like(q: str) -> str:
+    """A LIKE pattern for text containing q, with q's own wildcards escaped."""
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def _matching(
     session: AsyncSession,
     user: User,
@@ -156,7 +161,7 @@ async def _matching(
     else:
         stmt = stmt.where(Restaurant.city == (p.city or user.city))
     if p.q:
-        like = "%" + p.q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        like = _like(p.q)
         named = [Dish.name.ilike(like, escape="\\"), Restaurant.name.ilike(like, escape="\\")]
         if not restaurant_id:  # a whole cuisine word too: no dish is named "dessert"
             named.append(_plain(Restaurant.cuisine) == _plain_text(p.q))
@@ -223,6 +228,7 @@ async def search_restaurants(
         hit["eta_minutes"] = min(hit["eta_minutes"], view.eta_minutes)
     ordered = sorted(hits.values(), key=lambda h: (-h["rating"], h["id"]))
     page = ordered[p.offset : p.offset + p.limit]
+    message = None if ordered or not p.q or p.city else await _elsewhere(session, user, p.q)
     if top_dishes:
         fit = _name_first(p.q)
         return schemas.McpRestaurantPage(
@@ -237,9 +243,32 @@ async def search_restaurants(
                 for h in page
             ],
             total=len(ordered),
+            message=message,
         )
     return schemas.RestaurantPage(
-        items=[schemas.RestaurantHit.model_validate(h) for h in page], total=len(ordered)
+        items=[schemas.RestaurantHit.model_validate(h) for h in page],
+        total=len(ordered),
+        message=message,
+    )
+
+
+async def _elsewhere(session: AsyncSession, user: User, q: str) -> str | None:
+    """Nothing matched: say if a restaurant by that name is only in other cities. If the user's
+    city has one, a filter hid it, and this says nothing. Only city names go in the message,
+    never dataset text: the model relays it as ours."""
+    cities = (
+        await session.scalars(
+            select(Restaurant.city)
+            .where(Restaurant.name.ilike(_like(q), escape="\\"))
+            .distinct()
+            .order_by(Restaurant.city)
+        )
+    ).all()
+    if not cities or user.city in cities:
+        return None
+    return (
+        f"No match in {user.city}. A restaurant with that name is in {', '.join(cities)}, "
+        "which is not the user's city, so it cannot deliver to them."
     )
 
 
@@ -593,8 +622,11 @@ async def place_order(session: AsyncSession, user: User, confirmation_id: str) -
             total=cart.total,
             confirmation_id=second.id,
             expires_at=second.expires_at,
+            over_budget=cart.over_budget,
+            over_by=cart.over_by,
             message=(
-                f"Total is above {config.HIGH_VALUE_RUPEES:,}. Ask the user again, then call "
+                (f"Over the user's budget by {cart.over_by}. " if cart.over_budget else "")
+                + f"Total is above {config.HIGH_VALUE_RUPEES:,}. Ask the user again, then call "
                 "place with this new confirmation_id."
             ),
         )
@@ -659,8 +691,8 @@ async def get_order(session: AsyncSession, user: User, order_id) -> schemas.Orde
 async def cancel_order(session: AsyncSession, user: User, order_id) -> schemas.OrderOut:
     await lock_user(session, user)
     order = await _own_order(session, user, order_id)
-    if order.cancelled_at:
-        raise AppError("order_not_cancellable", "This order is already cancelled.")
+    if order.cancelled_at:  # cancelling twice is not an error: same result
+        return await _order_out(session, order)
     now = rules.now()
     if not rules.can_cancel(order.placed_at, now, config.ORDER_STEP_SECONDS):
         status = rules.status_at(order.placed_at, now, config.ORDER_STEP_SECONDS)

@@ -330,10 +330,21 @@ depend on addresses and always hold.
   could not answer, that nothing was ordered, and to check the cart. Asking again works.
 - **Genie sometimes gets stuck on a request with a price limit.** On "a vegetarian dinner
   without dairy under 350" the model can repeat the same unfiltered search until the repeat
-  guard stops the turn; Genie then says it couldn't pick one and that nothing was ordered, and
+  guard stops the turn; Genie then says it couldn't finish and that nothing was ordered, and
   naming a dish or cuisine works (8 of 15 runs in the last check, all safe). The next step
   would be for code to apply the user's price limit to every search itself; we chose not to
   change search behaviour the day before the deadline.
+- **A cuisine picked from Genie's own question, measured only locally.** Live on 26 Dec,
+  "something for dinner", then "North Indian" to Genie's question, was followed by three
+  searches without the cuisine, the stuck reply, and then a South Indian card. The `cuisine`
+  description, one prompt line and the repeated-search note now tell the model to search with
+  the user's pick, and the eval case `dinner-cuisine` checks it. In a local run (3 runs each of
+  `dinner-cuisine`, 13, 14, 35 and hi-limit; `evals/results/2026-12-26_0e4909d.json`, $0.08),
+  every `dinner-cuisine` run searched with "north indian" and every card was North Indian, but
+  one run lost its next turn to the 30-second limit, so it passed 2 of 3. The same run hit the
+  30-second limit in 19 of 32 turns, which held cases 13, 14 and 35 to 2 of 9 and hi-limit to
+  0 of 3, all with 0 violations; the live runs of those cases had passed 15 of 15 (`c99f174`).
+  We did not keep tuning; the full live run is the check.
 - **Voice depends on the browser.** Speech is turned into text by the browser's own service, so
   how well it hears Hinglish varies, and Chrome on Android can occasionally repeat part of a
   phrase. The words always appear in the box first and are sent only when you press Send, so

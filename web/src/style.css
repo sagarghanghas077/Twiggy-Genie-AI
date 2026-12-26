@@ -67,7 +67,7 @@ fieldset { border: 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: end; }
 
 /* sign-in: the thali on the left, the form on paper */
-.sign { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 46%); height: 100dvh; }
+.sign { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 46%); height: calc(100dvh / var(--z, 1)); }
 .hero { padding: 52px 32px 0 5vw; overflow: hidden; }
 .hero h1 { font-size: clamp(46px, 5.4vw, 76px); margin: 20px 0 14px; }
 .hero p { font-size: 18px; max-width: 500px; color: #3d4b55; }
@@ -84,12 +84,12 @@ fieldset { border: 0; }
 .form .row .inp { flex: 1; }
 
 /* loading or a failed profile */
-.center { min-height: 100dvh; display: grid; place-items: center; align-content: center; text-align: center; padding: 20px; gap: 8px; }
+.center { min-height: calc(100dvh / var(--z, 1)); display: grid; place-items: center; align-content: center; text-align: center; padding: 20px; gap: 8px; }
 .center h2 { font-size: 36px; margin-top: 14px; }
 .center .row { margin-top: 14px; }
 
 /* the signed-in page: chat in the middle, cart and profile beside it */
-.app { height: 100dvh; display: grid; grid-template-rows: 68px minmax(0, 1fr); }
+.app { height: calc(100dvh / var(--z, 1)); display: grid; grid-template-rows: 68px minmax(0, 1fr); }
 .top { background: var(--paper); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 24px; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 27vw, 372px); gap: 24px; padding-inline: 24px; min-height: 0; }
 .mob { display: none !important; }
@@ -202,6 +202,10 @@ dd { font-weight: 600; }
   .top .brand svg { display: none; }
   .two { grid-template-columns: minmax(0, 1fr); }
 }
+/* big screens: the whole page scales up, as in the mock; heights divide by it to still fit */
+@media (min-width: 1900px) and (min-height: 900px) { #root { zoom: 1.2; --z: 1.2; } }
+@media (min-width: 2500px) and (min-height: 1200px) { #root { zoom: 1.5; --z: 1.5; } }
+@media (min-width: 3700px) and (min-height: 1900px) { #root { zoom: 2.2; --z: 2.2; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

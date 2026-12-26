@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { events } from "./api.js";
+import { CHAT, events, token } from "./api.js";
 import { ArrowIcon, Bowl, Mark } from "./Art.jsx";
 import MicButton, { VoiceLanguage } from "./MicButton.jsx";
 import OrderCard from "./OrderCard.jsx";
@@ -12,11 +12,40 @@ const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", mi
 
 let nextId = 0;
 
+// Which account saved the chat: a one-way tag (32-bit FNV-1a), so no second copy of the
+// token sits in sessionStorage.
+const owner = () => {
+  let h = 0x811c9dc5;
+  for (const c of token.get() ?? "") h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(36);
+};
+
+// The chat saved in this tab before a refresh, if it belongs to the account signed in now.
+// A reply still streaming at the refresh is not resumed: it may even have placed an order,
+// so it says so, and its preview can no longer be confirmed from here.
+const CUT =
+  "The page was refreshed before this reply finished, so it may be incomplete and an order may already be placed. Ask \"where is my last order?\" before ordering again.";
+function saved() {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(CHAT));
+    if (s?.owner !== owner()) return null;
+    nextId = Math.max(nextId, ...s.messages.map((m) => m.id + 1));
+    if (s.messages.some((m) => m.pending)) s.openId = null;
+    s.messages = s.messages.map((m) =>
+      m.pending ? { ...m, pending: false, text: m.text ? `${m.text}\n\n${CUT}` : CUT } : m,
+    );
+    return s;
+  } catch {
+    return null; // nothing saved, or storage is blocked
+  }
+}
+
 // `bar`, when given, sits between the log and the box (the phone's cart bar).
 export default function Chat({ onTurn, speak = false, bar = null }) {
-  const [messages, setMessages] = useState([]);
-  const [conversation, setConversation] = useState(null);
-  const [openId, setOpenId] = useState(null); // the preview a Confirm press may place
+  const [restored] = useState(saved);
+  const [messages, setMessages] = useState(restored?.messages ?? []);
+  const [conversation, setConversation] = useState(restored?.conversation ?? null);
+  const [openId, setOpenId] = useState(restored?.openId ?? null); // the preview a Confirm press may place
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [voiceLang, setVoiceLang] = useState("en-IN");
@@ -43,6 +72,13 @@ export default function Chat({ onTurn, speak = false, bar = null }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" }); // braces: newer browsers return a promise
   }, [messages]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CHAT, JSON.stringify({ owner: owner(), messages, conversation, openId }));
+    } catch {
+      // full or blocked: the chat still works, it just won't survive a refresh
+    }
+  }, [messages, conversation, openId]);
 
   const add = (m) => {
     const id = nextId++;
@@ -73,6 +109,13 @@ export default function Chat({ onTurn, speak = false, bar = null }) {
       streams.current.delete(stop);
     }
   }
+  useEffect(() => {
+    // orders still on their way when the page was refreshed: follow them again
+    for (const m of restored?.messages ?? []) {
+      const o = m.order;
+      if (o && !o.stopped && !["DELIVERED", "CANCELLED"].includes(o.status)) follow(m.id, o.id);
+    }
+  }, []); // once, on load
 
   async function turn(body, shown) {
     setBusy(true);

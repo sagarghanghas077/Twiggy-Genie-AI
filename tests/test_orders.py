@@ -228,6 +228,15 @@ async def test_exactly_2000_places_directly(client, new_user):
     assert r.json()["status"] == "placed"
 
 
+async def test_both_confirmation_steps_flag_the_budget(client, new_user):
+    headers = await user(new_user, budget=500)
+    await fill(client, headers, cart_for(2001))
+    p = await preview(client, headers)
+    body = (await place(client, headers, p["confirmation_id"])).json()
+    assert p["over_by"] == body["over_by"] == 1501 and body["over_budget"] is True
+    assert "budget by 1501" in p["message"] and "budget by 1501" in body["message"]
+
+
 async def test_2001_needs_a_second_confirmation(client, new_user, session):
     headers = await user(new_user)
     await fill(client, headers, cart_for(2001))
@@ -329,7 +338,7 @@ async def test_cancel_while_preparing(client, new_user, clock):
         "CANCELLED"
     )
     again = await client.post(f"/api/orders/{order_id}/cancel", headers=headers)
-    assert again.status_code == 409 and code(again) == "order_not_cancellable"
+    assert again.status_code == 200 and again.json() == r.json()
 
 
 async def test_cannot_cancel_once_out_for_delivery(client, new_user, clock):

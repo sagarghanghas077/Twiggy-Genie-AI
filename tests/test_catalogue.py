@@ -236,7 +236,7 @@ async def test_no_match_is_an_empty_list(client, new_user):
     r = await client.get("/api/dishes", headers=headers, params={"q": "zzzz-nothing"})
     assert r.status_code == 200 and r.json() == {"items": [], "total": 0}
     r = await client.get("/api/restaurants", headers=headers, params={"q": "100%_"})
-    assert r.json() == {"items": [], "total": 0}  # % and _ are matched literally
+    assert r.json() == {"items": [], "total": 0, "message": None}  # % and _ are literal
 
 
 @pytest.mark.parametrize(

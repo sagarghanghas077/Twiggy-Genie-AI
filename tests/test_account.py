@@ -99,6 +99,14 @@ async def test_bad_signup_values_are_422(client):
         assert r.json()["error"]["code"] == "validation_error"
 
 
+async def test_password_length_is_8_to_128(client):
+    for n, status in ((7, 422), (8, 200), (128, 200), (129, 422)):
+        r = await signup(client, email=f"len{n}@example.com", password="p" * n)
+        assert r.status_code == status, n
+        if status == 422:
+            assert "password" in r.json()["error"]["message"]
+
+
 async def test_diet_and_city_are_cleaned(client):
     r = await signup(client, diet="Non-Veg", city="  mumbai ")
     assert r.json()["user"]["diet"] == "nonveg" and r.json()["user"]["city"] == "Mumbai"

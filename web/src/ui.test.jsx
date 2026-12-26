@@ -18,11 +18,13 @@ vi.mock("./api.js", () => ({
   get: vi.fn(),
   send: vi.fn(),
   onSignedOut: vi.fn(),
+  CHAT: "twiggy_chat",
   token: { get: () => "t", set: () => {}, clear: () => {} },
 }));
 Element.prototype.scrollIntoView = () => {};
 
 beforeEach(() => {
+  sessionStorage.clear();
   events.mockReset();
   get.mockReset();
   send.mockReset();
@@ -75,6 +77,59 @@ test("a placed order shows one card that follows the live status", async () => {
   await waitFor(() => expect(card.querySelector(".note.err")?.textContent).toBe("This order was cancelled."));
   expect(within(card).getByRole("status").textContent).toBe("This order was cancelled.");
   expect(screen.getAllByRole("article", { name: "Your order" })).toHaveLength(1); // no extra status lines
+});
+
+const PREVIEW = {
+  confirmation_id: "cnf_1",
+  stage: "first",
+  restaurant: { name: "Chaat Hub 1" },
+  items: [{ dish_id: "D0018", name: "Masala Dosa", quantity: 1, line_total: 343 }],
+  total: 343,
+  eta_minutes: 39,
+  over_budget: false,
+  requires_second_confirmation: false,
+};
+
+test("a refresh brings the chat back; a reply cut off by it says so", async () => {
+  events.mockImplementation(async function* () {
+    yield { event: "done", data: { reply: "Added a dosa.", tool_calls: [], conversation_id: "c1", open_preview_id: "cnf_1" } };
+  });
+  const first = render(<Chat onTurn={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Message Genie"), { target: { value: "one dosa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Added a dosa.");
+  first.unmount(); // the refresh
+
+  render(<Chat onTurn={() => {}} />);
+  expect(screen.getByText("one dosa")).toBeTruthy();
+  expect(screen.getByText("Added a dosa.")).toBeTruthy();
+  events.mockClear();
+  fireEvent.change(screen.getByLabelText("Message Genie"), { target: { value: "yes" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(events).toHaveBeenCalledWith("/api/genie/chat", { message: "yes", conversation_id: "c1" }); // same chat
+  await waitFor(() => expect(screen.getAllByText("Added a dosa.")).toHaveLength(2));
+  cleanup();
+
+  const saved = JSON.parse(sessionStorage.getItem("twiggy_chat"));
+  expect(sessionStorage.getItem("twiggy_chat")).not.toContain('"t"'); // never the token itself
+  saved.messages.push({ id: 98, who: "genie", text: "Added 2 dosas, your total is", tools: [], pending: true });
+  saved.messages.push({ id: 99, who: "genie", text: "", tools: [], pending: true });
+  saved.messages.push({ id: 100, who: "genie", text: "Card.", tools: [], preview: PREVIEW });
+  saved.openId = PREVIEW.confirmation_id;
+  sessionStorage.setItem("twiggy_chat", JSON.stringify(saved));
+  render(<Chat onTurn={() => {}} />);
+  const cut = screen.getAllByText(/refreshed before this reply finished.*order may already be placed/);
+  expect(cut).toHaveLength(2); // the half-streamed reply too
+  expect(cut[0].textContent).toMatch(/^Added 2 dosas, your total is/);
+  expect(screen.queryByRole("button", { name: "Confirm and place order" })).toBeNull(); // no Confirm
+});
+
+test("a chat saved by another account is never shown", () => {
+  const other = { owner: "someone else", conversation: "c9", openId: null };
+  other.messages = [{ id: 0, who: "you", text: "secret order", tools: [] }];
+  sessionStorage.setItem("twiggy_chat", JSON.stringify(other));
+  render(<Chat onTurn={() => {}} />);
+  expect(screen.queryByText("secret order")).toBeNull();
 });
 
 test("the diet buttons and allergen chips go into the sign-up body", async () => {

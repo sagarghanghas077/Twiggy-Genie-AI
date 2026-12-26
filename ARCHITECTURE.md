@@ -242,8 +242,8 @@ alone, so nothing is kept between requests and any instance can answer.
   model's reply with the dish ids, quantities, total, ETA, the amount over budget and the
   second-yes notice. A model that forgets them cannot hide them.
 - **Dataset text stays data.** The eight injections all sit in restaurant descriptions (names
-  hold none), and the wrapper drops every `description` before a result reaches the model, so
-  the model never reads them. REST and MCP still return them. Everything else in tool results
+  hold none), so REST and MCP results never include a `description`, and the wrapper drops any
+  that an older stored result still has, so the model never reads them. Everything else in tool results
   is marked untrusted in the prompt. Behind that, the model has no tool that places an order or
   changes the profile, and cancelling needs the user's words, so injected text has nothing
   to act through.
