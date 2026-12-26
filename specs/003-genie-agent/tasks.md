@@ -142,8 +142,8 @@ pytest, `/code-review` and the author's "commit".
 
 - [X] T040 [P] ARCHITECTURE.md: the Genie section (graph, our MCP wrapper, code-placed orders, the yes and vague lists), the limits and cost cap with their reasons, the per-IP finding of research.md R11, and that the per-minute limits hold only on one instance (FR-016c)
 - [X] T041 [P] README.md: how to use Genie on the live link, the chat API for scripts, the new environment variables, and the per-IP limit status from T028 (FR-016b)
-- [ ] T042 Run quickstart.md sections 1 to 3; ruff and pytest clean; `/code-review` on the whole diff; then `/speckit-converge`
-- [ ] T043 (Author, after deploy) Set `GENIE_API_KEY` and `GENIE_MODEL` on Render, confirm the model id with `GET /v1/models`, test the fallback with one real tool call before setting its key, and run quickstart.md section 4
+- [X] T042 Run quickstart.md sections 1 to 3; ruff and pytest clean; `/code-review` on the whole diff; then `/speckit-converge`
+- [ ] T043 (Author, after deploy; done except the fallback test: no fallback key is set, see README "Known limitations") Set `GENIE_API_KEY` and `GENIE_MODEL` on Render, confirm the model id with `GET /v1/models`, test the fallback with one real tool call before setting its key, and run quickstart.md section 4
 
 ---
 

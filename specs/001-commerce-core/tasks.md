@@ -142,7 +142,7 @@
 ## Phase 9: Polish and delivery
 
 - [X] T041 [P] Create `Dockerfile` and `.dockerignore` (Python 3.13 slim, `uv sync --frozen`, copy `src`, `alembic`, `data`; start command runs `alembic upgrade head` then `uvicorn`) and check that `docker build` succeeds
-- [ ] T042 [P] Create `README.md`: what Twiggy Genie is, how to run it, how to get a test token with one `curl` against `/api/eval/token`, how to run the tests (Principle: README rule in the constitution)
+- [X] T042 [P] Create `README.md`: what Twiggy Genie is, how to run it, how to get a test token with one `curl` against `/api/eval/token`, how to run the tests (Principle: README rule in the constitution)
 - [X] T043 [P] Create `ARCHITECTURE.md`: components, request flow, why rules live in `rules.py` and `service.py`, the confirmation flow, the computed simulator, and what Specs 002 to 004 add (Principle: `ARCHITECTURE.md` MUST exist)
 - [X] T044 Run `ruff check .` and the full `pytest`; fix every finding
 - [X] T045 Walk through `quickstart.md` Walkthrough steps 1 to 7 by hand against the dev database and note any difference from the contract; count the requests from sign-up to a placed order and confirm it is under 10 (SC-004)

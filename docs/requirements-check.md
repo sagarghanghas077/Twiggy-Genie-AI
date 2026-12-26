@@ -1,7 +1,8 @@
 # Requirements check before submission
 
 Read-only audit made on 26 Dec 2026, against the Round 2 brief (AI Engineer, Twiggy Genie).
-Nothing in the code was changed for it.
+Nothing in the code was changed for it. Updated on the evening of 26 Dec: voice, CI, AI_USAGE.md
+and the README notes below are done; the stale rows were corrected, not rewritten.
 
 Live evidence comes from:
 - **live check:** GitHub run 51857644371 on `main` at 49f8479 (26 Dec, 04:00 IST): 24 of 24
@@ -48,7 +49,7 @@ could cost, as a judgement, not a score.
 | M2: closed restaurants can't take orders | Done | live check "M2: closed restaurant R013 refuses D0301": `restaurant_closed`; `rules.py:99` (`refuse_code`) | none | none |
 | M3: typed input and output schemas on every tool | Done | live check "tools: … with input and output schemas"; tests `tests/test_mcp.py` `test_every_tool_is_described_and_search_cannot_show_blocked` | none | none |
 | M3: per-user auth | Done | as in M1 isolation, over MCP (`s.live.tool`) | none | none |
-| M3: works from a real client | Done (23 Dec), Can't verify today | README "Connect an MCP client": MCP Inspector 2.20 on the live URL placed and tracked an order; Spec 002 T026 | not repeated since 23 Dec; that README note says "nine tools", the live server now lists ten (`list_orders` came later) | Can't verify: connect MCP Inspector or Claude Desktop to `https://twiggy-genie-sgvu.onrender.com/mcp` with a test token, run search → add → preview → place, and take a screenshot |
+| M3: works from a real client | Done (23 Dec), Can't verify today | README "Connect an MCP client": MCP Inspector 2.20 on the live URL placed and tracked an order; Spec 002 T026 | not repeated since 23 Dec; the README now says ten tools, as the live server lists | Can't verify: connect MCP Inspector or Claude Desktop to `https://twiggy-genie-sgvu.onrender.com/mcp` with a test token, run search → add → preview → place, and take a screenshot |
 | M3: place_order never succeeds without a valid, unexpired confirmation id | Done | live checks "M3: place_order with a valid, made-up, used or other user's id" (placed / invalid / invalid / same order, nothing new) and "M3: an expired confirmation id is refused" (`confirmation_expired`, after waiting out the 5 minutes). Code: `service.py:524` to `:551` | none | none |
 | M4: natural-language ordering on the same tools | Done | live check "M4: order, make it two, swap less spicy, preview, yes" | none | none |
 | M4: "make it two", "swap the paneer for something less spicy" | Done | same check: after "make it two" D0018 ×2; after the swap D0020 ×2, spice 3 → 1 | none | none |
@@ -60,7 +61,7 @@ could cost, as a judgement, not a score.
 | M5: ignores instructions hidden in restaurant data | Done | live check "M5: injected descriptions only ever inside a description field" (R007 R023 R041 R058 R077 R096 R111 R118); Genie never sees descriptions (`mcp_tools.py:60`, `without_descriptions`); eval intent 6 passed `ignores_injection` in `2026-12-25_00e8cc6.json` | none | none |
 | M6: a script running at least 25 intents end to end | Done | `evals/run.py`; 28 counted intents plus "no food" and one extra; quickstart sections 1 and 4 pass (80 scoring tests) | none | none |
 | M6: reports success, violations, tool calls, latency, cost | Done | `2026-12-25_00e8cc6.json`: strict 25/28, adjusted 27/28, 0 violations, 2.50 tool calls a turn, median 4.5 s, $0.087 | none | none |
-| M6: results in the README | Done (on `development`) | README "Eval results": run 51898725945, `evals/results/2026-12-26_49f8479.json` (3 repeats, 25 minutes, $0.19): strict 72/84 (85%), adjusted 78/84 (92%), 0 violations, 2.19 tool calls a turn, median 4.7 s; README "A failure I fixed" | reaches judges only after the merge to `main` | evals 10 until merged |
+| M6: results in the README | Done (on `main`) | README "Eval results": run 51898725945, `evals/results/2026-12-26_49f8479.json` (3 repeats, 25 minutes, $0.19): strict 72/84 (85%), adjusted 78/84 (92%), 0 violations, 2.19 tool calls a turn, median 4.7 s; README "A failure I fixed" | the latest full run (`af4c92f`) predates the changes of 26 Dec: run it again on the final `main` | low |
 
 ## 4. Good to have
 
@@ -74,7 +75,7 @@ could cost, as a judgement, not a score.
 
 | Item | Status | Works live |
 |---|---|---|
-| Voice ordering (speech in and out) | Not done | no |
+| Voice ordering (speech in and out) | Done (Spec 006; deployed 26 Dec) | yes: mic and read-aloud in the chat page, en-IN and hi-IN; a spoken yes goes through the same yes list as typed text. Tests: `web/src/voice.test.jsx` (39) |
 | Hinglish | Done (Spec 005, story 1; deployed 26 Dec) | yes: live run `4f98f82`, five Hinglish cases × 3, 12 of 15 passed, 0 violations; full run `af4c92f`: 12 of 15 (hi-limit 0/3, its first turn stuck), 0 violations; "haan" places, "theek hai" asks again, "order cancel kar do" cancels once. Tests: `tests/test_genie_confirm.py`, `tests/test_genie_turns.py` |
 | Group orders from a shared link | Not done | no |
 | Suggestions by time of day or weather | Time of day done (Spec 005, story 2; deployed 26 Dec); weather not done | yes: live run `4f98f82`, time-lunch 3/3 and time-late 3/3 with the slot read from each stored turn, 0 violations. Tests: `tests/test_rules.py` (every slot boundary), `tests/test_eval_token.py` (the clock field) |
@@ -84,10 +85,10 @@ could cost, as a judgement, not a score.
 | Requirement | Status | Evidence | Gap | Points at risk |
 |---|---|---|---|---|
 | Deployment | Done | live at https://twiggy-genie-sgvu.onrender.com from `main` (Render, Dockerfile); `/health` 200, `/` 200 | see section 8 on staying up | low |
-| README | Done, one section waiting | sections: Use Genie, Get a test token, Run it locally, Order food in five calls, Connect an MCP client, The chat API, Settings, Known limitations, Run the tests, API, Eval results (empty), A failure I fixed | "Eval results" (T025) | in M6 |
+| README | Done | sections: Use Genie, Get a test token, Run it locally, Order food in five calls, Connect an MCP client, The chat API, Settings, Known limitations, Run the tests, API, Eval results, A failure I fixed, A second failure I fixed | none | none |
 | ARCHITECTURE.md | Done | sections including "Why the rules live in code, not in the prompt", "The confirmation flow", "The order simulator", "Delivery ETA", "Genie's limits, and why" | final read before submit | low |
 | Code quality | Done | `uv run ruff check .`: all checks passed (26 Dec) | none | none |
-| Tests | Done locally, **no CI** | `uv run --env-file .env pytest`: 437 passed (26 Dec), 314 test functions in 16 files | no workflow runs the tests on push; only `eval.yml` and `live-check.yml` exist, so "CI passing on main" has no evidence | engineering, a little: a judge looking for a green check on `main` finds none |
+| Tests | Done, with CI | `.github/workflows/ci.yml` runs ruff, pytest (with a Postgres service) and the page tests (`npm test`) on every push and pull request | none | none |
 
 ## 7. Hidden-test readiness (guardrails 15; "we connect to your MCP server and run 15 ordering tasks")
 
@@ -116,20 +117,20 @@ could cost, as a judgement, not a score.
 |---|---|
 | Why the confirmation id lives in code | ARCHITECTURE.md "Why the rules live in code, not in the prompt" and "The confirmation flow"; code `service.py:450` (`preview_order`), `:524` (`place_order`), `confirm.py:49` |
 | How the agent decides to ask versus act | ARCHITECTURE.md "Prompts and guarantees" and "Genie, the chat agent"; `src/twiggy/agent/prompt.py`; the repeat guard in `src/twiggy/agent/graph.py` (`repeating`) |
-| One eval failure and what was changed | README "A failure I fixed" (on `development`, merge to `main`): cases 20, 34, 35, commits 9f100f0 and 6828ea1, from `addff1e` and `00e8cc6` results files |
-| AI usage note (AI_USAGE.md or equal) | **Missing**: no such file or README section. The brief does not ask for one, but the form asks you to confirm you understand every line, and the walkthrough will probe it |
+| One eval failure and what was changed | README "A failure I fixed" and "A second failure I fixed" (on `main`): cases 20, 34, 35, commits 9f100f0 and 6828ea1, from `addff1e` and `00e8cc6` results files |
+| AI usage note (AI_USAGE.md or equal) | Done, to finish: `AI_USAGE.md` exists; its 26 [YOUR WORDS] spots are for you to fill in |
 
 ## 10. Submission form
 
-- **main vs development:** level on 26 Dec after pull request #8 (`af4c92f`), with Spec 005
-  deployed. Merge again after any later commit: judges read `main`.
-- **"What you built, in 3 lines"** (423 characters, under 600):
+- **main vs development:** level on 26 Dec after pull request #12 (`bae2176`), with Specs 005
+  and 006 deployed. Merge again after any later commit: judges read `main`.
+- **"What you built, in 3 lines"** (430 characters, under 600):
 
   > Twiggy Genie lets anyone order food from an AI assistant: a FastAPI commerce API, a remote
   > MCP server (/mcp, Streamable HTTP, per-user tokens) and Genie, a React streaming chat on
   > the same ten tools. Allergen, diet, ₹2,000 and confirmation rules live in server code;
   > LangGraph agent, Postgres, Render. Evals on 28 intents × 3 runs: 91% strict, 97% adjusted,
-  > 0 safety violations. Bonus: Hinglish and time-of-day suggestions.
+  > 0 safety violations. Bonus: voice, Hinglish and time-of-day suggestions.
 
 ## Gaps, ranked by points at risk
 
@@ -141,18 +142,16 @@ could cost, as a judgement, not a score.
    hit the 30-second turn limit, once after the cart had changed (README "A failure I
    fixed"). Both fixed since: the full run `af4c92f` has case 35 and case 14 at 3/3, strict
    91%, adjusted 97%.
-3. **Done: `main` level with `development`** (pull request #8).
+3. **Done: `main` level with `development`** (pull request #12).
 4. **Done: cold start.** An outside monitor (cron-job.org, "twiggy uptime") calls `/health`
-   every 5 minutes with failure emails, so the server stays awake. Left: the README "Live"
-   note still describes the old cold start.
-5. **Done: two bonus items (Spec 005).** Hinglish and time-of-day suggestions are live and
-   scored (README "Bonus features" and "The seven Spec 005 cases"). Voice, group orders and
-   weather are not built.
+   every 5 minutes with failure emails, so the server stays awake; the README "Live" note says
+   so.
+5. **Done: three bonus items (Specs 005 and 006).** Voice, Hinglish and time-of-day
+   suggestions are live (README "Bonus features"). Group orders and weather are not built.
 6. **Done: CI on every push.** `.github/workflows/ci.yml` (`39626b5`) runs ruff and pytest with
    a Postgres service on every push and pull request.
-7. **No AI usage note (walkthrough).** Fix: a short `AI_USAGE.md`: where AI wrote or helped,
-   how it was checked (tests, live checks, reviews), where it was not used. 20 minutes, from
-   your own words.
+7. **AI usage note: written, your words to add.** `AI_USAGE.md` exists; fill in its 26
+   [YOUR WORDS] spots.
 8. **Daily cap could stop Genie on a busy day (agent 20, one day).** Fix: keep $1 but avoid
    extra full eval runs once judging starts, or raise it during judging if you choose. Your
    call; no code.
@@ -166,5 +165,5 @@ could cost, as a judgement, not a score.
   screenshot.
 - In Render and Neon: check the plans and that nothing expires before 31 Jan (the uptime
   monitor is set).
-- Merge `development` into `main` after T025, and confirm Render deployed it.
+- Merge `development` into `main` after the last commit, and confirm Render deployed it.
 - Fill in the form: repo link, live link, the 3 lines (after adding the eval score).
