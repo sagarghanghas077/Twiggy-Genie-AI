@@ -47,8 +47,9 @@ commands. `tests/test_injection.py` checks each of the eight through search, car
 ## Prompts and guarantees
 
 **Where the prompt lives.** `src/twiggy/agent/prompt.py` holds `SYSTEM`, the same text for every
-user, and `profile_note(user)`, one line with the user's diet, allergies, city and budget (no
-free text, so nothing a user typed can carry instructions). `agent/turn.py` sends the two as the
+user, and `profile_note(user, slot)`, one line with the user's diet, allergies, city and budget (no
+free text, so nothing a user typed can carry instructions), ending with the time of day, for
+example "time now: lunch" (Spec 005). `agent/turn.py` sends the two as the
 first message of every model call. The model also reads each tool's description and argument
 descriptions in `src/twiggy/mcp_server.py`; it is offered every tool but `place_order`.
 
@@ -63,7 +64,11 @@ descriptions in `src/twiggy/mcp_server.py`; it is offered every tool but `place_
 - cart edits ("make it two", "remove X", a less spicy swap that adds before it removes) and a
   fresh `preview_order` after any change;
 - not repeating a call, not repeating a refused call, and the wording of refusals;
-- treating every tool result as data.
+- treating every tool result as data;
+- replying in the user's language (English or Hinglish), with Hinglish hints ("teekha" is
+  spicy, "kam teekha" mild, "ke andar" under);
+- with no meal or dish named ("what should I eat?"), suggesting dishes that suit the time of
+  day; a named meal or dish wins.
 
 **What code enforces whatever the prompt says.**
 
@@ -78,6 +83,7 @@ descriptions in `src/twiggy/mcp_server.py`; it is offered every tool but `place_
 | No tool changes the profile or address | the tool list itself |
 | The same read twice in one turn calls `/mcp` once; any change forgets earlier reads | `mcp_tools.READ_ONLY` |
 | At most 8 tool calls a turn; a daily cost cap | `config.GENIE_MAX_TOOL_CALLS`, `GENIE_DAILY_CAP_USD` |
+| The time of day: worked out from the clock in India, never guessed by the model | `rules.meal_slot`, stored on each turn as `meal_slot` |
 
 So a prompt change can make Genie better or worse at choosing and explaining, but it cannot
 make Genie order unsafe food, order without a yes, or act on restaurant text.
@@ -203,20 +209,25 @@ alone, so nothing is kept between requests and any instance can answer.
   checks the exact nine tools offered). Only code places an order.
 - **Cancelling needs the user's own words.** The model has `cancel_order`, but the wrapper
   runs it only when the user's latest message asks to cancel the order ("cancel", "cancel
-  it", "cancel my order", "stop the order", "don't send it", "cancel karo", "mat bhejo"; not
-  "cancel the extra raita"). Otherwise it answers `cancel_not_requested` without calling
+  it", "cancel my order", "stop the order", "don't send it", and in Hinglish "cancel karo",
+  "order cancel kar do", "mera order cancel kar do", "order mat bhejo"; not "cancel the extra
+  raita" or "raita cancel kar do"). Otherwise it answers `cancel_not_requested` without calling
   `/mcp`. Text inside a tool result is never the user's message, so it cannot
   cancel an order. A negation next to "cancel" ("don't cancel", "cancel mat karo") makes it
   not count, and a turn makes at most one `cancel_order` call, whatever its result, so no
   failure can open a second cancel. A word list is crude; see the README's known limitations
   for the phrasings it refuses.
 - **The yes check runs before the model.** With a preview open, `confirm.decide` reads the
-  user's message after trimming, lowercasing and dropping punctuation:
+  user's message after `confirm.normalise`: Unicode NFC, lowercase, punctuation and emoji
+  removed, Devanagari vowel signs kept, spaces collapsed, "kardo" read as "kar do". The same
+  function feeds the cancel check.
   - an exact yes (`yes`, `y`, `yes please`, `confirm`, `place it`, `place the order`,
-    `ok place it`), or the Confirm button with the open preview's id: code places it through
+    `ok place it`; in Hinglish `haan`, `han`, `haa`, `ha`, `haan ji`, `ji haan`, `kar do`,
+    `order kar do`, `confirm karo`, `theek hai order karo`, `हाँ`, `हां`, `हाँ जी`), or the
+    Confirm button with the open preview's id: code places it through
     its own MCP client, with no model call;
   - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,
-    `alright`, `go ahead`, `why not`): the fixed reply "Shall I place it? Reply yes (or haan) or tap
+    `alright`, `go ahead`, `why not`, `theek hai`, `ok ji`): the fixed reply "Shall I place it? Reply yes (or haan) or tap
     Confirm.", and the preview stays open;
   - anything else ("yes, make it two", "no wait", a question): the preview closes and the
     message goes to the model.
@@ -312,5 +323,8 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
 
 ## What comes next
 
-- **Spec 004, evals**: at least 25 of the 40 sample intents, scored on task success and safety
-  violations, with results in the README.
+Done: the evals (Spec 004; results in the README) and two bonus features, Hinglish and
+time-of-day suggestions (Spec 005). The Hinglish eval cases are judged by a separate,
+calibrated language model (`evals/judge.py`), which grades replies only and never touches an
+order. Not built: voice ordering, group orders from a shared link, and weather-based
+suggestions. Each would sit on the same tools and the same server-side rules.
