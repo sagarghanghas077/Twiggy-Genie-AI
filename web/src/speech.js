@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
+export const canListen = () => Boolean(Recognition());
 
 export function useSpeech() {
   const [listening, setListening] = useState(false);

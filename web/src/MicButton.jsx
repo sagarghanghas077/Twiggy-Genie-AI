@@ -1,5 +1,6 @@
 // Speech in (Spec 006 story 1): fills the chat box and never sends; Send stays the only way.
-import { useSpeech } from "./speech.js";
+import { MicIcon } from "./Art.jsx";
+import { canListen, useSpeech } from "./speech.js";
 
 const BLOCKED = "Microphone blocked: allow it in the browser, or type instead.";
 const NOTES = {
@@ -9,7 +10,7 @@ const NOTES = {
   aborted: "", // stopped on purpose
 };
 
-export default function MicButton({ lang, onLang, onText, onNote, onStart }) {
+export default function MicButton({ lang, onText, onNote, onStart }) {
   const { canListen, listening, listen, stopListening } = useSpeech();
   if (!canListen) return null; // no recognition in this browser: typing only, as before
 
@@ -21,14 +22,25 @@ export default function MicButton({ lang, onLang, onText, onNote, onStart }) {
   }
 
   return (
-    <>
-      <button type="button" className={`quiet mic${listening ? " on" : ""}`} aria-pressed={listening} onClick={tap}>
-        {listening ? "Stop listening" : "Speak"}
-      </button>
-      <select aria-label="Voice language" value={lang} onChange={(e) => onLang(e.target.value)}>
-        <option value="en-IN">English (India)</option>
-        <option value="hi-IN">Hindi (India)</option>
-      </select>
-    </>
+    <button
+      type="button"
+      className={`mic${listening ? " on" : ""}`}
+      aria-label={listening ? "Stop listening" : "Speak"}
+      aria-pressed={listening}
+      onClick={tap}
+    >
+      <MicIcon />
+    </button>
+  );
+}
+
+// The language the mic listens in; shown only beside a working mic.
+export function VoiceLanguage({ lang, onLang }) {
+  if (!canListen()) return null;
+  return (
+    <select aria-label="Voice language" value={lang} onChange={(e) => onLang(e.target.value)}>
+      <option value="en-IN">English (India)</option>
+      <option value="hi-IN">Hindi (India)</option>
+    </select>
   );
 }

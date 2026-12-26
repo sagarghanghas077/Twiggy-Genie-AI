@@ -16,9 +16,7 @@ export default function ToolTrace({ calls }) {
   if (!calls.length) return null;
   return (
     <details className="trace">
-      <summary>
-        {calls.length} {calls.length === 1 ? "step" : "steps"} on the server
-      </summary>
+      <summary>What Genie did ({calls.length} {calls.length === 1 ? "step" : "steps"})</summary>
       <ol>
         {calls.map((c, n) => (
           <li key={n} className={c.ok ? "" : "refused"}>
