@@ -7,6 +7,18 @@ export const token = {
   clear: () => localStorage.removeItem(KEY),
 };
 
+export const OFFLINE = "Can't reach Twiggy right now. Check your connection and try again.";
+
+// The browser's own network errors ("Failed to fetch") become one plain sentence.
+async function reach(work) {
+  try {
+    return await work();
+  } catch (err) {
+    if (err.name === "AbortError") throw err;
+    throw new Error(OFFLINE);
+  }
+}
+
 let signedOut = () => {};
 export function onSignedOut(fn) {
   signedOut = fn;
@@ -18,12 +30,14 @@ async function call(path, { method = "GET", body, accept, signal } = {}) {
   if (t) headers.Authorization = `Bearer ${t}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accept) headers.Accept = accept;
-  const r = await fetch(path, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  });
+  const r = await reach(() =>
+    fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    }),
+  );
   if (r.status === 401 && t) {
     // invalid or expired: back to sign-in (Story 5 scenario 3)
     token.clear();
@@ -52,7 +66,7 @@ export async function* events(path, body, signal) {
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
-    const { value, done } = await reader.read();
+    const { value, done } = await reach(() => reader.read());
     if (done) return;
     buffer += value;
     let end;
