@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { events } from "./api.js";
+import MicButton from "./MicButton.jsx";
 import PreviewCard from "./PreviewCard.jsx";
 import ToolTrace from "./ToolTrace.jsx";
 
@@ -20,6 +21,8 @@ export default function Chat({ onTurn }) {
   const [openId, setOpenId] = useState(null); // the preview a Confirm press may place
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("en-IN");
+  const [voiceNote, setVoiceNote] = useState(""); // why listening stopped, if it failed
   const end = useRef(null);
   const streams = useRef(new Set()); // open order-status streams, closed on new chat or leaving
 
@@ -110,6 +113,9 @@ export default function Chat({ onTurn }) {
     turn({ message }, message);
   }
 
+  // Spoken words join what is already typed; the box limit applies as it does to typing.
+  const heard = (words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
+
   function restart() {
     stopStreams();
     setMessages([]);
@@ -158,6 +164,7 @@ export default function Chat({ onTurn }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <MicButton lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} />
         <button type="submit" disabled={busy || !text.trim()}>
           Send
         </button>
@@ -165,6 +172,11 @@ export default function Chat({ onTurn }) {
           New chat
         </button>
       </form>
+      {voiceNote && (
+        <p role="status" className="faded voice-note">
+          {voiceNote}
+        </p>
+      )}
     </section>
   );
 }
