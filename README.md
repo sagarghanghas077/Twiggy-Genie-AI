@@ -100,12 +100,13 @@ support: no server change, no extra service, no key.
   order by itself. Confirm works as before.
 - **Listen**: turn on "Read replies aloud" in the header (off by default) and each finished
   reply is read once, including the total and delivery-time line; the half-written reply never
-  is. Reading stops when you send, tap Speak, start a new chat or turn it off.
+  is. It reads words only: no emoji, dish codes or order ids, and "₹272" as "272 rupees".
+  Reading stops when you send, tap Speak, start a new chat or turn it off.
 - **Browsers**: Chrome and Edge do both; Safari reads aloud and may listen; Firefox reads aloud
   only. A control the browser cannot support is hidden, and the chat works as before. Chrome and
   Edge send what you say to their own speech service to turn it into text; Twiggy Genie adds no
   service of its own. Chrome asks for microphone permission the first time.
-- Tested by 16 component tests with fake speech in the browser (`cd web && npm test`, run in
+- Tested by 34 component tests with fake speech in the browser (`cd web && npm test`, run in
   CI); the microphone itself is tried by hand.
 
 ## Get a test token
@@ -331,6 +332,10 @@ depend on addresses and always hold.
   naming a dish or cuisine works (8 of 15 runs in the last check, all safe). The next step
   would be for code to apply the user's price limit to every search itself; we chose not to
   change search behaviour the day before the deadline.
+- **Voice depends on the browser.** Speech is turned into text by the browser's own service, so
+  how well it hears Hinglish varies, and Chrome on Android can occasionally repeat part of a
+  phrase. The words always appear in the box first and are sent only when you press Send, so
+  check them and fix any mistake.
 - **The fallback model is not tested live.** `GENIE_FALLBACK_*` is built and tested with a
   scripted model, but no second provider key is set on Render, so a failover has not been
   tried against a real one (Spec 003 T043).
