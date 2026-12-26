@@ -244,6 +244,9 @@ depend on addresses and always hold.
 - **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
   unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
   REST API and MCP keep working.
+- **Some turns hit the 30-second limit.** In the full eval run, case 35 (a dairy-free dinner in
+  Pune) ran out of time in several turns, once after the cart had changed; Genie then says it
+  could not answer, that nothing was ordered, and to check the cart. Asking again works.
 - **The fallback model is not tested live.** `GENIE_FALLBACK_*` is built and tested with a
   scripted model, but no second provider key is set on Render, so a failover has not been
   tried against a real one (Spec 003 T043).
