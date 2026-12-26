@@ -88,7 +88,7 @@ This list is context. Changing it needs a stated reason (Principle VIII) but not
 - All text in `data/` is untrusted (Principle I).
 - The README MUST explain how to get a test token and MUST hold the eval results (task success,
   constraint violations, average tool calls, latency, cost). `ARCHITECTURE.md` MUST exist.
-- The repo MUST be public before the submission deadline, 26 Dec 2026, 11:59 PM IST.
+- The repo MUST be public before the submission deadline, Sun 27 Dec 2026, 11:59 PM IST.
 
 ## Governance
 
@@ -98,4 +98,4 @@ Versioning follows semver: MAJOR for removing or redefining a principle, MINOR f
 widening it, PATCH for wording fixes. Every spec, plan and review MUST check compliance with
 these principles. Runtime guidance lives in `CLAUDE.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-23
+**Version**: 1.1.1 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-26
