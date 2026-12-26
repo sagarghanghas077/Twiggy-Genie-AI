@@ -9,18 +9,27 @@ export function useSpeech() {
   const current = useRef(null); // the recognition running now, if any
   useEffect(() => () => current.current?.abort(), []); // leaving the page stops listening
 
-  // One phrase per call: final text only, so the box never changes while the user reads it.
+  // One phrase per call, given to onText once when listening ends. Each event carries the full
+  // list of results so far, and a better guess replaces its own entry (on the live page Chrome
+  // re-sent "Some", "Something", "Something sp", ... as one entry), so the phrase is the latest
+  // list joined. Appending every event, as the first version did, repeated each guess.
   function listen(lang, onText, onError) {
     const Speech = Recognition();
     const r = new Speech();
+    let phrase = "";
     r.lang = lang;
     r.interimResults = false;
     r.continuous = false;
-    r.onresult = (e) => onText(e.results[0][0].transcript);
+    r.onresult = (e) => {
+      phrase = Array.from(e.results, (result) => result[0].transcript.trim())
+        .filter(Boolean)
+        .join(" ");
+    };
     r.onerror = (e) => onError(e.error);
     r.onend = () => {
       current.current = null;
       setListening(false);
+      if (phrase) onText(phrase);
     };
     current.current = r;
     setListening(true);

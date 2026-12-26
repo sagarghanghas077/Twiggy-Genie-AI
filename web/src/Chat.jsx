@@ -78,6 +78,8 @@ export default function Chat({ onTurn, speak = false }) {
   async function turn(body, shown) {
     setBusy(true);
     stopSpeaking(); // a new message: stop reading the last reply
+    sent.current += 1; // and stop the mic (Send or Confirm); late words are dropped
+    setRound((n) => n + 1);
     let said = ""; // the final text of this turn, read aloud when the speaker is on
     add({ who: "you", text: shown });
     const reply = add({ who: "genie", text: "", pending: true });
@@ -136,11 +138,24 @@ export default function Chat({ onTurn, speak = false }) {
     turn({ message }, message);
   }
 
-  // Spoken words join what is already typed; the box limit applies as it does to typing.
-  const heard = (words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
+  // Spoken words join what is already typed; the box limit applies as it does to typing. Words
+  // that arrive after a Send or New chat (the mic can take a moment to close) are dropped.
+  const sent = useRef(0); // counts Sends and New chats
+  const [round, setRound] = useState(0); // the same count, as the mic's key: a new one stops it
+  const listenedAt = useRef(0); // the count when listening started
+  function listening() {
+    stopSpeaking();
+    listenedAt.current = sent.current;
+  }
+  function heard(words) {
+    if (listenedAt.current !== sent.current) return;
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
+  }
 
   function restart() {
     stopSpeaking();
+    sent.current += 1;
+    setRound((n) => n + 1);
     stopStreams();
     setMessages([]);
     setConversation(null);
@@ -188,7 +203,7 @@ export default function Chat({ onTurn, speak = false }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <MicButton lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} onStart={stopSpeaking} />
+        <MicButton key={round} lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} onStart={listening} />
         <button type="submit" disabled={busy || !text.trim()}>
           Send
         </button>

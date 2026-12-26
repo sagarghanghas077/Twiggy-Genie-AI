@@ -80,6 +80,91 @@ test("spoken words go into the box and nothing is sent", () => {
   expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy(); // listening ended
 });
 
+test("partial guesses while speaking become one phrase, not a pile of repeats", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  const guess = (...words) => ({ results: words.map((w) => [{ transcript: w }]) });
+  act(() => {
+    // as Chrome sent them on the live page: each event holds the whole guess so far
+    heard.onresult(guess("Some"));
+    heard.onresult(guess("Something"));
+    heard.onresult(guess("Something spicy"));
+    heard.onresult(guess("Something spicy under 300"));
+  });
+  expect(box().value).toBe(""); // nothing yet: the user is still speaking
+  act(() => heard.onend());
+  expect(box().value).toBe("Something spicy under 300");
+  expect(events).not.toHaveBeenCalled();
+});
+
+test("a phrase that arrives in parts keeps every part", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  act(() => {
+    heard.onresult({ results: [[{ transcript: "Something spicy" }], [{ transcript: " under 300" }]] });
+    heard.onend();
+  });
+  expect(box().value).toBe("Something spicy under 300");
+});
+
+test("a new part in a later event is added to the earlier part", () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  act(() => {
+    heard.onresult({ resultIndex: 0, results: [[{ transcript: "Something spicy" }]] });
+    heard.onresult({ resultIndex: 1, results: [[{ transcript: "Something spicy" }], [{ transcript: "under 300" }]] });
+    heard.onend();
+  });
+  expect(box().value).toBe("Something spicy under 300");
+});
+
+test("Send and New chat stop the mic", async () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  fireEvent.change(box(), { target: { value: "a dosa" } });
+  send();
+  expect(heard.abort).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole("button", { name: "New chat" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  expect(heard.abort).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy();
+});
+
+test("Confirm stops the mic too", async () => {
+  const preview = {
+    confirmation_id: "p1", stage: "first", restaurant: { name: "Tadka Cafe 73" }, total: 272,
+    items: [{ dish_id: "D1815", name: "Kadai Paneer", quantity: 1, line_total: 272 }], eta_minutes: 27,
+  }; // fmt: skip
+  streams({ event: "done", data: { reply: "Check the card.", tool_calls: [], conversation_id: "c1", preview, open_preview_id: "p1" } });
+  withMic();
+  fireEvent.change(box(), { target: { value: "kadai paneer" } });
+  send();
+  const confirm = await screen.findByRole("button", { name: /confirm/i });
+  await waitFor(() => expect(confirm.disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  fireEvent.click(confirm);
+  expect(heard.abort).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Speak" })).toBeTruthy();
+});
+
+test("words that arrive after Send or New chat are dropped", async () => {
+  withMic();
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  act(() => heard.onresult({ results: [[{ transcript: "masala dosa" }]] }));
+  fireEvent.change(box(), { target: { value: "typed instead" } });
+  send(); // the mic is still closing
+  act(() => heard.onend());
+  expect(box().value).toBe("");
+  await waitFor(() => expect(screen.getByRole("button", { name: "New chat" }).disabled).toBe(false));
+  fireEvent.click(screen.getByRole("button", { name: "Speak" }));
+  act(() => heard.onresult({ results: [[{ transcript: "old words" }]] }));
+  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+  act(() => heard.onend());
+  expect(box().value).toBe("");
+});
+
 test("spoken words are added after typed text, up to the box limit", () => {
   withMic("SpeechRecognition"); // the unprefixed name works too
   fireEvent.change(box(), { target: { value: "hello" } });
@@ -270,3 +355,4 @@ test("a reply that finishes after the chat is gone is not read", async () => {
   await act(async () => finish());
   expect(voice.speak).not.toHaveBeenCalled();
 });
+
