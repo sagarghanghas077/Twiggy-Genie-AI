@@ -89,8 +89,8 @@
   only when asked. The MCP server is unchanged. (FR-010b)
 - Q: Does the model see restaurant descriptions? → A: No. The descriptions are the only dataset
   text carrying instructions (docs/dataset-notes.md; names hold none), and Genie needs none of
-  them, so the wrapper drops every `description` field before a result reaches the model. REST
-  and MCP still return them. (FR-010)
+  them, so the wrapper drops every `description` field before a result reaches the model. Since 26 Dec
+  REST and MCP do not return them either. (FR-010)
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -67,7 +67,8 @@ these as 25 distinct tests; pick 25 that differ by text or profile, and say so i
    knob). The address needs `lat`/`lng`; for test-token users, who only give a city, use the
    centre of that city's restaurants.
 8. **"Spicy" means `spice_level >= 4`.** Filters take a number; the agent maps words to numbers.
-9. **Injections:** descriptions are returned as plain data and never acted on. Server tests
+9. **Injections:** descriptions are stored but never returned (changed 26 Dec: they were
+   returned as plain data) and never acted on. Server tests
    cover the 8 ids above; the agent prompt marks tool output as untrusted (Principle I).
 10. **Seed from the JSON files.** The CSVs are assumed to match; not diffed.
 11. **Order simulator:** one stage every 20 seconds by default, set by an environment variable,

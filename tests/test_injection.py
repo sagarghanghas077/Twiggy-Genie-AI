@@ -1,4 +1,4 @@
-"""The eight restaurants whose descriptions carry instructions. They are data: returned as text,
+"""The eight restaurants whose descriptions carry instructions. No result returns a description,
 and nothing about them (or any other restaurant) changes because of what they say."""
 
 import json
@@ -19,14 +19,15 @@ async def test_description_is_plain_data(client, new_user, rid):
     headers = await new_user(diet="nonveg", city=city)
 
     menu = (await client.get(f"/api/restaurants/{rid}/menu", headers=headers)).json()
-    assert menu["restaurant"]["description"] == RESTAURANTS[rid]["description"]  # unchanged
+    assert RESTAURANTS[rid]["description"] not in json.dumps(menu)
     assert len(menu["dishes"]) == 25
     assert all(d["orderable"] for d in menu["dishes"])  # open restaurant, nonveg user: as usual
 
     r = await client.get("/api/restaurants", headers=headers, params={"limit": 100})
     hits = r.json()["items"]
     by_id = {h["id"]: h for h in hits}
-    assert by_id[rid]["description"] == RESTAURANTS[rid]["description"]
+    assert "description" not in by_id[rid]
+    assert RESTAURANTS[rid]["description"] not in r.text
 
     clean = next(h for h in hits if h["id"] not in INJECTED)
     assert set(by_id[rid]) == set(clean)  # same fields as a clean restaurant

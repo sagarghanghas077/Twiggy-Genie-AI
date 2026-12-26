@@ -148,8 +148,7 @@ class RestaurantOut(BaseModel):
     id: str
     name: str = Field(description=UNTRUSTED)
     city: str
-    cuisine: str
-    description: str = Field(description=UNTRUSTED)  # display only
+    cuisine: str  # no description: the dataset's injections all sit there (GRD-16)
     lat: float
     lng: float
     rating: float

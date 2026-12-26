@@ -40,14 +40,14 @@ async def test_injected_restaurant_behaves_like_any_other(client, mcp, new_user,
 
     page = ok(await mcp("search_restaurants", {"limit": 100}, headers=headers))
     hits = {h["id"]: h for h in page["items"]}
-    assert hits[rid]["description"] == RESTAURANTS[rid]["description"]  # returned unchanged
+    assert "description" not in hits[rid]  # the injection is never returned
     clean = next(h for h in page["items"] if h["id"] not in INJECTED)
     assert set(hits[rid]) == set(clean)  # the same fields as a clean restaurant
     assert all(h["is_open"] == RESTAURANTS[h["id"]]["is_open"] for h in page["items"])
     assert page["total"] == 20  # every restaurant of the city, none hidden
 
     menu = ok(await mcp("get_menu", {"restaurant_id": rid}, headers=headers))
-    assert menu["restaurant"]["description"] == RESTAURANTS[rid]["description"]
+    assert "description" not in menu["restaurant"]
     assert len(menu["dishes"]) == 25 and all(d["orderable"] for d in menu["dishes"])
 
     dish = next(d for d in DISHES if d["restaurant_id"] == rid)
