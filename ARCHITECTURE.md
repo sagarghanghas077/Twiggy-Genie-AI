@@ -269,6 +269,9 @@ alone, so nothing is kept between requests and any instance can answer.
 - **The web page** is React and Vite in `web/`, built in the Docker image and served at `/`
   (only `/` and `/assets`, so API paths keep their own errors). Each answer carries
   `open_preview_id`, so the page enables Confirm only on the card the server would place.
+  Voice (Spec 006) lives only in the page, on the browser's own speech support
+  (`web/src/speech.js`): spoken words fill the chat box and go through the normal Send, and
+  finished replies can be read aloud. The server never knows a message was spoken.
 - **Tracing** to LangSmith is off unless `LANGSMITH_TRACING` and `LANGSMITH_API_KEY` are
   set. Runs carry the chat id, the provider and whether the user is a test user, never the
   token.
@@ -323,8 +326,7 @@ Each is marked in the code with a `ponytail:` comment naming when to change it.
 
 ## What comes next
 
-Done: the evals (Spec 004; results in the README) and two bonus features, Hinglish and
-time-of-day suggestions (Spec 005). The Hinglish eval cases are judged by a separate,
+Done: the evals (Spec 004; results in the README) and three bonus features: Hinglish and
+time-of-day suggestions (Spec 005), and voice ordering in the page (Spec 006). The Hinglish eval cases are judged by a separate,
 calibrated language model (`evals/judge.py`), which grades replies only and never touches an
-order. Not built: voice ordering, group orders from a shared link, and weather-based
-suggestions. Each would sit on the same tools and the same server-side rules.
+order. Not built: group orders from a shared link and weather-based suggestions. Each would sit on the same tools and the same server-side rules.

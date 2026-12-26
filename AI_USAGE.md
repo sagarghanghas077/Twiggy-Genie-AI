@@ -3,8 +3,9 @@
 A skeleton drafted by Claude Code from the git history, the specs and the project rules. Every
 [YOUR WORDS] is mine to write; nothing here is final until I have.
 
-**As of 26 Dec 2026:** 113 commits, 51 of whose messages record a `/code-review` result; 545
-pytest tests; 24 clarify questions across five specs.
+**As of 26 Dec 2026:** 124 commits, 56 of whose messages record a `/code-review` result; 549
+pytest tests and 16 page tests; 24 clarify questions across five specs (Spec 006 skipped
+clarify by decision: its spec had no open questions).
 
 [YOUR WORDS: one or two sentences on your overall approach, for example that you drove the work
 spec by spec and read every diff before it was committed.]
@@ -34,6 +35,8 @@ spec by spec and read every diff before it was committed.]
   `agent/prompt.py`) and time-of-day suggestions (`rules.meal_slot`, migration 0003, the
   test token's `clock` field), plus the eval-only language judge (`evals/judge.py`,
   `evals/calibrate_judge.py`). [YOUR WORDS]
+- Voice ordering (Spec 006): `web/src/speech.js`, `MicButton.jsx`, `SpeakerToggle.jsx`, the
+  chat wiring and `web/src/voice.test.jsx`, with the page's first test runner. [YOUR WORDS]
 - Docs: README.md, ARCHITECTURE.md, the specs, `docs/requirements-check.md`. [YOUR WORDS]
 - Commit attribution: [YOUR WORDS: check the `Co-Authored-By` lines in the history and say
   what they mean.]

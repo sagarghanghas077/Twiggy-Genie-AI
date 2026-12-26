@@ -102,9 +102,9 @@ Chrome (quickstart steps 3, 5).
 
 ## Phase 4: Polish
 
-- [ ] T030 README "Bonus features": a short Voice part (what it does, browsers, voice never orders by itself, some browsers send speech to their own service) (FR-013)
-- [ ] T031 [P] ARCHITECTURE.md: one line on the voice controls living only in the page
-- [ ] T032 Refresh the AI_USAGE.md "As of" line (commits, tests) after Spec 006
+- [X] T030 README "Bonus features": a short Voice part (what it does, browsers, voice never orders by itself, some browsers send speech to their own service) (FR-013)
+- [X] T031 [P] ARCHITECTURE.md: one line on the voice controls living only in the page
+- [X] T032 Refresh the AI_USAGE.md "As of" line (commits, tests) after Spec 006
 
 ---
 

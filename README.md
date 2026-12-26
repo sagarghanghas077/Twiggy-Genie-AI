@@ -42,7 +42,7 @@ because of them.
 
 ## Bonus features
 
-Two of the brief's bonus features (Spec 005). Every safety rule is the same in both.
+Three of the brief's bonus features (Specs 005 and 006). Every safety rule is the same in all three.
 
 **Hinglish.** Write to Genie in Hinglish and it replies in Hinglish; English gets English.
 Understanding the words is the model's job, with a few hints ("teekha" means spicy, "kam
@@ -90,6 +90,23 @@ a fixed 13:00:
 
 To try a fixed time, ask for a test token with `"clock": "01:00"` (below). How both are scored
 is under [Eval results](#the-seven-spec-005-cases-and-the-language-judge).
+
+**Voice ordering (speech in and out).** In the chat page only, with the browser's own speech
+support: no server change, no extra service, no key.
+- **Speak**: tap Speak beside the chat box and talk, in English (India) or Hindi (India). The
+  words appear in the box; nothing is sent until you press Send, so you can check or fix them
+  first. A spoken "yes" or "haan" goes through the same yes check as typed text (in Hindi the
+  browser may write "हाँ", which is on the list), and voice never places, confirms or cancels an
+  order by itself. Confirm works as before.
+- **Listen**: turn on "Read replies aloud" in the header (off by default) and each finished
+  reply is read once, including the total and delivery-time line; the half-written reply never
+  is. Reading stops when you send, tap Speak, start a new chat or turn it off.
+- **Browsers**: Chrome and Edge do both; Safari reads aloud and may listen; Firefox reads aloud
+  only. A control the browser cannot support is hidden, and the chat works as before. Chrome and
+  Edge send what you say to their own speech service to turn it into text; Twiggy Genie adds no
+  service of its own. Chrome asks for microphone permission the first time.
+- Tested by 16 component tests with fake speech in the browser (`cd web && npm test`, run in
+  CI); the microphone itself is tried by hand.
 
 ## Get a test token
 
