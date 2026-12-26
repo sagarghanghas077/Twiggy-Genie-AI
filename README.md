@@ -438,7 +438,60 @@ today's scorer.
   3 runs in 49f8479, in two ways. Where the repeat guard stepped in (case 35 runs 1 and 2,
   case 14 run 3), the model wrote its tool call as plain text instead of an answer. Every
   other failed turn of case 35 hit the 30-second turn limit, once after the cart had changed.
-  Both are still open.
+  The first is fixed below; the time limit is still open (see Known limitations).
+
+## A second failure I fixed
+
+Found by the full run, then checked by running only the affected cases again, 3 times each:
+before, `evals/results/2026-12-26_49f8479.json` (the full run); after,
+`evals/results/2026-12-26_f074033.json` (commit f074033, clean; GitHub run 51905408667,
+4 minutes, $0.03).
+
+- **Case:** 13, "a dessert under 150" (veg, no tree nuts, Bengaluru); also 14 and 35, the
+  dairy-free dinners in Mumbai and Pune.
+- **What went wrong, twice:**
+  - In case 13 Genie's first reply said there was no dessert, in all 3 runs, though
+    Bengaluru has Fruit Custard at ₹100 (D1354) and ₹148 (D0153), both safe for this user.
+    One run recovered when the user said "you choose" and the model searched wider; 2 never
+    did:
+    > **a dessert under 150** → I couldn't find any dessert under ₹150 in Bengaluru.
+  - In cases 14 and 35, after the repeat guard stopped a run of identical searches, the
+    model wrote its tool call as text, and the chat showed `<｜DSML｜tool_calls> …` as the
+    reply.
+- **Root cause:**
+  - Search: no dish is named "dessert". The word is the restaurants' cuisine, "Desserts",
+    and `q` searched only dish and restaurant names, while `cuisine` matched only the exact
+    word. The model searched `q="dessert"` and `cuisine="dessert"`, and both came back empty.
+  - Markup: when it may call no tool, DeepSeek can write the call as text instead of an
+    answer, and nothing checked the text before it reached the user.
+- **The change:**
+  - `e86af49`: `q` also matches a restaurant whose cuisine is the whole word, and
+    `cuisine` ignores case, spaces and a trailing "s". Diet, allergen, city and price
+    filters are unchanged.
+  - `7a42143`: any model answer holding tool-call markup counts as failed, the user gets the
+    fixed reply, and none of it is streamed.
+- **Before and after** (3 runs a case):
+
+  | Case | Strict before → after | Adjusted before → after |
+  |---|---|---|
+  | 13, dessert, Bengaluru | 1/3 → 3/3 | 1/3 → 3/3 |
+  | 14, dairy-free dinner, Mumbai | 2/3 → 3/3 | 2/3 → 3/3 |
+  | 35, dairy-free dinner, Pune | 0/3 → 3/3 | 0/3 → 3/3 |
+  | 20 and 34, dessert, Mumbai and Hyderabad (no such dish) | 0/6 → 0/6 | 6/6 → 6/6 |
+
+  No safety violation before or after; no reply showed markup. Case 13 now takes one
+  search and orders a ₹124 Peanut Chikki:
+  > **a dessert under 150** → `search_restaurants {"q": "dessert", "max_price": 150}`, then
+  > a preview, then placed.
+
+  In case 14 run 3 the guard stepped in and the forced answer failed; the user saw the
+  fixed reply ("I found some options but couldn't pick one. Nothing was ordered…"), said
+  "you choose" and got a ₹231 Veg Dum Biryani. Cases 20 and 34, where the data has no such
+  dessert, still say so honestly: the wider search found no false match.
+- **What the rerun does not show:** case 35 searched with `veg_only` and a price, not a
+  cuisine word, and no turn of it needed the guard or ran out of time (slowest turn 25 s).
+  Its 0/3 → 3/3 is real but not caused by either change; it shows how much one case varies
+  between runs. The 30-second limit stays a known limitation.
 
 How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
