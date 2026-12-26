@@ -633,3 +633,59 @@ async def test_foreign_and_made_up_order_ids_get_our_code(mcp, new_user):
     assert ok(await mcp("track_order", {"order_id": order_id}, headers=owner))["status"] == (
         "PLACED"
     )
+
+
+# --- searching by a cuisine word (case 13 of the full eval run) --------------------------------
+
+
+def dish_ids(page):
+    return {d["id"] for h in page["items"] for d in h["dishes"]}
+
+
+async def test_q_dessert_finds_the_safe_desserts_under_150(mcp, new_user):
+    """Bengaluru has Fruit Custard at ₹100 (D1354) and ₹148 (D0153), safe for a tree-nut
+    allergy; no dish is named "dessert", so q has to match the restaurant's cuisine."""
+    headers = await new_user(diet="veg", allergens=["tree_nut"], city="Bengaluru")
+    args = {"q": "dessert", "max_price": 150, "limit": 100}
+    page = ok(await mcp("search_restaurants", args, headers=headers))
+    found = dish_ids(page)
+    assert found & {"D1354", "D0153"}
+    for dish_id in found:  # the safety and price filters are unchanged
+        dish = DISHES[dish_id]
+        assert dish["price"] <= 150 and "tree_nut" not in dish["allergens"]
+        assert dish["veg_type"] == "veg"
+
+
+async def test_the_cuisine_filter_ignores_case_spaces_and_a_plural(mcp, new_user):
+    headers = await new_user(diet="veg", allergens=["tree_nut"], city="Bengaluru")
+    seen = []
+    for cuisine in ("dessert", "Desserts", " DESSERT "):
+        args = {"cuisine": cuisine, "max_price": 150, "limit": 100}
+        page = ok(await mcp("search_restaurants", args, headers=headers))
+        assert page["items"] and all(h["cuisine"] == "Desserts" for h in page["items"])
+        seen.append({h["id"] for h in page["items"]})
+    assert seen[0] == seen[1] == seen[2]
+
+
+async def test_mumbai_still_has_no_dessert_under_150(mcp, new_user):
+    headers = await new_user(diet="veg", allergens=["tree_nut"], city="Mumbai")
+    for args in ({"q": "dessert", "max_price": 150}, {"cuisine": "dessert", "max_price": 150}):
+        page = ok(await mcp("search_restaurants", args, headers=headers))
+        assert page["items"] == [] and page["total"] == 0, args
+
+
+async def test_q_matches_a_cuisine_only_as_the_whole_word(mcp, new_user):
+    headers = await new_user(diet="nonveg", city="Bengaluru")
+    page = ok(await mcp("search_restaurants", {"q": "food", "limit": 100}, headers=headers))
+    for hit in page["items"]:  # "food" is part of "Street Food" and "Seafood", not a cuisine
+        assert "food" in hit["name"].lower() or any(
+            "food" in d["name"].lower() for d in hit["dishes"]
+        )
+
+
+async def test_a_menu_search_ignores_the_cuisine(mcp, new_user):
+    biryani_place = next(r for r in RESTAURANTS.values() if r["cuisine"] == "Biryani")
+    headers = await new_user(diet="nonveg", city=biryani_place["city"])
+    args = {"restaurant_id": biryani_place["id"], "q": "biryani"}
+    menu = ok(await mcp("get_menu", args, headers=headers))
+    assert menu["dishes"] and all("biryani" in d["name"].lower() for d in menu["dishes"])

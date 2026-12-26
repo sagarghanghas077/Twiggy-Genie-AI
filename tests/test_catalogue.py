@@ -260,3 +260,11 @@ async def test_huge_max_price_is_422_not_500(client, new_user):
     headers = await new_user(diet="nonveg", city="Bengaluru")
     r = await client.get("/api/dishes", headers=headers, params={"max_price": 10_000_000_000})
     assert r.status_code == 422
+
+
+async def test_dishes_named_by_the_word_come_before_the_rest_of_the_cuisine(client, new_user):
+    headers = await new_user(diet="nonveg", city="Hyderabad")
+    r = await client.get("/api/dishes", params={"q": "biryani", "limit": 100}, headers=headers)
+    names = [d["name"].lower() for d in r.json()["items"]]
+    named = ["biryani" in n for n in names]
+    assert any(named) and named == sorted(named, reverse=True)  # all True before any False

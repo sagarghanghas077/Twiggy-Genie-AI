@@ -120,6 +120,22 @@ def dish_view(user: User, dish: Dish, restaurant: Restaurant, position) -> schem
     )
 
 
+def _plain_text(word: str) -> str:
+    """A cuisine word with case, surrounding spaces and a trailing "s" ignored."""
+    return word.strip().lower().rstrip("s")
+
+
+def _plain(column):
+    """_plain_text in SQL."""
+    return func.rtrim(func.lower(func.trim(column)), "s")
+
+
+def _name_first(q: str | None):
+    """Sort key: dishes whose name holds the free text first, then by rating, then id."""
+    text = (q or "").casefold()
+    return lambda d: (not (text and text in d.name.casefold()), -d.rating, d.id)
+
+
 async def _matching(
     session: AsyncSession,
     user: User,
@@ -139,11 +155,12 @@ async def _matching(
         stmt = stmt.where(Restaurant.city == (p.city or user.city))
     if p.q:
         like = "%" + p.q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-        stmt = stmt.where(
-            or_(Dish.name.ilike(like, escape="\\"), Restaurant.name.ilike(like, escape="\\"))
-        )
-    if p.cuisine:
-        stmt = stmt.where(func.lower(Restaurant.cuisine) == p.cuisine.strip().lower())
+        named = [Dish.name.ilike(like, escape="\\"), Restaurant.name.ilike(like, escape="\\")]
+        if not restaurant_id:  # a whole cuisine word too: no dish is named "dessert"
+            named.append(_plain(Restaurant.cuisine) == _plain_text(p.q))
+        stmt = stmt.where(or_(*named))
+    if p.cuisine:  # "dessert", "Desserts" and " DESSERT " all match "Desserts"
+        stmt = stmt.where(_plain(Restaurant.cuisine) == _plain_text(p.cuisine))
     if p.max_price is not None:
         stmt = stmt.where(Dish.price <= p.max_price)
     if p.min_rating is not None:
@@ -172,6 +189,8 @@ async def search_dishes(
     session: AsyncSession, user: User, p: schemas.SearchParams
 ) -> schemas.DishPage:
     found = await _matching(session, user, p)
+    fit = _name_first(p.q)  # a cuisine word matches whole restaurants: named dishes first
+    found.sort(key=lambda pair: fit(pair[0]))
     page = found[p.offset : p.offset + p.limit]
     return schemas.DishPage(items=[view for view, _ in page], total=len(found))
 
@@ -203,11 +222,7 @@ async def search_restaurants(
     ordered = sorted(hits.values(), key=lambda h: (-h["rating"], h["id"]))
     page = ordered[p.offset : p.offset + p.limit]
     if top_dishes:
-        text = (p.q or "").casefold()
-
-        def fit(d: schemas.DishOut):
-            return (not (text and text in d.name.casefold()), -d.rating, d.id)
-
+        fit = _name_first(p.q)
         return schemas.McpRestaurantPage(
             items=[
                 schemas.RestaurantHitWithDishes(
