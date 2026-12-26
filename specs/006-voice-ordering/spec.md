@@ -101,7 +101,8 @@ usable without it, so it comes second.
   chat box (after any text already there) and MUST NOT be sent automatically. Tapping again, or
   the end of speech, MUST stop listening.
 - **FR-003**: A language switch next to the mic MUST offer English (India) and Hindi (India),
-  default English (India); it applies to listening and, when set to Hindi, to reading aloud.
+  default English (India); it applies to listening. Reading aloud uses Hindi (India) when a
+  reply is mostly Devanagari and English (India) otherwise (changed 26 Dec after the live test).
 - **FR-004**: Sending recognised text MUST use exactly the same path as typed text. Voice MUST
   NOT place, confirm or cancel an order by itself; the yes, vague and cancel checks stay in
   server code, unchanged.

@@ -223,14 +223,16 @@ alone, so nothing is kept between requests and any instance can answer.
   function feeds the cancel check.
   - an exact yes (`yes`, `y`, `yes please`, `confirm`, `place it`, `place the order`,
     `ok place it`; in Hinglish `haan`, `han`, `haa`, `ha`, `haan ji`, `ji haan`, `kar do`,
-    `order kar do`, `confirm karo`, `theek hai order karo`, `हाँ`, `हां`, `हाँ जी`), or the
+    `order kar do`, `confirm karo`, `theek hai order karo`, `हाँ`, `हां`, `हाँ जी`; and `यस`,
+    `यस प्लीज़`, as Chrome's Hindi voice input writes "yes"), or the
     Confirm button with the open preview's id: code places it through
     its own MCP client, with no model call;
   - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,
     `alright`, `go ahead`, `why not`, `theek hai`, `ok ji`): the fixed reply "Shall I place it? Reply yes (or haan) or tap
     Confirm.", and the preview stays open;
   - anything else ("yes, make it two", "no wait", a question): the preview closes and the
-    message goes to the model.
+    message goes to the model, with a fact from code for that turn only: nothing was ordered,
+    and the earlier card can no longer be confirmed. Code never reads the reply's words.
 
   Above 2,000 rupees the first yes gets a second card, and only a second yes places. An expired
   preview or a changed cart places nothing and shows a fresh card. If placing fails in a way a

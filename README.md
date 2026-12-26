@@ -48,7 +48,7 @@ Three of the brief's bonus features (Specs 005 and 006). Every safety rule is th
 Understanding the words is the model's job, with a few hints ("teekha" means spicy, "kam
 teekha" mild, "ke andar" under). Placing and cancelling stay in code, on fixed lists, now with
 Hinglish words: "haan", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo", "theek
-hai order karo", and "हाँ" or "हां" in Devanagari, place the order on the card; "theek hai" or
+hai order karo", and "हाँ", "हां" or "यस" in Devanagari, place the order on the card; "theek hai" or
 "ok ji" alone gets the "Shall I place it?" reply; "nahi", "ruko" or "haan but ek aur add karo"
 never place anything. "order cancel kar do", "cancel karo" or "order mat bhejo" let Genie
 cancel an order, at most one a turn, and "cancel mat karo" does not. Messages are compared after
@@ -95,17 +95,20 @@ is under [Eval results](#the-seven-spec-005-cases-and-the-language-judge).
 support: no server change, no extra service, no key.
 - **Speak**: tap Speak beside the chat box and talk, in English (India) or Hindi (India). The
   words appear in the box; nothing is sent until you press Send, so you can check or fix them
-  first. A spoken "yes" or "haan" goes through the same yes check as typed text (in Hindi the
-  browser may write "हाँ", which is on the list), and voice never places, confirms or cancels an
-  order by itself. Confirm works as before.
+  first. A spoken "yes" or "haan" goes through the same yes check as typed text (in Hindi
+  Chrome writes them as "यस" and "हाँ", both on the list), and voice never places, confirms or
+  cancels an order by itself. Confirm works as before.
 - **Listen**: turn on "Read replies aloud" in the header (off by default) and each finished
   reply is read once, including the total and delivery-time line; the half-written reply never
-  is. Reading stops when you send, tap Speak, start a new chat or turn it off.
+  is. It reads words only: no emoji, dish codes or order ids, and "₹272" as "272 rupees".
+  The voice follows each reply's script: Hindi (India) when it is mostly Devanagari, English
+  (India) otherwise, which also suits Hinglish. Reading stops when you send, tap Speak, start
+  a new chat or turn it off.
 - **Browsers**: Chrome and Edge do both; Safari reads aloud and may listen; Firefox reads aloud
   only. A control the browser cannot support is hidden, and the chat works as before. Chrome and
   Edge send what you say to their own speech service to turn it into text; Twiggy Genie adds no
   service of its own. Chrome asks for microphone permission the first time.
-- Tested by 16 component tests with fake speech in the browser (`cd web && npm test`, run in
+- Tested by 39 component tests with fake speech in the browser (`cd web && npm test`, run in
   CI); the microphone itself is tried by hand.
 
 ## Get a test token
@@ -331,6 +334,10 @@ depend on addresses and always hold.
   naming a dish or cuisine works (8 of 15 runs in the last check, all safe). The next step
   would be for code to apply the user's price limit to every search itself; we chose not to
   change search behaviour the day before the deadline.
+- **Voice depends on the browser.** Speech is turned into text by the browser's own service, so
+  how well it hears Hinglish varies, and Chrome on Android can occasionally repeat part of a
+  phrase. The words always appear in the box first and are sent only when you press Send, so
+  check them and fix any mistake.
 - **The fallback model is not tested live.** `GENIE_FALLBACK_*` is built and tested with a
   scripted model, but no second provider key is set on Render, so a failover has not been
   tried against a real one (Spec 003 T043).

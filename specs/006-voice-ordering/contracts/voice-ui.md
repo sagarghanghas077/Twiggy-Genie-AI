@@ -18,7 +18,8 @@ What the tests and users can rely on. Names are the accessible names the tests q
 ## Speaker toggle (in the header)
 - Shown only when `canSpeak`. A `button` named "Read replies aloud", `aria-pressed` false by
   default.
-- On: after each turn ends, the final reply (or error text) is read once in the voice language.
+- On: after each turn ends, the final reply (or error text) is read once, in Hindi (India)
+  when the reply is mostly Devanagari, otherwise English (India).
 - Off, or a new message, mic tap or new chat: reading stops at once.
 
 ## Unchanged

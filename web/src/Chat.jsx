@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { events } from "./api.js";
-import MicButton from "./MicButton.jsx";
+import { ArrowIcon, Bowl, Mark } from "./Art.jsx";
+import MicButton, { VoiceLanguage } from "./MicButton.jsx";
+import OrderCard from "./OrderCard.jsx";
 import { say, stopSpeaking } from "./speech.js";
 import PreviewCard from "./PreviewCard.jsx";
 import ToolTrace from "./ToolTrace.jsx";
 
-const STATUS = {
-  PLACED: "Order placed.",
-  ACCEPTED: "The restaurant accepted your order.",
-  PREPARING: "Your food is being prepared.",
-  OUT_FOR_DELIVERY: "Your food is on its way.",
-  DELIVERED: "Delivered. Enjoy your meal.",
-  CANCELLED: "This order was cancelled.",
-};
+const EXAMPLES = ["something spicy under 300 that arrives in 30 minutes", "a light lunch, no dairy", "where is my last order?"];
+const clock = () => new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
 let nextId = 0;
 
-export default function Chat({ onTurn, speak = false }) {
+// `bar`, when given, sits between the log and the box (the phone's cart bar).
+export default function Chat({ onTurn, speak = false, bar = null }) {
   const [messages, setMessages] = useState([]);
   const [conversation, setConversation] = useState(null);
   const [openId, setOpenId] = useState(null); // the preview a Confirm press may place
@@ -54,22 +51,24 @@ export default function Chat({ onTurn, speak = false }) {
   };
   const change = (id, f) => setMessages((all) => all.map((m) => (m.id === id ? f(m) : m)));
 
-  // Order status pushed by the server until delivered or cancelled (FR-017a).
-  async function follow(orderId) {
+  // Order status pushed by the server until delivered or cancelled (FR-017a); it moves the
+  // order card in message `id` along its steps.
+  async function follow(id, orderId) {
+    const order = (f) => change(id, (m) => ({ ...m, order: f(m.order) }));
     const stop = new AbortController();
     streams.current.add(stop);
     let final = false; // DELIVERED or CANCELLED arrived
     try {
       for await (const { event, data } of events(`/api/orders/${orderId}/events`, null, stop.signal)) {
         if (event !== "status") break; // an error event: the order went away
-        add({ who: "status", text: STATUS[data.status] ?? data.status });
+        order((o) => ({ ...o, status: data.status, times: { ...o.times, [data.status]: clock() } }));
         final = ["DELIVERED", "CANCELLED"].includes(data.status);
       }
     } catch {
       // reported below
     } finally {
       if (!final && !stop.signal.aborted) {
-        add({ who: "status", text: "Live status stopped; ask Genie where your order is." });
+        order((o) => ({ ...o, stopped: true }));
       }
       streams.current.delete(stop);
     }
@@ -78,6 +77,8 @@ export default function Chat({ onTurn, speak = false }) {
   async function turn(body, shown) {
     setBusy(true);
     stopSpeaking(); // a new message: stop reading the last reply
+    sent.current += 1; // and stop the mic (Send or Confirm); late words are dropped
+    setRound((n) => n + 1);
     let said = ""; // the final text of this turn, read aloud when the speaker is on
     add({ who: "you", text: shown });
     const reply = add({ who: "genie", text: "", pending: true });
@@ -101,7 +102,10 @@ export default function Chat({ onTurn, speak = false }) {
           change(reply, (m) => ({ ...m, text: data.reply, tools: data.tool_calls, preview: data.preview, pending: false }));
           setConversation(data.conversation_id);
           setOpenId(data.open_preview_id); // the server says which preview a yes would place
-          if (data.order) follow(data.order.id);
+          if (data.order) {
+            change(reply, (m) => ({ ...m, order: { ...data.order, times: {} } }));
+            follow(reply, data.order.id);
+          }
         }
       }
       if (!ended) throw new Error("The connection dropped before Genie finished. Check the cart.");
@@ -120,7 +124,7 @@ export default function Chat({ onTurn, speak = false }) {
       onTurn();
       if (speakNow.current && said && onScreen.current) {
         try {
-          say(said, voiceLang); // once, never the streamed draft
+          say(said); // once, never the streamed draft; the voice follows the reply's script
         } catch {
           // a browser that cannot speak after all: the chat goes on without voice
         }
@@ -128,6 +132,9 @@ export default function Chat({ onTurn, speak = false }) {
     }
   }
 
+  function ask(message) {
+    if (!busy) turn({ message }, message); // an example: whatever is typed stays in the box
+  }
   function submit(e) {
     e.preventDefault();
     const message = text.trim();
@@ -136,11 +143,24 @@ export default function Chat({ onTurn, speak = false }) {
     turn({ message }, message);
   }
 
-  // Spoken words join what is already typed; the box limit applies as it does to typing.
-  const heard = (words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
+  // Spoken words join what is already typed; the box limit applies as it does to typing. Words
+  // that arrive after a Send or New chat (the mic can take a moment to close) are dropped.
+  const sent = useRef(0); // counts Sends and New chats
+  const [round, setRound] = useState(0); // the same count, as the mic's key: a new one stops it
+  const listenedAt = useRef(0); // the count when listening started
+  function listening() {
+    stopSpeaking();
+    listenedAt.current = sent.current;
+  }
+  function heard(words) {
+    if (listenedAt.current !== sent.current) return;
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
+  }
 
   function restart() {
     stopSpeaking();
+    sent.current += 1;
+    setRound((n) => n + 1);
     stopStreams();
     setMessages([]);
     setConversation(null);
@@ -150,57 +170,91 @@ export default function Chat({ onTurn, speak = false }) {
   return (
     <section className="chat">
       <div className="log" aria-live="polite">
-        {!messages.length && (
-          <div className="hello">
-            <p>Ask for food the way you would ask a friend. For example:</p>
-            <ul>
-              <li>something spicy under 300 that arrives in 30 minutes</li>
-              <li>a light lunch, no dairy</li>
-              <li>where is my last order?</li>
-            </ul>
-          </div>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className={`msg ${m.who}${m.pending ? " pending" : ""}`}>
-            {m.text && <p>{m.text}</p>}
-            {m.pending && !m.text && <p className="faded">Genie is working…</p>}
-            <ToolTrace calls={m.tools} />
-            {m.preview && (
-              <PreviewCard
-                preview={m.preview}
-                canConfirm={!busy && m.preview.confirmation_id === openId}
-                onConfirm={(id) => turn({ confirm: id }, "Confirm")}
-              />
-            )}
-          </div>
-        ))}
-        <div ref={end} />
+        <div className="lane">
+          {!messages.length && (
+            <div className="hello">
+              <Bowl color="#e2a400" kind="swirl" size={88} />
+              <h2>What are you hungry for?</h2>
+              <p className="muted">Ask for food the way you would ask a friend. For example:</p>
+              <div className="ex">
+                {EXAMPLES.map((t) => (
+                  <button key={t} type="button" disabled={busy} onClick={() => ask(t)}>
+                    {t}
+                    <ArrowIcon />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.map((m) =>
+            m.who === "you" ? (
+              <p key={m.id} className="you">
+                {m.text}
+              </p>
+            ) : (
+              <div key={m.id} className="gen">
+                <div className="av">
+                  <Mark size={20} />
+                </div>
+                <div>
+                  {m.text && <p className="said">{m.text}</p>}
+                  {m.pending && !m.text && (
+                    <p>
+                      <b>Genie is working…</b>
+                      <span className="dots" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </p>
+                  )}
+                  {m.preview && (
+                    <PreviewCard
+                      preview={m.preview}
+                      canConfirm={!busy && m.preview.confirmation_id === openId}
+                      onConfirm={(id) => turn({ confirm: id }, "Confirm")}
+                    />
+                  )}
+                  {m.order && <OrderCard order={m.order} />}
+                  <ToolTrace calls={m.tools} />
+                </div>
+              </div>
+            ),
+          )}
+          <div ref={end} />
+        </div>
       </div>
-      <form className="say" onSubmit={submit}>
-        <label className="sr" htmlFor="say">
-          Message Genie
-        </label>
-        <input
-          id="say"
-          autoComplete="off"
-          maxLength={1000}
-          placeholder="What would you like to eat?"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <MicButton lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} onStart={stopSpeaking} />
-        <button type="submit" disabled={busy || !text.trim()}>
-          Send
-        </button>
-        <button type="button" className="quiet" onClick={restart} disabled={busy}>
-          New chat
-        </button>
+      {bar}
+      <form className="comp" onSubmit={submit}>
+        {voiceNote && (
+          <p role="status" className="voice-note">
+            {voiceNote}
+          </p>
+        )}
+        <div className="say">
+          <MicButton key={round} lang={voiceLang} onText={heard} onNote={setVoiceNote} onStart={listening} />
+          <label className="sr" htmlFor="say">
+            Message Genie
+          </label>
+          <input
+            id="say"
+            autoComplete="off"
+            maxLength={1000}
+            placeholder="What would you like to eat?"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button type="submit" className="btn" disabled={busy || !text.trim()}>
+            Send
+          </button>
+        </div>
+        <div className="under">
+          <VoiceLanguage lang={voiceLang} onLang={setVoiceLang} />
+          <button type="button" className="new" onClick={restart} disabled={busy}>
+            New chat
+          </button>
+        </div>
       </form>
-      {voiceNote && (
-        <p role="status" className="faded voice-note">
-          {voiceNote}
-        </p>
-      )}
     </section>
   );
 }

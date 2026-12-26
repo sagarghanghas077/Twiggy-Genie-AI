@@ -19,6 +19,9 @@ YES = {
     "yes", "y", "yes please", "confirm", "place it", "place the order", "ok place it",
     "haan", "han", "haa", "ha", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo",
     "theek hai order karo", "हाँ", "हां", "हाँ जी",
+    # a spoken "yes" as Chrome's Hindi (India) recogniser writes it; ज़ in the decomposed form
+    # normalise() gives (NFC keeps it as ज plus the nukta sign), and without the nukta
+    "यस", "यस प्लीज\u093c", "यस प्लीज",
 }  # fmt: skip
 VAGUE = {
     "sure", "ok", "okay", "go for it", "do it", "sounds good", "fine", "alright", "go ahead",
@@ -60,6 +63,15 @@ def normalise(text: str) -> str:
         for c in text
     )  # fmt: skip
     return re.sub(r"\bkardo\b", "kar do", " ".join(kept.split()))
+
+
+# Told to the model, for that turn only, when a message closes an open preview without a yes:
+# a live "यस" closed the card, and the reply claimed the order was confirmed (26 Dec 2026).
+PREVIEW_CLOSED = (
+    "Fact from the app: nothing was ordered. The user's last message was not a clear yes, so "
+    "the earlier order preview was closed and can no longer be confirmed. If they still want "
+    "to order, call preview_order for a new card and ask them to check it."
+)
 
 
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:

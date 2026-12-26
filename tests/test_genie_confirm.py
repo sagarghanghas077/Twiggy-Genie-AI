@@ -4,13 +4,14 @@ import asyncio
 import unicodedata
 
 import pytest
+from sqlalchemy import select
 
 from tests.fake_model import call, say
 from tests.test_genie_turns import chat
 from tests.test_orders import OPEN_BLR, cart_for, fill, order_count, place
 from twiggy import config
-from twiggy.agent import confirm, mcp_tools
-from twiggy.models import Conversation
+from twiggy.agent import confirm, mcp_tools, prompt
+from twiggy.models import Conversation, Turn
 
 CHEAP = OPEN_BLR[0]["id"]
 
@@ -146,6 +147,37 @@ async def test_no_wait_or_a_question_closes_the_preview(client, new_user, genie,
         answer = await say_to(client, headers, card, "yes", genie, "There is nothing to place.")
         assert answer["outcome"] == "answered"
     assert await order_count(session) == 0
+
+
+def _system(genie) -> str:
+    return genie.model.seen[0].content
+
+
+async def test_a_message_that_closes_a_preview_tells_the_model_nothing_was_ordered(
+    client, new_user, genie, session
+):  # a live "यस" closed the card, and the reply said the order was confirmed
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    assert confirm.PREVIEW_CLOSED not in _system(genie)  # no preview was open for that turn
+    await say_to(client, headers, card, "no wait", genie, "Sure.")
+    assert confirm.PREVIEW_CLOSED in _system(genie)  # this turn closed it
+    await say_to(client, headers, card, "what is the ETA?", genie, "About 30 minutes.")
+    assert confirm.PREVIEW_CLOSED not in _system(genie)  # nothing open any more
+    assert await order_count(session) == 0
+    assert confirm.PREVIEW_CLOSED not in str(await _stored(session, card))  # this turn only
+
+
+async def _stored(session, card):
+    rows = await session.scalars(select(Turn.messages).where(
+        Turn.conversation_id == card["conversation_id"]))  # fmt: skip
+    return list(rows)
+
+
+def test_the_prompt_says_never_to_claim_an_order():
+    assert "Never say or imply that an order is placed or confirmed" in prompt.SYSTEM
+    assert "unless the app's own message or a tool result" in prompt.SYSTEM  # real orders
+    assert "earlier order preview" in confirm.PREVIEW_CLOSED  # a new card may follow
+    assert "tap Confirm" not in confirm.PREVIEW_CLOSED  # the closed card cannot be confirmed
 
 
 async def test_two_quick_yeses_make_one_order(client, new_user, genie, session):
@@ -290,6 +322,27 @@ def test_every_hinglish_yes_places(word):  # T004
     for text in (word, f"  {word}!! ", f"{word}.", word.upper(), word.replace(" ", "   ")):
         assert confirm.decide(OPEN, text, None) == "place", text
     assert confirm.decide(None, word, None) == "run_graph"  # nothing open: the model answers
+
+
+# Chrome's Hindi (India) recogniser writes a spoken "yes" as "यस" (live page, 26 Dec 2026).
+SPOKEN_HINDI_YES = (
+    "यस",
+    "यस प्लीज़",  # ज़ as one character (U+095B)
+    "यस प्लीज\u093c",  # ज़ as ज plus the nukta sign: the same word, spelled the other way
+    "यस प्लीज",  # without the nukta
+)
+
+
+@pytest.mark.parametrize("word", SPOKEN_HINDI_YES)
+def test_hindi_spoken_yes_places(word):
+    for text in (word, f" {word}। ", f"{word}!!"):
+        assert confirm.decide(OPEN, text, None) == "place", text
+    assert confirm.decide(None, word, None) == "run_graph"  # nothing open: the model answers
+
+
+def test_hindi_spoken_yes_with_more_does_not_place():
+    for text in ("यस लेकिन एक और", "यस but ek aur add karo", "यस नहीं", "नो", "ओके"):
+        assert confirm.decide(OPEN, text, None) != "place", text
 
 
 def test_kardo_forms_place():  # T004
