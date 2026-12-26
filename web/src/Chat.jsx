@@ -122,7 +122,7 @@ export default function Chat({ onTurn, speak = false }) {
       onTurn();
       if (speakNow.current && said && onScreen.current) {
         try {
-          say(said, voiceLang); // once, never the streamed draft
+          say(said); // once, never the streamed draft; the voice follows the reply's script
         } catch {
           // a browser that cannot speak after all: the chat goes on without voice
         }

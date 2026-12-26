@@ -292,6 +292,27 @@ def test_every_hinglish_yes_places(word):  # T004
     assert confirm.decide(None, word, None) == "run_graph"  # nothing open: the model answers
 
 
+# Chrome's Hindi (India) recogniser writes a spoken "yes" as "यस" (live page, 26 Dec 2026).
+SPOKEN_HINDI_YES = (
+    "यस",
+    "यस प्लीज़",  # ज़ as one character (U+095B)
+    "यस प्लीज\u093c",  # ज़ as ज plus the nukta sign: the same word, spelled the other way
+    "यस प्लीज",  # without the nukta
+)
+
+
+@pytest.mark.parametrize("word", SPOKEN_HINDI_YES)
+def test_hindi_spoken_yes_places(word):
+    for text in (word, f" {word}। ", f"{word}!!"):
+        assert confirm.decide(OPEN, text, None) == "place", text
+    assert confirm.decide(None, word, None) == "run_graph"  # nothing open: the model answers
+
+
+def test_hindi_spoken_yes_with_more_does_not_place():
+    for text in ("यस लेकिन एक और", "यस but ek aur add karo", "यस नहीं", "नो", "ओके"):
+        assert confirm.decide(OPEN, text, None) != "place", text
+
+
 def test_kardo_forms_place():  # T004
     for text in ("kardo", "order kardo", "Order KarDo!"):
         assert confirm.decide(OPEN, text, None) == "place", text

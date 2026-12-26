@@ -73,11 +73,19 @@ export function speakable(text) {
     .trim();
 }
 
-export function say(text, lang) {
+// The voice follows the reply's own script: Hindi (India) when most letters are Devanagari,
+// English (India) otherwise, which also reads Hinglish written in Latin letters.
+export function voiceFor(text) {
+  const devanagari = (text.match(/\p{Script=Devanagari}/gu) || []).length;
+  const latin = (text.match(/\p{Script=Latin}/gu) || []).length;
+  return devanagari > latin ? "hi-IN" : "en-IN";
+}
+
+export function say(text) {
   stopSpeaking();
   const words = speakable(text);
   if (!words) return;
   const u = new window.SpeechSynthesisUtterance(words);
-  u.lang = lang;
+  u.lang = voiceFor(words);
   window.speechSynthesis.speak(u);
 }

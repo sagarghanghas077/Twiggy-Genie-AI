@@ -19,6 +19,9 @@ YES = {
     "yes", "y", "yes please", "confirm", "place it", "place the order", "ok place it",
     "haan", "han", "haa", "ha", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo",
     "theek hai order karo", "हाँ", "हां", "हाँ जी",
+    # a spoken "yes" as Chrome's Hindi (India) recogniser writes it; ज़ in the decomposed form
+    # normalise() gives (NFC keeps it as ज plus the nukta sign), and without the nukta
+    "यस", "यस प्लीज\u093c", "यस प्लीज",
 }  # fmt: skip
 VAGUE = {
     "sure", "ok", "okay", "go for it", "do it", "sounds good", "fine", "alright", "go ahead",

@@ -223,7 +223,8 @@ alone, so nothing is kept between requests and any instance can answer.
   function feeds the cancel check.
   - an exact yes (`yes`, `y`, `yes please`, `confirm`, `place it`, `place the order`,
     `ok place it`; in Hinglish `haan`, `han`, `haa`, `ha`, `haan ji`, `ji haan`, `kar do`,
-    `order kar do`, `confirm karo`, `theek hai order karo`, `हाँ`, `हां`, `हाँ जी`), or the
+    `order kar do`, `confirm karo`, `theek hai order karo`, `हाँ`, `हां`, `हाँ जी`; and `यस`,
+    `यस प्लीज़`, as Chrome's Hindi voice input writes "yes"), or the
     Confirm button with the open preview's id: code places it through
     its own MCP client, with no model call;
   - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,

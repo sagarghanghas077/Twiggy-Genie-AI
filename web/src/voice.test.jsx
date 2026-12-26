@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { events } from "./api.js";
 import App from "./App.jsx";
 import Chat from "./Chat.jsx";
-import { speakable } from "./speech.js";
+import { speakable, voiceFor } from "./speech.js";
 
 const USER = { name: "Asha", email: "a@example.com", diet: "veg", allergens: [], city: "Bengaluru", budget: null };
 vi.mock("./api.js", () => ({
@@ -300,14 +300,27 @@ test("a turn that fails reads its error text once", async () => {
   expect(spoken()).toEqual([["Sorry, I could not answer just now.", "en-IN"]]);
 });
 
-test("replies are read in Hindi when the voice language is Hindi", async () => {
+test.each([
+  ["आपका ऑर्डर कन्फर्म हो गया — Kadai Paneer, Tadka Cafe 73 से।", "hi-IN"], // mostly Devanagari
+  ["Kadai Paneer add ho gaya, 300 ke andar. Card check karke haan bolo.", "en-IN"], // Hinglish
+  ["Added Kadai Paneer (Regular), ₹272.", "en-IN"],
+  ["Added पनीर, Tadka Cafe 73, under 300.", "en-IN"], // a Hindi word, mostly Latin letters
+  ["₹272 🎉", "en-IN"], // no letters
+])("the voice for %j is %s", (text, lang) => {
+  expect(voiceFor(text)).toBe(lang);
+});
+
+test("the reading voice follows the reply's script, not the mic's language", async () => {
   withSpeaker();
   window.webkitSpeechRecognition = FakeRecognition;
+  streams({ event: "done", data: { reply: "ऑर्डर तैयार है", tool_calls: [], conversation_id: "c1" } });
   await signedIn();
-  fireEvent.click(toggle());
+  fireEvent.click(toggle()); // the mic stays on English (India)
+  await ask("haan");
+  streams({ event: "done", data: { reply: "Added Kadai Paneer", tool_calls: [], conversation_id: "c1" } });
   fireEvent.change(screen.getByLabelText("Voice language"), { target: { value: "hi-IN" } });
   await ask("haan");
-  expect(spoken()).toEqual([["ok", "hi-IN"]]);
+  expect(spoken()).toEqual([["ऑर्डर तैयार है", "hi-IN"], ["Added Kadai Paneer", "en-IN"]]);
 });
 
 test("reading stops on Send, the mic, New chat and turning the speaker off", async () => {
