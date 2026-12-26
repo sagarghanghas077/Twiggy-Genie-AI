@@ -3,6 +3,9 @@
 A skeleton drafted by Claude Code from the git history, the specs and the project rules. Every
 [YOUR WORDS] is mine to write; nothing here is final until I have.
 
+**As of 26 Dec 2026:** 113 commits, 51 of whose messages record a `/code-review` result; 545
+pytest tests; 24 clarify questions across five specs.
+
 [YOUR WORDS: one or two sentences on your overall approach, for example that you drove the work
 spec by spec and read every diff before it was committed.]
 
@@ -14,8 +17,8 @@ spec by spec and read every diff before it was committed.]
 - **Spec Kit** (`.specify/`, the `speckit-*` commands): each spec went specify → clarify → plan
   → tasks → analyze → implement → converge. Claude drafted each artifact; I answered the
   clarify questions and approved the plans.
-- **`/code-review`**: run on the diff before each commit; 38 of the 89 commit messages record
-  its result and what was fixed or left.
+- **`/code-review`**: run on the diff before each commit; the commit messages record its result
+  and what was fixed or left (count in the "As of" line above).
 - [YOUR WORDS: any other tool you used, such as ChatGPT or Copilot, or "none".]
 
 **Which parts**
@@ -27,24 +30,31 @@ spec by spec and read every diff before it was committed.]
   page in `web/`. [YOUR WORDS]
 - Evals (Spec 004): `evals/run.py`, `evals/score.py`, `evals/live_check.py`, the workflows.
   [YOUR WORDS]
+- Bonus features (Spec 005): Hinglish (`agent/confirm.py`, `agent/mcp_tools.py`,
+  `agent/prompt.py`) and time-of-day suggestions (`rules.meal_slot`, migration 0003, the
+  test token's `clock` field), plus the eval-only language judge (`evals/judge.py`,
+  `evals/calibrate_judge.py`). [YOUR WORDS]
 - Docs: README.md, ARCHITECTURE.md, the specs, `docs/requirements-check.md`. [YOUR WORDS]
 - Commit attribution: [YOUR WORDS: check the `Co-Authored-By` lines in the history and say
   what they mean.]
 
 ## How I checked it
 
-- **Rules in code, proven by tests:** 437 pytest tests against a real Postgres, run before
-  every commit; ruff clean. [YOUR WORDS: which tests you read closely, for example the
-  allergen, ₹2,000 and confirmation-id ones.]
+- **Rules in code, proven by tests:** pytest against a real Postgres (count above), run before
+  every commit and again in CI on every push; ruff clean. [YOUR WORDS: which tests you read
+  closely, for example the allergen, ₹2,000 and confirmation-id ones.]
 - **Live checks:** `evals/live_check.py` runs the audit items against the live link (latest:
   24 of 24 on `main`). [YOUR WORDS: what you checked by hand, such as MCP Inspector on
   23 Dec and the web page.]
 - **Evals:** 28 of the 40 intents end to end on the live link; strict and adjusted scores, every
-  safety violation listed (README "Eval results"). [YOUR WORDS: how you read the failures.]
+  safety violation listed (README "Eval results"). Seven extra cases cover the Spec 005
+  features; whether a reply is Hinglish is graded by a separate model, which I had calibrated
+  first on replies of known language (117 of 120 right) before its verdicts counted.
+  [YOUR WORDS: how you read the failures.]
 - **Reviews:** `/code-review` on each diff; findings fixed or left with a reason in the
   commit message, for example the repeat guard (two findings fixed) and the hourly
   test-token limit (log flood fixed at my request).
-- **Clarify sessions:** 20 questions across the four specs, each answered by me and written
+- **Clarify sessions:** every question (count above) answered by me and written
   into the spec (the "Clarifications" section of each `spec.md`). [YOUR WORDS: one or two you
   thought hardest about.]
 - **Live tests I asked for before turning a feature on:** the per-address limit was switched
@@ -66,6 +76,9 @@ spec by spec and read every diff before it was committed.]
   $1.00 when the eval docs said $2.00. [YOUR WORDS]
 - **The hourly test-token limit:** 150, not the 60 first written, so a full eval run plus a
   live check fits. [YOUR WORDS]
+- **A model never decides a yes or a cancel:** for Hinglish, placing and cancelling stayed on
+  fixed word lists in code; a model judges only the eval's language check (Spec 005).
+  [YOUR WORDS]
 - **Freezing the cancel guard:** after seven `/code-review` rounds on the cancel guard, I
   froze it: I accepted that a genuine cancel request is sometimes refused (the user just asks
   again, as README "Known limitations" says) and moved on to the evals. [YOUR WORDS: your

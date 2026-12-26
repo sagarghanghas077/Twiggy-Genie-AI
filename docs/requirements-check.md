@@ -8,6 +8,8 @@ Live evidence comes from:
   passed (`evals/live_check.py`, workflow `live-check.yml`)
 - **eval run:** `evals/results/2026-12-25_00e8cc6.json` (1 repeat, live link). The full
   3-repeat run (T024) is GitHub run 51898725945 and was still going when this was written.
+  Updated 26 Dec, after Spec 005: the latest full run is `evals/results/2026-12-26_af4c92f.json`
+  (GitHub run 51922772073): strict 77/84, adjusted 82/84, 0 violations, $0.20.
 
 "Points at risk" uses the brief's own table: auth 10, commerce 15, MCP 20, agent 20,
 guardrails 15, evals 10, engineering 10, bonus +30. It names the area and how much of it a gap
@@ -73,9 +75,9 @@ could cost, as a judgement, not a score.
 | Item | Status | Works live |
 |---|---|---|
 | Voice ordering (speech in and out) | Not done | no |
-| Hinglish | Not started (Spec 005, planned after T025) | no; `src/twiggy/agent/confirm.py:15` only notes it |
+| Hinglish | Done (Spec 005, story 1; deployed 26 Dec) | yes: live run `4f98f82`, five Hinglish cases × 3, 12 of 15 passed, 0 violations; full run `af4c92f`: 12 of 15 (hi-limit 0/3, its first turn stuck), 0 violations; "haan" places, "theek hai" asks again, "order cancel kar do" cancels once. Tests: `tests/test_genie_confirm.py`, `tests/test_genie_turns.py` |
 | Group orders from a shared link | Not done | no |
-| Suggestions by time of day or weather | Not done | no |
+| Suggestions by time of day or weather | Time of day done (Spec 005, story 2; deployed 26 Dec); weather not done | yes: live run `4f98f82`, time-lunch 3/3 and time-late 3/3 with the slot read from each stored turn, 0 violations. Tests: `tests/test_rules.py` (every slot boundary), `tests/test_eval_token.py` (the clock field) |
 
 ## 6. Engineering (10)
 
@@ -119,16 +121,15 @@ could cost, as a judgement, not a score.
 
 ## 10. Submission form
 
-- **main vs development:** `development` is 2 commits ahead of `main` (`92d3f07` README "A
-  failure I fixed", `47fc44e` Dockerfile comment). Judges read `main`, so merge before
-  submitting. T025 will add one more.
+- **main vs development:** level on 26 Dec after pull request #8 (`af4c92f`), with Spec 005
+  deployed. Merge again after any later commit: judges read `main`.
 - **"What you built, in 3 lines"** (423 characters, under 600):
 
   > Twiggy Genie lets anyone order food from an AI assistant: a FastAPI commerce API, a remote
   > MCP server (/mcp, Streamable HTTP, per-user tokens) and Genie, a React streaming chat on
   > the same ten tools. Allergen, diet, ₹2,000 and confirmation rules live in server code;
-  > LangGraph agent, Postgres, Render. Evals on 28 intents × 3 runs: 85% strict, 92% adjusted,
-  > 0 safety violations. Next: Hinglish, then group orders and voice.
+  > LangGraph agent, Postgres, Render. Evals on 28 intents × 3 runs: 91% strict, 97% adjusted,
+  > 0 safety violations. Bonus: Hinglish and time-of-day suggestions.
 
 ## Gaps, ranked by points at risk
 
@@ -138,17 +139,17 @@ could cost, as a judgement, not a score.
    adjusted 92%, 0 violations, $0.19. New failures found in case 35 (0/3) and case 14 (2/3):
    the forced answer came back as the model's tool-call markup in plain text, and other turns
    hit the 30-second turn limit, once after the cart had changed (README "A failure I
-   fixed").
-3. **`main` behind `development`.** Judges would miss "A failure I fixed". Fix: merge after
-   T025. 5 minutes, by you.
+   fixed"). Both fixed since: the full run `af4c92f` has case 35 and case 14 at 3/3, strict
+   91%, adjusted 97%.
+3. **Done: `main` level with `development`** (pull request #8).
 4. **Done: cold start.** An outside monitor (cron-job.org, "twiggy uptime") calls `/health`
    every 5 minutes with failure emails, so the server stays awake. Left: the README "Live"
    note still describes the old cold start.
-5. **No bonus (+30 available).** Fix: Hinglish (Spec 005) is planned; the smallest slice is
-   Hinglish yes and no words plus a prompt rule to answer in the user's language, tested live.
-   About 3 to 4 hours.
-6. **No CI test run on push (engineering 10, small).** Fix: a workflow running ruff and pytest
-   on `main` with a Postgres service. 30 minutes.
+5. **Done: two bonus items (Spec 005).** Hinglish and time-of-day suggestions are live and
+   scored (README "Bonus features" and "The seven Spec 005 cases"). Voice, group orders and
+   weather are not built.
+6. **Done: CI on every push.** `.github/workflows/ci.yml` (`39626b5`) runs ruff and pytest with
+   a Postgres service on every push and pull request.
 7. **No AI usage note (walkthrough).** Fix: a short `AI_USAGE.md`: where AI wrote or helped,
    how it was checked (tests, live checks, reviews), where it was not used. 20 minutes, from
    your own words.

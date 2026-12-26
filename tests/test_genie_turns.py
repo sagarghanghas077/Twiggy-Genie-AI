@@ -831,3 +831,33 @@ def test_hinglish_cancels_with_a_possessive_or_polite_word():  # review of T012
         assert mcp_tools.asks_to_cancel(text), text
     for text in ("mera raita cancel kar do", "order ka raita cancel karo", "cancel mat karo na"):
         assert not mcp_tools.asks_to_cancel(text), text
+
+
+# --- a repeated search gets its earlier result and a note to choose ------------------------------
+
+
+async def test_a_repeated_search_returns_its_result_with_a_note_to_choose(client, new_user, genie):
+    genie.model.script = [biryani_search(), biryani_search(), say("Two places.")]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["outcome"] == "answered" and answer["reply"] == "Two places."
+    first, second = [m.content for m in genie.model.seen if isinstance(m, ToolMessage)]
+    assert "already_searched" not in json.loads(first)  # the first search is plain
+    again = json.loads(second)
+    assert again == {"already_searched": mcp_tools.SEARCHED_ALREADY, "result": json.loads(first)}
+    assert "price or diet limit" in again["already_searched"]
+
+
+async def test_other_repeated_reads_and_new_searches_get_no_note(client, new_user, genie):
+    genie.model.script = [
+        call("view_cart"), call("view_cart"),
+        biryani_search(), call("search_restaurants", {"q": "dosa"}), say("Done."),
+    ]  # fmt: skip
+    await chat(client, await new_user("nonveg"), "look around")
+    results = [json.loads(m.content) for m in genie.model.seen if isinstance(m, ToolMessage)]
+    assert len(results) == 4 and not any("already_searched" in r for r in results)
+
+
+async def test_the_repeat_guard_still_stops_a_third_identical_search(client, new_user, genie):
+    genie.model.script = [biryani_search(), biryani_search(), biryani_search(), say("Here.")]
+    answer = await chat(client, await new_user("nonveg"), "biryani")
+    assert answer["reply"] == "Here." and genie.model.offered_each[-1] is None  # tools off

@@ -689,3 +689,21 @@ async def test_a_menu_search_ignores_the_cuisine(mcp, new_user):
     args = {"restaurant_id": biryani_place["id"], "q": "biryani"}
     menu = ok(await mcp("get_menu", args, headers=headers))
     assert menu["dishes"] and all("biryani" in d["name"].lower() for d in menu["dishes"])
+
+
+# --- the prompt names only real search parameters, and they say when to use them ----------
+
+
+async def test_the_prompt_names_only_parameters_the_search_tools_have():
+    import re
+
+    from twiggy import mcp_server
+    from twiggy.agent import prompt
+
+    tools = {t.name: t.input_schema["properties"] for t in await mcp_server.server.list_tools()}
+    named = set(re.findall(r"\b(?:min|max)_[a-z]+\b|\bveg_only\b", prompt.SYSTEM))
+    assert {"max_price", "max_eta", "min_spice", "max_spice", "veg_only"} <= named
+    for name in ("search_restaurants", "get_menu"):
+        assert named <= set(tools[name]), (name, named - set(tools[name]))
+        for field, words in (("max_price", "price limit"), ("max_eta", "only when")):
+            assert words in tools[name][field]["description"], (name, field)
