@@ -1,6 +1,6 @@
 """The pure rules. No database: these run in milliseconds and cover every safety decision."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from types import SimpleNamespace as NS
 
 import pytest
@@ -211,3 +211,27 @@ def test_cancel_allowed_up_to_preparing():
 def test_status_follows_the_step_length():
     assert rules.status_at(T0, T0 + timedelta(seconds=4), 2) == "PREPARING"
     assert rules.status_at(T0, T0 + timedelta(seconds=8), 2) == "DELIVERED"
+
+
+# --- Spec 005 story 2: the meal slot (T020) -----------------------------------------------------
+
+
+SLOT_AT = [  # IST time -> slot, at every boundary of data-model.md "Meal slot"
+    ("05:59", "late night"), ("06:00", "breakfast"), ("10:59", "breakfast"), ("11:00", "lunch"),
+    ("15:59", "lunch"), ("16:00", "snacks"), ("18:59", "snacks"), ("19:00", "dinner"),
+    ("23:59", "dinner"), ("00:00", "late night"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("ist, slot", SLOT_AT)
+def test_meal_slot_at_every_boundary(ist, slot):
+    hour, minute = map(int, ist.split(":"))
+    # given in UTC, so the +05:30 offset is part of the test
+    at = datetime(2026, 12, 26, hour, minute, tzinfo=rules.IST).astimezone(UTC)
+    assert rules.meal_slot(at) == slot
+    assert rules.meal_slot(rules.now(), time(hour, minute)) == slot  # a fixed time wins
+
+
+def test_meal_slot_reads_ist_not_utc():
+    assert rules.meal_slot(datetime(2026, 12, 26, 7, 0, tzinfo=UTC)) == "lunch"  # 12:30 IST
+    assert rules.meal_slot(datetime(2026, 12, 26, 19, 0, tzinfo=UTC)) == "late night"  # 00:30

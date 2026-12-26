@@ -20,8 +20,8 @@ REAL_PROVIDERS = llm.providers  # kept before the genie fixture swaps in the scr
 
 ANSWER_KEYS = {
     "conversation_id", "turn_id", "outcome", "reply", "preview", "open_preview_id", "order",
-    "tool_calls", "usage", "provider", "model", "latency_ms",
-}  # fmt: skip
+    "tool_calls", "usage", "provider", "model", "latency_ms", "meal_slot",
+}  # fmt: skip  # meal_slot: Spec 005 contracts/genie-api.md
 
 
 def api_error(kind, status):

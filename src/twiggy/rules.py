@@ -6,7 +6,7 @@ The functions take plain objects (anything with the right attributes), so tests 
 import hashlib
 import json
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta, timezone
 
 from twiggy import config
 
@@ -20,6 +20,18 @@ LAST_CANCEL_STAGE = STAGES.index("PREPARING")
 def now() -> datetime:
     """The one clock. Confirmation expiry, order status and token expiry all read it."""
     return datetime.now(UTC)
+
+
+IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving
+SLOTS = (  # (first IST hour of the slot, slot), Spec 005 data-model.md "Meal slot"
+    (0, "late night"), (6, "breakfast"), (11, "lunch"), (16, "snacks"), (19, "dinner"),
+)  # fmt: skip
+
+
+def meal_slot(at: datetime, fixed: time | None = None) -> str:
+    """The meal slot Genie is told: from `at` in IST, or a test user's fixed time."""
+    hour = (fixed or at.astimezone(IST)).hour
+    return [slot for first, slot in SLOTS if hour >= first][-1]
 
 
 # --- input clean-up (a bad value raises ValueError, which becomes a 422) ---------------------

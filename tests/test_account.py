@@ -185,3 +185,20 @@ async def test_changing_city_with_an_old_position_says_what_to_do(client, sessio
         "/api/me", headers=bearer(token), json={"city": "Mumbai", "lat": None, "lng": None}
     )
     assert r.status_code == 200 and r.json()["city"] == "Mumbai" and r.json()["lat"] is None
+
+
+# --- Spec 005 story 2: no fixed clock outside the test token (T022) ------------------------------
+
+
+async def test_signup_and_profile_update_never_store_a_clock(client, session):
+    r = await signup(client, email="clock@example.com", clock="13:00")
+    assert r.status_code in (200, 201), r.text
+    headers = bearer(r.json()["token"])
+    assert (await client.put("/api/me", headers=headers, json={"clock": "01:00"})).status_code in (
+        200,
+        422,
+    )
+    user = (
+        await session.execute(select(User).where(User.email == "clock@example.com"))
+    ).scalar_one()
+    assert user.fixed_clock is None

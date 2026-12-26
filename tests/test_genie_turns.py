@@ -766,6 +766,62 @@ def test_cart_edits_and_later_sentences_never_cancel_the_order():  # review of T
         assert mcp_tools.asks_to_cancel(text), text
 
 
+# --- Spec 005 story 2: the meal slot in turns (T023, T024) --------------------------------------
+
+
+async def clocked_user(client, clock_at="13:00", diet="nonveg"):
+    body = {"diet": diet, "allergens": [], "city": "Bengaluru", "clock": clock_at}
+    r = await client.post("/api/eval/token", json=body)
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+async def test_the_fixed_clock_changes_only_the_slot(client, clock):  # T023
+    from tests.test_orders import fill, place, placed_order, preview
+
+    headers = await clocked_user(client, "01:00")
+    order_id = await placed_order(client, headers)
+    clock.advance(config.ORDER_STEP_SECONDS + 1)  # the real clock moves the order on
+    r = await client.get(f"/api/orders/{order_id}", headers=headers)
+    assert r.json()["status"] == "ACCEPTED"
+    await fill(client, headers, cart_for(686))
+    card = await preview(client, headers)
+    clock.advance(config.CONFIRMATION_MINUTES * 60 + 1)  # and still expires a preview
+    assert (await place(client, headers, card["confirmation_id"])).status_code == 409
+
+
+async def test_the_model_sees_the_slot_and_the_turn_keeps_it(client, genie, session):  # T024
+    headers = await clocked_user(client, "13:00")
+    genie.model.script = [say("Lunch ideas: a thali or a biryani.")]
+    answer = await chat(client, headers, "kuch suggest karo")
+    system = genie.model.seen[0].content
+    assert system.rstrip().endswith("time now: lunch.")
+    assert "has no meal or dish in mind" in prompt.SYSTEM  # FR-012, FR-013
+    assert answer["meal_slot"] == "lunch"
+    row = await session.get(Turn, uuid.UUID(answer["turn_id"]))
+    assert row.meal_slot == "lunch"
+
+
+async def test_turns_without_the_model_record_no_slot(client, genie):  # T024
+    from tests.test_genie_confirm import opened, say_to
+
+    headers = await clocked_user(client, "20:00")
+    card = await opened(client, headers, genie)
+    assert card["meal_slot"] == "dinner"
+    vague = await say_to(client, headers, card, "theek hai", genie)
+    assert vague["outcome"] == "vague" and vague["meal_slot"] is None
+    placed = await say_to(client, headers, card, "haan", genie)
+    assert placed["outcome"] == "placed" and placed["meal_slot"] is None
+
+
+async def test_a_user_without_a_clock_gets_the_real_ist_slot(client, new_user, genie, clock):
+    from datetime import UTC, datetime
+
+    clock.current = datetime(2026, 12, 26, 2, 0, tzinfo=UTC)  # 07:30 IST
+    genie.model.script = [say("Breakfast?")]
+    answer = await chat(client, await new_user("veg"), "what should I eat?")
+    assert answer["meal_slot"] == "breakfast"
+
 
 def test_hinglish_cancels_with_a_possessive_or_polite_word():  # review of T012
     for text in (
