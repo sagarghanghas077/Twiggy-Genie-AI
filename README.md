@@ -11,8 +11,8 @@ Safety rules (allergens, diet, closed restaurants, the confirmation step before 
 enforced in the server's code, not in a prompt, so no agent or client can skip them.
 
 **Live:** https://twiggy-genie-sgvu.onrender.com (Genie's web page at `/`, REST at `/api/...`,
-MCP at `/mcp`, health at `/health`). On the free plan the first request after a quiet spell can
-take about a minute while the server wakes.
+MCP at `/mcp`, health at `/health`). An outside monitor calls `/health` every 5 minutes, so the
+server stays awake; the first request after a restart or redeploy can still take up to a minute.
 
 > **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
 > (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.
@@ -138,8 +138,9 @@ with a test token from `/api/eval/token`, never with a login token. A URL ends u
 browser history, so do not share one. The header wins when both are sent, and two different
 tokens are refused.
 
+The server lists ten tools: the brief's eight plus `update_cart_item` and `list_orders`.
 Checked on the live URL (23 Dec 2026): MCP Inspector 2.20 connected with the header, listed the
-nine tools and placed and tracked an order (search, add, preview, place, track, cancel); a
+tools and placed and tracked an order (search, add, preview, place, track, cancel); a
 raw request with `?token=` was accepted and one with no token got 401.
 
 | Tool | What it does |
