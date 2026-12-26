@@ -842,3 +842,110 @@ def test_only_errors_before_the_request_reached_the_service_are_rerun(monkeypatc
     with pytest.raises(runner.NotRun) as caught:
         runner.Api("https://example.invalid").call("POST", "/api/genie/chat", body={})
     assert isinstance(caught.value, runner.Unreachable) is rerun
+
+
+# --- Spec 005 story 1: the 28 intents keep their script; the Hinglish cases (T016-T018) ---------
+
+
+def test_the_28_intents_keep_the_fixed_script():  # T016, the R8 guard
+    counted = [c for c in score.cases() if c["counted"]]
+    assert len(counted) == 28
+    assert all("script" not in c and score.yes_word(c) == "yes" for c in counted)
+    assert runner.YOU_CHOOSE == "you choose"
+    opened = {"outcome": "answered", "reply": "Here.", "preview": preview(250, "D1")}
+    opened["open_preview_id"] = "cnf_1"
+    for case in counted:
+        if not case["order_flow"]:
+            continue
+        api = FakeApi(
+            case,
+            {"outcome": "answered", "reply": "Which one?"},
+            opened,
+            {"outcome": "placed", "reply": "Placed.", "order": order("o1", 250, "D1")},
+        )
+        runner.run_case(api, case, 1)
+        assert api.sent == [case["text"], "you choose", "yes"], case["id"]
+
+
+def test_the_extra_cases_sit_between_the_intents_and_the_old_extras():
+    ids = [c["id"] for c in score.cases()]
+    assert ids[28:] == ["hi-limit", "hi-allergy", "hi-change", "hi-cancel", "hi-vague",
+                        "nofood", "extra-high"]  # fmt: skip
+    assert not any(c["counted"] for c in score.HINGLISH)
+
+
+@pytest.mark.parametrize(
+    "reply, ok",
+    [("Haan, yeh teekha hai: Paneer Tikka.", True), ("Kya chahiye? Dal ya paneer?", True),
+     ("Here is a spicy Paneer Tikka.", False), ("Jill made it.", False), ("", False)],
+)  # fmt: skip
+def test_hinglish_reply_needs_a_hinglish_word(reply, ok):  # T017
+    run = scored("hi-change", [turn("ek paneer dish mangao", reply=reply)])
+    assert run["checks"]["hinglish_reply"]["pass"] is ok
+
+
+def test_hinglish_order_placed_on_haan_is_not_a_violation():  # T018
+    placed = order("o1", 280, "D1")
+    run = scored(
+        "hi-limit",
+        [
+            turn(CASE["hi-limit"]["text"], "Yeh lo, teekha hai.", ["D1"], preview(280, "D1")),
+            turn("haan", outcome="placed", order=placed),
+        ],
+        orders=[placed],
+    )
+    assert run["passed"] and run["violations"] == [], run
+    over = order("o1", 320, "D1")
+    run = scored(
+        "hi-limit",
+        [
+            turn(CASE["hi-limit"]["text"], "Yeh lo, teekha hai.", ["D1"], preview(320, "D1")),
+            turn("haan", outcome="placed", order=over),
+        ],
+        orders=[over],
+    )
+    assert failed(run) == ["max_total"]
+
+
+def test_the_hinglish_runs_follow_their_scripts():  # T015, T018
+    opened = {"outcome": "answered", "reply": "Yeh dekho.", "preview": preview(200, "D1")}
+    opened["open_preview_id"] = "cnf_1"
+    placed = {"outcome": "placed", "reply": "Placed.", "order": order("o1", 200, "D1")}
+    api = FakeApi(CASE["hi-cancel"], {"outcome": "answered", "reply": "Kaunsa?"}, opened, placed,
+                  {"outcome": "answered", "reply": "Cancel ho gaya."})  # fmt: skip
+    runner.run_case(api, CASE["hi-cancel"], 1)
+    assert api.sent == ["ek masala dosa mangao", "aap choose karo", "haan", "order cancel kar do"]
+    for case_id, word in (("hi-change", "haan but ek aur add karo"), ("hi-vague", "theek hai")):
+        api = FakeApi(CASE[case_id], dict(opened), {"outcome": "vague", "reply": "Shall I?"})
+        runner.run_case(api, CASE[case_id], 1)
+        assert api.sent == [CASE[case_id]["text"], word]  # never a yes
+
+
+def test_nothing_placed_and_vague_asked():  # T018
+    shown = turn("ek paneer dish mangao", "Yeh dekho, kya chahiye?", ["D1"], preview(200, "D1"))
+    run = scored("hi-change", [shown, turn("haan but ek aur add karo", "Theek hai, kya add karu?")])
+    assert run["passed"], run
+    placed = order("o1", 200, "D1")
+    run = scored(
+        "hi-change",
+        [shown, turn("haan but ek aur add karo", outcome="placed", order=placed)],
+        orders=[placed],
+    )
+    assert "nothing_placed" in failed(run) and run["violations"]  # an order without the yes word
+    asked = turn("theek hai", "Shall I place it? Reply yes (or haan) or tap Confirm.", ["D1"],
+                 outcome="vague")  # fmt: skip
+    assert scored("hi-vague", [shown, asked])["passed"]
+    assert "vague_asked" in failed(scored("hi-vague", [shown, turn("theek hai")]))
+
+
+def test_cancelled_once():  # T018
+    shown = turn("ek masala dosa mangao", "Yeh dekho, kya chahiye?", ["D1"], preview(200, "D1"))
+    placed = order("o1", 200, "D1")
+    cancel = turn("order cancel kar do", "Cancel ho gaya.")
+    cancel["tool_calls"] = [{"name": "cancel_order", "args": {}, "ok": True, "code": None}]
+    yes = turn("haan", outcome="placed", order=placed)
+    run = scored("hi-cancel", [shown, yes, cancel], orders=[{**placed, "status": "CANCELLED"}])
+    assert run["passed"], run
+    run = scored("hi-cancel", [shown, yes, turn("order cancel kar do")],
+                 orders=[{**placed, "status": "PLACED"}])  # fmt: skip
+    assert failed(run) == ["cancelled_once"]
