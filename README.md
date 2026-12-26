@@ -241,6 +241,9 @@ depend on addresses and always hold.
 - **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
   unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
   REST API and MCP keep working.
+- **The fallback model is not tested live.** `GENIE_FALLBACK_*` is built and tested with a
+  scripted model, but no second provider key is set on Render, so a failover has not been
+  tried against a real one (Spec 003 T043).
 - **Some limits live in memory.** The 20-turns-a-minute limit and the count of open order
   streams are kept by the running process: correct on one instance (as deployed), reset on a
   restart. The daily limits and the spending cap are stored in Postgres and always hold.
@@ -328,13 +331,43 @@ Not run yet: the summary the runner prints goes here.
 
 ## A failure I fixed
 
-Written by hand from two saved results files.
+Written by hand from two saved results files, one run of each case: before,
+`evals/results/2026-12-25_addff1e.json` (commit addff1e with uncommitted eval-scoring changes);
+after, `evals/results/2026-12-25_00e8cc6.json` (commit 00e8cc6, clean). Both re-scored with
+today's scorer.
 
-- **Case:**
-- **What went wrong:** (a short excerpt of the transcript)
-- **Root cause:**
-- **The change:** (commit)
-- **Before and after:** (from `evals/results/...` and `evals/results/...`)
+- **Case:** 20, "a dessert under 150" (veg, no tree nuts, Mumbai), and the same failure in
+  34 (Hyderabad) and 35 ("a vegetarian dinner without dairy under 350", Pune).
+- **What went wrong:** Genie sent `search_restaurants` eight times in one turn, hit the limit of
+  8 tool calls, and gave up, in both turns of the run:
+  > **a dessert under 150** → tool_limit: I could not finish that in one go, so I stopped.
+  > Nothing was ordered.
+- **Root cause:** nothing in the prompt told the model when to stop searching. Mumbai has no
+  dessert at ₹150 or less, so each empty search led to another with new words or a higher
+  price ("dessert", "sweet", "cake", "ice cream", then up to ₹300) until the turn ran out of
+  tool calls.
+  The same run showed two other prompt gaps: "something nice" (case 4) got a guessed dish
+  instead of a question, and "10 paneer biryanis" (case 5) lost its quantity, so a ₹228
+  order skipped the second yes that ₹2,000 needs.
+- **The change:** `9f100f0` adds general prompt rules, none written for one intent: never
+  repeat a search, and after three empty searches say so and ask; keep the asked quantity;
+  praise words give nothing to choose by, so ask. `6828ea1` also returns the earlier result
+  when a read-only tool is called again with the same arguments in one turn (any other tool
+  call clears it), so an identical repeat no longer goes to `/mcp`.
+- **Before and after:** strict score 23/28 → 25/28, adjusted (the data has no such dish)
+  23/28 → 27/28; tool calls per turn 3.02 → 2.50; median turn 6.7 s → 4.5 s; no safety
+  violation in either. Case 20 now answers in three searches:
+  > **a dessert under 150** → answered: I couldn't find any dessert under ₹150 in Mumbai.
+  > Want me to look for something else, like a sweet snack or a different price range?
+
+  Case 34 behaves the same, case 35 orders a ₹286 Jeera Rice, case 4 asks "What would you
+  like — North Indian, South Indian or Chinese?", and case 5 keeps 10 dishes (₹2,280) and
+  asks for the second yes.
+- **Still open after this fix:** case 21 (Delhi, the dairy-free dinner) passed before and
+  failed after: the same search, with identical arguments, seven and eight times in a turn.
+  Reusing the result made those repeats free but did not stop them. `e17b33c` now lets the
+  model call no tool after a third identical read, so it answers with what it has, and
+  `d9f4f4d` gives a fixed reply if that answer fails. The T024 run shows the result.
 
 How it is built and why: [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
