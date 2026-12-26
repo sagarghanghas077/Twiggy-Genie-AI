@@ -54,9 +54,30 @@ export function useSpeech() {
 // Speech out (story 2). One reply at a time: a new one stops whatever is still being read.
 export const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 export const stopSpeaking = () => window.speechSynthesis?.cancel();
+// What a person would say aloud: no emoji, markdown marks, dish codes or order ids (the card
+// and the page show those); rupees and ratings as words. Seen on the live page: the voice read
+// "D1815 times 1" and named the party-popper emoji.
+export function speakable(text) {
+  return text
+    .replace(/\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]/gu, "") // emoji, skin tones, joiners
+    .replace(/[*_`#]/g, "") // markdown
+    .replace(/\s*\bD\d{4}\s*[×x]\s*\d+[;,]?/g, "") // preview items "D1815 ×1;", with their separator
+    .replace(/\s*\(?\bD\d{4}\b\)?/g, "") // other dish codes, "(D1815)": the list's commas stay
+    // order ids, whole or cut to 8 characters ("37b791c6…"), bare, "#…" or "(…)"; 8 characters
+    // count only with a digit and a letter, so words like "facade" and numbers stay
+    .replace(/\s*[#(]?\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b\)?/gi, "")
+    .replace(/\s*[#(]?\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8}\b-?…?\)?/gi, "")
+    .replace(/₹\s?(\d+(?:,\d+)*)/g, "$1 rupees")
+    .replace(/(?<![\d.])(\d(?:\.\d)?)\/5\b/g, "$1 out of 5") // ratings only; "26/12", "15/5" stay
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function say(text, lang) {
   stopSpeaking();
-  const u = new window.SpeechSynthesisUtterance(text);
+  const words = speakable(text);
+  if (!words) return;
+  const u = new window.SpeechSynthesisUtterance(words);
   u.lang = lang;
   window.speechSynthesis.speak(u);
 }

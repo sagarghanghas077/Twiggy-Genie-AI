@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { events } from "./api.js";
 import App from "./App.jsx";
 import Chat from "./Chat.jsx";
+import { speakable } from "./speech.js";
 
 const USER = { name: "Asha", email: "a@example.com", diet: "veg", allergens: [], city: "Bengaluru", budget: null };
 vi.mock("./api.js", () => ({
@@ -287,7 +288,7 @@ test("with the speaker on, the finished reply is read once, never the draft", as
   fireEvent.click(toggle());
   expect(toggle().getAttribute("aria-pressed")).toBe("true");
   await ask();
-  expect(spoken()).toEqual([["Added Masala Dosa. Total ₹200.", "en-IN"]]);
+  expect(spoken()).toEqual([["Added Masala Dosa. Total 200 rupees.", "en-IN"]]);
 });
 
 test("a turn that fails reads its error text once", async () => {
@@ -356,3 +357,35 @@ test("a reply that finishes after the chat is gone is not read", async () => {
   expect(voice.speak).not.toHaveBeenCalled();
 });
 
+// --- what is read aloud: words, not ids, symbols or emoji -----------------------------------
+
+test.each([
+  [
+    "Added **Kadai Paneer** — spicy (4/5) and ₹272. Check the card.\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.",
+    "Added Kadai Paneer — spicy (4 out of 5) and 272 rupees. Check the card. Preview: total 272 rupees; about 27 minutes. Reply yes or tap Confirm to place it.",
+  ],
+  [
+    "Placed: order 37b791c6-0c3e-4a43-9a5e-1f2d3c4b5a69, total ₹1,343, arriving in about 39 minutes.",
+    "Placed: order, total 1,343 rupees, arriving in about 39 minutes.",
+  ],
+  ["Placed: order 37b791c6-…, total ₹343.", "Placed: order, total 343 rupees."],
+  ["आपका ऑर्डर कन्फर्म हो गया 🎉 Enjoy! 😋👍🏽", "आपका ऑर्डर कन्फर्म हो गया Enjoy!"],
+  ["Preview: D0011 ×2, D0410 ×1; total ₹686", "Preview: total 686 rupees"],
+  ["I added Kadai Paneer (D1815) to your cart, D0011 x2 too.", "I added Kadai Paneer to your cart, too."],
+  ["Order (37b791c6…) is on its way; see order #37b791c6.", "Order is on its way; see order."],
+  ["A facade and a decade stay, as does 12345678.", "A facade and a decade stay, as does 12345678."],
+  ["Half plate (1/2), by 26/12, rated 4.5/5.", "Half plate (1/2), by 26/12, rated 4.5 out of 5."],
+  ["Arriving by 15/5, rated 4/5.", "Arriving by 15/5, rated 4 out of 5."],
+  ["Kadai Paneer (D1815), Dal Makhani (D0011) and Naan.", "Kadai Paneer, Dal Makhani and Naan."],
+])("reads %j as %j", (text, said) => {
+  expect(speakable(text)).toBe(said);
+});
+
+test("the cleaned text is what the speaker reads", async () => {
+  withSpeaker();
+  streams({ event: "done", data: { reply: "Done 🎉 Preview: D1815 ×1; total ₹272", tool_calls: [], conversation_id: "c1" } });
+  await signedIn();
+  fireEvent.click(toggle());
+  await ask();
+  expect(spoken()).toEqual([["Done Preview: total 272 rupees", "en-IN"]]);
+});
