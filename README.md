@@ -238,6 +238,9 @@ depend on addresses and always hold.
   message ("cancel my order, what is taking so long"), and phrasings it does not know. Genie
   then says it cancels only when asked; reply "cancel my order" and it works. It also makes
   one cancel attempt a turn: if that fails (a wrong order, too late), ask again.
+- **"The raita. Cancel it" cancels the whole order.** A dish named, then a separate "Cancel it"
+  sentence, still reads as a cancel request, as it did before Spec 005. To take a dish out,
+  say "remove the raita".
 - **"cancel that" counts as a cancel request.** As a whole message it is how people cancel an
   order, so it opens the cancel even when it was meant for a cart item. The model still has
   to choose `cancel_order` for anything to happen.
