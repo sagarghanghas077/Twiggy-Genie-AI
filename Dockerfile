@@ -19,8 +19,10 @@ ENV UV_COMPILE_BYTECODE=1 \
     PATH="/app/.venv/bin:$PATH" \
     DATA_DIR=/app/data \
     TRUST_FORWARDED_FOR=1
-# TRUST_FORWARDED_FOR=1: Render's proxy writes X-Forwarded-For, so the rate limit counts each
-# caller separately. Without it every caller would share one 30-a-minute bucket.
+# TRUST_FORWARDED_FOR=1: behind Render, the limits may read a proxy header for the caller's
+# address. With TRUST_CF_CONNECTING_IP=1 (set in Render) they read CF-Connecting-IP, which
+# Cloudflare sets and a caller cannot forge (research.md R11, T028); Render's X-Forwarded-For
+# ends in a proxy address that changes per request. Without it every caller shares one bucket.
 
 # Dependencies first, so code changes do not reinstall them
 COPY pyproject.toml uv.lock ./
