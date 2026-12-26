@@ -41,3 +41,13 @@ export function useSpeech() {
     stopListening: () => current.current?.stop(),
   };
 }
+
+// Speech out (story 2). One reply at a time: a new one stops whatever is still being read.
+export const canSpeak = () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+export const stopSpeaking = () => window.speechSynthesis?.cancel();
+export function say(text, lang) {
+  stopSpeaking();
+  const u = new window.SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  window.speechSynthesis.speak(u);
+}

@@ -9,13 +9,14 @@ const NOTES = {
   aborted: "", // stopped on purpose
 };
 
-export default function MicButton({ lang, onLang, onText, onNote }) {
+export default function MicButton({ lang, onLang, onText, onNote, onStart }) {
   const { canListen, listening, listen, stopListening } = useSpeech();
   if (!canListen) return null; // no recognition in this browser: typing only, as before
 
   function tap() {
     if (listening) return stopListening();
     onNote("");
+    onStart();
     listen(lang, onText, (error) => onNote(NOTES[error] ?? "Voice input stopped. Type instead, or try the mic again."));
   }
 

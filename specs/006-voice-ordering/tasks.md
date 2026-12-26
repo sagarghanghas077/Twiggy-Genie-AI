@@ -81,19 +81,19 @@ message, mic, new chat, toggle off or leaving (FR-006 to FR-008, FR-010).
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T020 [US2] In `web/src/voice.test.jsx`, add a fake `speechSynthesis` (`speak`, `cancel` as `vi.fn()`) and `SpeechSynthesisUtterance` on `window`; render `App`'s header or the toggle with `Chat` as the plan wires them
-- [ ] T021 [US2] Test: with no `speechSynthesis`, no "Read replies aloud" toggle (FR-006)
-- [ ] T022 [US2] Test: toggle off (default, `aria-pressed="false"`): a turn with tokens then `done` speaks nothing (SC-003)
-- [ ] T023 [US2] Test: toggle on: tokens then `done` with reply R calls `speak` exactly once, with R (not the streamed draft); an `error` event speaks its message once (FR-007, SC-003)
-- [ ] T024 [US2] Test: `cancel` is called on Send, on mic tap, on New chat and on turning the toggle off (FR-008)
-- [ ] T025 [US2] Test: with "Hindi (India)" chosen, the utterance `lang` is `hi-IN`; otherwise `en-IN` (FR-003)
+- [X] T020 [US2] In `web/src/voice.test.jsx`, add a fake `speechSynthesis` (`speak`, `cancel` as `vi.fn()`) and `SpeechSynthesisUtterance` on `window`; render `App`'s header or the toggle with `Chat` as the plan wires them
+- [X] T021 [US2] Test: with no `speechSynthesis`, no "Read replies aloud" toggle (FR-006)
+- [X] T022 [US2] Test: toggle off (default, `aria-pressed="false"`): a turn with tokens then `done` speaks nothing (SC-003)
+- [X] T023 [US2] Test: toggle on: tokens then `done` with reply R calls `speak` exactly once, with R (not the streamed draft); an `error` event speaks its message once (FR-007, SC-003)
+- [X] T024 [US2] Test: `cancel` is called on Send, on mic tap, on New chat and on turning the toggle off (FR-008)
+- [X] T025 [US2] Test: with "Hindi (India)" chosen, the utterance `lang` is `hi-IN`; otherwise `en-IN` (FR-003)
 
 ### Implementation for User Story 2
 
-- [ ] T026 [US2] Extend `web/src/speech.js`: `canSpeak`, `say(text, lang)` (cancel, then speak one utterance), `stopSpeaking()`; cancel on unmount (research R2, R3)
-- [ ] T027 [US2] Create `web/src/SpeakerToggle.jsx`: "Read replies aloud" button with `aria-pressed`, rendered only when `canSpeak`
-- [ ] T028 [US2] Wire `speakerOn` in `web/src/App.jsx` (header toggle) and pass it to `Chat`; in `web/src/Chat.jsx` say the final reply after `done`/`error` when on, and stop on submit, mic, New chat and toggle off
-- [ ] T029 [US2] Run `npm test`, `npm run build`, root `pytest -q`, ruff; /code-review
+- [X] T026 [US2] Extend `web/src/speech.js`: `canSpeak`, `say(text, lang)` (cancel, then speak one utterance), `stopSpeaking()`; cancel on unmount (research R2, R3)
+- [X] T027 [US2] Create `web/src/SpeakerToggle.jsx`: "Read replies aloud" button with `aria-pressed`, rendered only when `canSpeak`
+- [X] T028 [US2] Wire `speakerOn` in `web/src/App.jsx` (header toggle) and pass it to `Chat`; in `web/src/Chat.jsx` say the final reply after `done`/`error` when on, and stop on submit, mic, New chat and toggle off
+- [X] T029 [US2] Run `npm test`, `npm run build`, root `pytest -q`, ruff; /code-review
 
 **Checkpoint (story 2)**: show the commits; push, PR, merge as for story 1; try it live in
 Chrome (quickstart steps 3, 5).
@@ -133,4 +133,5 @@ Chrome (quickstart steps 3, 5).
 ## Notes
 
 - T001 baseline (6458fc1 + AA): `npm run build` passes; pytest 549 passed.
+- T026: `canSpeak`, `say` and `stopSpeaking` are plain functions in `speech.js`, not part of the hook: speaking needs no React state.
 - Commits: setup; story 1; story 2; docs. No server file changes in any of them.

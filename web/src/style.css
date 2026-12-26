@@ -157,5 +157,5 @@ ul.lines li, .receipt li, .total { display: flex; justify-content: space-between
 }
 
 /* Voice (Spec 006): shown only where the browser supports speech */
-.mic.on { background: var(--chili); border-color: var(--chili); color: var(--paper); }
+.mic.on, .speaker.on { background: var(--chili); border-color: var(--chili); color: var(--paper); }
 .voice-note { margin: 0.4rem 0 0; font-size: 0.85rem; }

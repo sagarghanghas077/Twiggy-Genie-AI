@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { events } from "./api.js";
 import MicButton from "./MicButton.jsx";
+import { say, stopSpeaking } from "./speech.js";
 import PreviewCard from "./PreviewCard.jsx";
 import ToolTrace from "./ToolTrace.jsx";
 
@@ -15,7 +16,7 @@ const STATUS = {
 
 let nextId = 0;
 
-export default function Chat({ onTurn }) {
+export default function Chat({ onTurn, speak = false }) {
   const [messages, setMessages] = useState([]);
   const [conversation, setConversation] = useState(null);
   const [openId, setOpenId] = useState(null); // the preview a Confirm press may place
@@ -31,6 +32,16 @@ export default function Chat({ onTurn }) {
     streams.current.clear();
   };
   useEffect(() => stopStreams, []);
+  const onScreen = useRef(true); // false once the chat is gone (sign out): a late reply is not read
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+      stopSpeaking(); // leaving the page stops reading aloud
+    };
+  }, []);
+  const speakNow = useRef(speak); // read when the turn ends, so a toggle mid-turn counts
+  speakNow.current = speak;
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" }); // braces: newer browsers return a promise
@@ -66,6 +77,8 @@ export default function Chat({ onTurn }) {
 
   async function turn(body, shown) {
     setBusy(true);
+    stopSpeaking(); // a new message: stop reading the last reply
+    let said = ""; // the final text of this turn, read aloud when the speaker is on
     add({ who: "you", text: shown });
     const reply = add({ who: "genie", text: "", pending: true });
     let ended = false; // a done or error event arrived
@@ -79,10 +92,12 @@ export default function Chat({ onTurn }) {
         else if (event === "tool") change(reply, (m) => ({ ...m, tools: [...m.tools, data] }));
         else if (event === "error") {
           ended = true;
+          said = data.error.message;
           change(reply, (m) => ({ ...m, text: data.error.message, pending: false }));
         } else if (event === "done") {
           ended = true;
           // done.reply replaces the draft: it is the reply, with the money line code adds
+          said = data.reply;
           change(reply, (m) => ({ ...m, text: data.reply, tools: data.tool_calls, preview: data.preview, pending: false }));
           setConversation(data.conversation_id);
           setOpenId(data.open_preview_id); // the server says which preview a yes would place
@@ -98,10 +113,18 @@ export default function Chat({ onTurn }) {
         setOpenId(null);
       }
       const text = gone ? "That chat expired, so I started a new one. Send your message again." : err.message;
+      said = text;
       change(reply, (m) => ({ ...m, text, pending: false }));
     } finally {
       setBusy(false);
       onTurn();
+      if (speakNow.current && said && onScreen.current) {
+        try {
+          say(said, voiceLang); // once, never the streamed draft
+        } catch {
+          // a browser that cannot speak after all: the chat goes on without voice
+        }
+      }
     }
   }
 
@@ -117,6 +140,7 @@ export default function Chat({ onTurn }) {
   const heard = (words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words).slice(0, 1000));
 
   function restart() {
+    stopSpeaking();
     stopStreams();
     setMessages([]);
     setConversation(null);
@@ -164,7 +188,7 @@ export default function Chat({ onTurn }) {
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <MicButton lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} />
+        <MicButton lang={voiceLang} onLang={setVoiceLang} onText={heard} onNote={setVoiceNote} onStart={stopSpeaking} />
         <button type="submit" disabled={busy || !text.trim()}>
           Send
         </button>
