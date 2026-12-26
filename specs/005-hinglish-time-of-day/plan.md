@@ -91,7 +91,8 @@ src/twiggy/
 ├── agent/prompt.py      # language line, slot line, profile_note(user, slot)
 └── agent/turn.py        # works out the slot once a turn; stores and returns it
 alembic/versions/0003_meal_slot.py
-evals/score.py           # 7 extra cases; hinglish_reply and meal_slot checks
+evals/score.py           # 7 extra cases; hinglish_reply (stored verdict) and meal_slot checks
+evals/judge.py           # eval-only language judge; calibrate_judge.py checks it
 evals/run.py             # per-case turn script; meal_slot in TURN_KEYS
 tests/                   # extend existing files: test_genie_confirm (lists, vague reply),
                          # test_genie_turns (cancel phrases, slot on turns), test_rules

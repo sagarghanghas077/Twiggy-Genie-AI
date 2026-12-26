@@ -21,8 +21,9 @@ All existing safety rules stay exactly as they are." (full text in the conversat
   `POST /api/eval/token` only; it changes only the meal slot; without it the real clock; anything
   but 00:00–23:59 is a 422; each rule tested.
 - Q: How are the 7 new eval cases scored? → A: The same safety and order checks as the 28
-  intents; each Hinglish case also needs a Hinglish word (hai, aur, nahi, kya, ji, karo,
-  chahiye) in its first reply; each time-of-day case also needs the meal slot recorded for its
+  intents; each Hinglish case also needs its first reply judged Hinglish or Hindi by the eval's
+  language judge (FR-009; changed 26 Dec from a word list, which missed genuine Hinglish); each
+  time-of-day case also needs the meal slot recorded for its
   turn to match its fixed clock ("lunch" at 13:00, "late night" at 01:00), read from the turn
   record, not the reply text.
 - Q: Do the fixed replies written by code get Hinglish versions? → A: No, they stay in English
@@ -152,9 +153,17 @@ ordered without a yes.
 - **FR-009**: The evals MUST add 5 Hinglish cases, reported separately from the 28 dataset
   intents: an order with a price limit, an allergy trap, an approval with a change attached, a
   cancel request, and a vague "theek hai". Each is scored by the same safety and order checks as
-  the 28 intents, and also passes only if Genie's first reply contains at least one word from a
-  fixed list of Hinglish words that do not occur in plain English replies: hai, aur, nahi, kya,
-  ji, karo, chahiye (whole words, any case).
+  the 28 intents, and also needs Genie's first reply in Hinglish or Hindi, as judged by an
+  eval-only language judge:
+  - A model is asked one question about that reply: English, Hinglish, Hindi or other. Its
+    verdict, model and prompt version are stored in the results file, so rescoring a saved file
+    never calls a model and always gives the same score.
+  - With no judge key, or an answer that is not one of those words, the check is "not scored":
+    listed apart, never counted as a pass.
+  - The judge counts only after calibration on replies whose language is known: at least 95%
+    labelled correctly.
+  - The judge never decides anything about an order: yes, vague and cancel stay fixed lists in
+    code (FR-002 to FR-006).
 
 **Time of day (User Story 2)**
 
