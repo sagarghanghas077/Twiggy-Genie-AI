@@ -21,6 +21,14 @@ HIDDEN = {"place_order"}  # only code places an order, never the model (FR-003, 
 # Tools that only read: the same call again in one turn returns the earlier result without
 # calling /mcp. Any other tool may change the cart or an order, so it forgets those results.
 READ_ONLY = {"search_restaurants", "get_menu", "view_cart", "track_order", "list_orders"}
+# The same search again in one turn gets its earlier result with this note: on the live link
+# the model sometimes repeated a search instead of choosing, until the repeat guard ended the
+# turn with a fixed reply (results 2026-12-26_af4c92f, hi-limit and case 7).
+SEARCHES = {"search_restaurants", "get_menu"}
+SEARCHED_ALREADY = (
+    "You already ran this search; its results are below. Choose from them, applying any price "
+    "or diet limit the user gave, instead of searching again."
+)
 
 # FR-010b: cancel_order runs only when the user's own latest message asks to cancel the order,
 # so text inside a tool result cannot cancel one. One cancel_order call a turn, and never
@@ -109,6 +117,10 @@ async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool
         async def run(**kwargs) -> str:
             if tool.name in READ_ONLY:
                 key = (tool.name, json.dumps(kwargs, sort_keys=True))
+                if key in reads and tool.name in SEARCHES:
+                    return json.dumps(
+                        {"already_searched": SEARCHED_ALREADY, "result": json.loads(reads[key])}
+                    )
                 if key not in reads:
                     reads[key] = json.dumps(
                         without_descriptions(await call(mcp, tool.name, kwargs))
