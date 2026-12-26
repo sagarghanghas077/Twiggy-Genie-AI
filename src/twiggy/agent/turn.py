@@ -192,6 +192,24 @@ async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None
             await emit("tool", tool_record(call["name"], call["args"], _result_of(m)))
 
 
+def _safe_piece(drafts: dict, key, piece: str) -> str:
+    """The part of a streamed piece that may be shown now. Never tool-call markup, which some
+    models write as text: once a message's text holds any, nothing more of it is streamed.
+    Text after an unclosed '<', '{' or '[' waits until it closes; the done event shows the
+    reply."""
+    text, sent, blocked = drafts.get(key, ("", 0, False))
+    text += piece
+    if blocked or graph.has_tool_markup(text):
+        drafts[key] = (text, sent, True)
+        return ""
+    end = len(text)
+    for opening, closing in (("<", ">"), ("{", "}"), ("[", "]")):
+        if text.rfind(opening) > text.rfind(closing):
+            end = min(end, text.rfind(opening))
+    drafts[key] = (text, max(sent, end), False)
+    return text[sent:end]
+
+
 def _text(message: BaseMessage) -> str:
     if isinstance(message.content, str):
         return message.content
@@ -214,6 +232,7 @@ async def run_graph(
     outcome = "answered"
     stuck = False  # the forced answer after repeated reads failed
     sent: set[str] = set()  # tool call ids already emitted
+    drafts: dict = {}  # streamed text per model message, for _safe_piece
     try:
         # The whole turn, client setup and teardown included, ends by the deadline (FR-013).
         async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
@@ -232,7 +251,8 @@ async def run_graph(
                         if emit:
                             await _emit_tools(last, sent, emit)
                     elif emit and chunk[1].get("langgraph_node") == "model":
-                        if piece := _text(chunk[0]):
+                        piece = _safe_piece(drafts, chunk[0].id, _text(chunk[0]))
+                        if piece:
                             await emit("token", {"text": piece})
             except graph.Stuck as error:  # the fixed reply either way; an error stays "failed"
                 stuck, cause = True, error.__cause__

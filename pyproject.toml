@@ -33,6 +33,7 @@ packages = ["src/twiggy"]
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+extend-exclude = [".specify"]  # Spec Kit's own scripts, not this project's code
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
