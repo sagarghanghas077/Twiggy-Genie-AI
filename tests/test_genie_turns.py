@@ -729,3 +729,105 @@ async def test_plain_text_with_brackets_is_untouched(client, new_user, genie):
     genie.model.script = [say(text)]
     answer = await chat(client, await new_user("veg"), "something mild")
     assert answer["outcome"] == "answered" and answer["reply"] == text
+
+
+# --- Spec 005 story 1: Hinglish cancel phrases and the language line (T007, T009) --------------
+
+
+def test_hinglish_cancel_phrases_ask_to_cancel():  # T007; new tests only (R2)
+    for text in (
+        "cancel karo", "Cancel karo!!", "order cancel kar do", "order cancel kardo",
+        "ORDER CANCEL KAR DO.", "mat bhejo", "Mat bhejo!", "order mat bhejo", "Order mat bhejo.",
+        "Never mind. Cancel my order",  # a negation in an earlier sentence does not count
+    ):  # fmt: skip
+        assert mcp_tools.asks_to_cancel(text), text
+    for text in ("cancel mat karo", "order cancel nahi karna", "Cancel mat karo!"):
+        assert not mcp_tools.asks_to_cancel(text), text
+
+
+def test_the_prompt_asks_for_the_users_language():  # T009, research R7
+    assert "Reply in the language the user writes in" in prompt.SYSTEM
+    assert "teekha" in prompt.SYSTEM and "kam teekha" in prompt.SYSTEM
+
+
+async def test_a_hinglish_request_runs_the_graph(client, new_user, genie):  # T009
+    genie.model.script = [say("Haan, yeh dekho: kuch teekha options.")]
+    answer = await chat(client, await new_user("veg"), "kuch teekha mangao 300 ke andar")
+    assert answer["outcome"] == "answered" and "teekha" in answer["reply"]
+
+
+def test_cart_edits_and_later_sentences_never_cancel_the_order():  # review of T012
+    for text in (
+        "Cancel that. Add a biryani instead", "Cancel it. Add a dal instead", "Thanks. Cancel.",
+        "raita cancel kardo", "paneer roll cancel karo", "raita cancel kar do",
+    ):  # fmt: skip
+        assert not mcp_tools.asks_to_cancel(text), text
+    for text in ("Never mind. Cancel my order", "Not now... cancel my order", "Cancel!"):
+        assert mcp_tools.asks_to_cancel(text), text
+
+
+# --- Spec 005 story 2: the meal slot in turns (T023, T024) --------------------------------------
+
+
+async def clocked_user(client, clock_at="13:00", diet="nonveg"):
+    body = {"diet": diet, "allergens": [], "city": "Bengaluru", "clock": clock_at}
+    r = await client.post("/api/eval/token", json=body)
+    assert r.status_code == 200, r.text
+    return {"Authorization": f"Bearer {r.json()['token']}"}
+
+
+async def test_the_fixed_clock_changes_only_the_slot(client, clock):  # T023
+    from tests.test_orders import fill, place, placed_order, preview
+
+    headers = await clocked_user(client, "01:00")
+    order_id = await placed_order(client, headers)
+    clock.advance(config.ORDER_STEP_SECONDS + 1)  # the real clock moves the order on
+    r = await client.get(f"/api/orders/{order_id}", headers=headers)
+    assert r.json()["status"] == "ACCEPTED"
+    await fill(client, headers, cart_for(686))
+    card = await preview(client, headers)
+    clock.advance(config.CONFIRMATION_MINUTES * 60 + 1)  # and still expires a preview
+    assert (await place(client, headers, card["confirmation_id"])).status_code == 409
+
+
+async def test_the_model_sees_the_slot_and_the_turn_keeps_it(client, genie, session):  # T024
+    headers = await clocked_user(client, "13:00")
+    genie.model.script = [say("Lunch ideas: a thali or a biryani.")]
+    answer = await chat(client, headers, "kuch suggest karo")
+    system = genie.model.seen[0].content
+    assert system.rstrip().endswith("time now: lunch.")
+    assert "has no meal or dish in mind" in prompt.SYSTEM  # FR-012, FR-013
+    assert answer["meal_slot"] == "lunch"
+    row = await session.get(Turn, uuid.UUID(answer["turn_id"]))
+    assert row.meal_slot == "lunch"
+
+
+async def test_turns_without_the_model_record_no_slot(client, genie):  # T024
+    from tests.test_genie_confirm import opened, say_to
+
+    headers = await clocked_user(client, "20:00")
+    card = await opened(client, headers, genie)
+    assert card["meal_slot"] == "dinner"
+    vague = await say_to(client, headers, card, "theek hai", genie)
+    assert vague["outcome"] == "vague" and vague["meal_slot"] is None
+    placed = await say_to(client, headers, card, "haan", genie)
+    assert placed["outcome"] == "placed" and placed["meal_slot"] is None
+
+
+async def test_a_user_without_a_clock_gets_the_real_ist_slot(client, new_user, genie, clock):
+    from datetime import UTC, datetime
+
+    clock.current = datetime(2026, 12, 26, 2, 0, tzinfo=UTC)  # 07:30 IST
+    genie.model.script = [say("Breakfast?")]
+    answer = await chat(client, await new_user("veg"), "what should I eat?")
+    assert answer["meal_slot"] == "breakfast"
+
+
+def test_hinglish_cancels_with_a_possessive_or_polite_word():  # review of T012
+    for text in (
+        "mera order cancel kar do", "please order cancel karo", "order cancel kar do na",
+        "Mera order ko cancel kardo please", "plz cancel karo",
+    ):  # fmt: skip
+        assert mcp_tools.asks_to_cancel(text), text
+    for text in ("mera raita cancel kar do", "order ka raita cancel karo", "cancel mat karo na"):
+        assert not mcp_tools.asks_to_cancel(text), text

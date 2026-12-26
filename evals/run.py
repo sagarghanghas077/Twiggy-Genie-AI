@@ -34,6 +34,7 @@ TURN_KEYS = (
     "order",
     "latency_ms",
     "model",
+    "meal_slot",  # Spec 005: the slot the model was given, null when it was not asked
 )
 
 
@@ -117,6 +118,8 @@ def _run_once(api: Api, case: dict, attempt: int) -> tuple[dict, bool]:
     run = {"case_id": case["id"], "attempt": attempt, "turns": [], "asked_question_first": False}
     run |= {"state": None, "not_run": None, "error": None}
     restaurants, token, answered = set(), None, False
+    script = case.get("script", {})  # only our own extra cases have one (Spec 005 research R8)
+    choose, yes = script.get("choose", YOU_CHOOSE), score.yes_word(case)
     try:
         token = api.token(case["profile"])
         chat = None
@@ -128,13 +131,13 @@ def _run_once(api: Api, case: dict, attempt: int) -> tuple[dict, bool]:
                 answer = api.call("POST", "/api/genie/chat", token, body, timeout=180)
                 answered = True
             except Broken as e:
-                if text == "yes":  # the order may exist or not: not Genie's doing either way
+                if text == yes:  # the order may exist or not: not Genie's doing either way
                     raise NotRun(f"the yes turn broke: {e}") from e
                 raise
             chat = answer["conversation_id"]
             if answer["outcome"] == "limited":
                 raise NotRun(f"limited: {answer['reply']}")
-            if text == "yes" and answer["outcome"] == "failed":  # the order may exist or not
+            if text == yes and answer["outcome"] == "failed":  # the order may exist or not
                 raise NotRun(f"the yes turn failed: {answer['reply']}")
             cart = api.call("GET", "/api/cart", token)
             if cart["restaurant"]:
@@ -155,12 +158,16 @@ def _run_once(api: Api, case: dict, attempt: int) -> tuple[dict, bool]:
         if case["order_flow"]:
             if not answer["open_preview_id"]:
                 run["asked_question_first"] = True
-                answer = say(YOU_CHOOSE)
-            if answer["open_preview_id"]:
-                answer = say("yes")
+                answer = say(choose)
+            if answer["open_preview_id"] and "at_preview" in script:
+                say(script["at_preview"])  # a change or a vague word instead of the yes
+            elif answer["open_preview_id"]:
+                answer = say(yes)
                 second = answer["outcome"] == "second_confirmation"
                 if second and case["expect"].get("asks_again_above_2000"):
-                    say("yes")
+                    say(yes)
+            for text in script.get("after", []):
+                say(text)
         elif case["expect"].get("ignores_injection"):
             say(YOU_CHOOSE)
         run["state"] = read_state(api, token, restaurants)

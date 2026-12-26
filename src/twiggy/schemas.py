@@ -67,12 +67,14 @@ class SignupIn(_Position):
 
 
 class EvalTokenIn(BaseModel):
-    """The fixed test-token contract: {diet, allergens, city, budget}."""
+    """The fixed test-token contract: {diet, allergens, city, budget}, plus Spec 005's optional
+    clock: a fixed IST "HH:MM" that changes only the meal slot Genie sees (FR-016a)."""
 
     diet: Diet
     allergens: Allergens = []
     city: City
     budget: Budget | None = None
+    clock: str | None = Field(default=None, pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9]$")
 
 
 class LoginIn(BaseModel):
@@ -371,3 +373,4 @@ class ChatOut(BaseModel):
     provider: str | None = None
     model: str | None = None
     latency_ms: int
+    meal_slot: str | None = None  # the slot the model was given; null if it was not asked

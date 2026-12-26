@@ -20,7 +20,7 @@
   the order, ok place it; Spec 005 adds Hinglish words). A message that also asks for something
   ("yes but add a naan", "yes, make it two") is a change request: it goes to the model and the
   preview is closed. Any other reply to an open preview, including unclear words such as "go
-  for it", gets the fixed reply "Shall I place it? Reply yes or tap Confirm." The button sends
+  for it", gets the fixed reply "Shall I place it? Reply yes (or haan) or tap Confirm." The button sends
   the confirmation id, which must match the latest open preview of this user and conversation.
   Above 2,000 rupees, two separate yes actions, one per confirmation id, never in one message.
   An over-budget warning is shown in the preview before any yes is accepted.
@@ -145,7 +145,7 @@ is asked instead.
 3. **Given** an open preview, **When** the user replies "yes, make it two", **Then** no order is
    placed, the preview is closed, and the message is handled as a change.
 4. **Given** an open preview, **When** the user replies "go for it", **Then** Genie answers
-   "Shall I place it? Reply yes or tap Confirm." and nothing is placed.
+   "Shall I place it? Reply yes (or haan) or tap Confirm." and nothing is placed.
 5. **Given** a preview whose cart then changed, **When** the user says yes or taps Confirm with
    its id, **Then** no order is placed and a new preview is needed.
 6. **Given** a preview above 2,000 rupees, **When** the user says yes once, **Then** the
@@ -326,7 +326,7 @@ token is refused.
 - **FR-005a**: A preview is open from when it is shown until the next user turn that is
   neither a valid yes nor a vague reply. While it is open, a message that, normalised as in
   FR-005, is exactly on the vague list (sure, ok, okay, go for it, do it, sounds good, fine,
-  alright, go ahead, why not) MUST get the fixed reply "Shall I place it? Reply yes or tap
+  alright, go ahead, why not) MUST get the fixed reply "Shall I place it? Reply yes (or haan) or tap
   Confirm." with no tool call, and the preview stays open. Any other message (a change such as
   "yes but add a naan", a "no", a question) MUST close the preview and go to the model; a later
   yes then places nothing until a new preview is shown. The model may call preview again after

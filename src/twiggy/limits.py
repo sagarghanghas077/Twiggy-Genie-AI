@@ -5,7 +5,7 @@ import math
 import time
 import uuid
 from collections import defaultdict, deque
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime
 
 from fastapi import Request
 from sqlalchemy import func, select
@@ -117,7 +117,6 @@ async def eval_token_limit(request: Request) -> None:
 
 # --- Genie turns (FR-016, FR-016a) -----------------------------------------------------------
 
-IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving
 NOT_COUNTED = ("limited", "vague", "confirm_refused")  # data-model.md "Daily count"
 MINUTE = "You are sending messages quickly. Wait a minute, then try again."
 DAY = "You have used today's 100 messages with Genie. They reset at midnight IST."
@@ -130,7 +129,7 @@ _warned: set[tuple[date, int]] = set()
 
 def day_start(at: datetime) -> datetime:
     """Midnight IST before `at`, in UTC: the daily limits reset then."""
-    ist = at.astimezone(IST)
+    ist = at.astimezone(rules.IST)
     return ist.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
 
 

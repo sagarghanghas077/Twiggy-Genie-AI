@@ -224,9 +224,10 @@ async def run_graph(
     meter: llm.Meter,
     emit=None,
     conversation_id=None,
+    slot: str = "",
 ) -> Result:
     """`emit(event, data)`, when given, receives `token` and `tool` events as they happen."""
-    start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user)), *history]
+    start = [SystemMessage(prompt.SYSTEM + "\n" + prompt.profile_note(user, slot)), *history]
     question = HumanMessage(text)
     last: list[BaseMessage] = [question]
     outcome = "answered"
@@ -350,6 +351,7 @@ async def _turn(
 ) -> dict:
     loop = asyncio.get_running_loop()
     meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
+    slot = None  # set only when the model is asked (Spec 005 FR-016b)
 
     match decision:
         case Result():  # limited
@@ -361,7 +363,10 @@ async def _turn(
         case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
             result = Result("confirm_refused", confirm.CONFIRM_REFUSED, keep_preview=True)
         case _:  # anything else closes the preview and goes to the model (FR-005a)
-            result = await run_graph(token, user, history, message, meter, emit, conversation.id)
+            slot = rules.meal_slot(rules.now(), user.fixed_clock)
+            result = await run_graph(
+                token, user, history, message, meter, emit, conversation.id, slot
+            )
             emit = None  # its tool events went out live
     if emit:  # code-made calls (place_order, a fresh preview_order)
         for record in result.tool_calls:
@@ -387,6 +392,7 @@ async def _turn(
         output_tokens=meter.output_tokens,
         cost_micro_usd=meter.cost_micro_usd,
         latency_ms=latency_ms,
+        meal_slot=slot,
     )
     async with db.sessionmaker()() as session:
         row = await session.get(Conversation, conversation.id, with_for_update=True)
@@ -419,4 +425,5 @@ async def _turn(
         "provider": meter.provider,
         "model": meter.model,
         "latency_ms": latency_ms,
+        "meal_slot": slot,
     }

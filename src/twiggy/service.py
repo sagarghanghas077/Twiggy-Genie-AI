@@ -2,7 +2,7 @@
 
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import time, timedelta
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -87,6 +87,8 @@ async def create_eval_user(session: AsyncSession, **fields) -> User:
     )
     await session.execute(delete(User).where(User.id.in_(oldest)))
     email = f"eval-{secrets.token_hex(8)}@eval.invalid"
+    clock = fields.pop("clock", None)  # only test users may fix the meal slot's clock
+    fields["fixed_clock"] = time.fromisoformat(clock) if clock else None
     return await create_user(session, email=email, is_eval=True, name="Eval user", **fields)
 
 

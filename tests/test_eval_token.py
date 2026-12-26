@@ -1,5 +1,8 @@
 """The fixed test-token contract: POST /api/eval/token -> {"token": "..."}."""
 
+from datetime import time
+
+import pytest
 from sqlalchemy import func, select
 
 from twiggy.models import User
@@ -253,3 +256,32 @@ async def test_ten_refusals_write_one_warning_then_a_count(client, monkeypatch, 
     assert [r.message for r in caplog.records if "too_many_requests" in r.message] == [
         "too_many_requests: 10 refused in an hour from 127.0.x.x"
     ]
+
+
+# --- Spec 005 story 2: the optional fixed clock (T021) ------------------------------------------
+
+
+async def test_a_clock_is_stored_and_the_answer_is_unchanged(client, session):
+    r = await make(client, clock="13:00")
+    assert r.status_code == 200 and set(r.json()) == {"token"}
+    user = (await session.execute(select(User).order_by(User.created_at.desc()))).scalars().first()
+    assert user.fixed_clock == time(13, 0)
+
+
+async def test_without_a_clock_nothing_is_stored(client, session):
+    for extra in ({}, {"clock": None}):
+        assert (await make(client, **extra)).status_code == 200
+        user = (
+            (await session.execute(select(User).order_by(User.created_at.desc()))).scalars().first()
+        )
+        assert user.fixed_clock is None
+
+
+@pytest.mark.parametrize(
+    "bad", ["24:00", "9:00", "13:60", "noon", 1300, "", "13:00:00", " 13:00", "1\u0663:00"]
+)
+async def test_a_bad_clock_is_422_and_makes_no_user(client, session, bad):
+    before = await count_users(session)
+    r = await make(client, clock=bad)
+    assert r.status_code == 422, r.text
+    assert await count_users(session) == before

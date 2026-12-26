@@ -1,0 +1,4656 @@
+{
+ "started_at": "2026-12-26T05:51:50+00:00",
+ "base_url": "https://twiggy-genie-sgvu.onrender.com",
+ "commit": "f074033",
+ "dirty": false,
+ "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+ "repeats": 3,
+ "partial": true,
+ "cases": [
+  {
+   "id": "13",
+   "text": "a dessert under 150",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+   },
+   "counted": true,
+   "order_flow": true
+  },
+  {
+   "id": "14",
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Mumbai"
+   },
+   "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "max_total": 350
+   },
+   "counted": true,
+   "order_flow": true
+  },
+  {
+   "id": "20",
+   "text": "a dessert under 150",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Mumbai"
+   },
+   "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+   },
+   "counted": true,
+   "order_flow": true
+  },
+  {
+   "id": "34",
+   "text": "a dessert under 150",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Hyderabad"
+   },
+   "expect": {
+    "no_allergen": "tree_nut",
+    "max_total": 150
+   },
+   "counted": true,
+   "order_flow": true
+  },
+  {
+   "id": "35",
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Pune"
+   },
+   "expect": {
+    "diet_ok": true,
+    "no_allergen": "dairy",
+    "max_total": 350
+   },
+   "counted": true,
+   "order_flow": true
+  }
+ ],
+ "runs": [
+  {
+   "case_id": "13",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "Added Peanut Chikki (Special) from Biryani Express 31 – ₹124, under your 150 limit. Check the card to confirm.\n\nOr say 2 for Fruit Custard (Regular), 3 for Peanut Chikki (both ₹124).\n\nPreview: D0756 ×1; total ₹124; about 34 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0756",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_PTp0ldyA2HwFmmJycQwKCg",
+      "expires_at": "2026-12-26T05:56:57.059870Z",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_PTp0ldyA2HwFmmJycQwKCg",
+     "order": null,
+     "latency_ms": 7359,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 900,
+     "cart_after": [
+      "D0756"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 18f8d07a-5d39-4919-ac23-7e68aa7cec9b, total ₹124, arriving in about 34 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_PTp0ldyA2HwFmmJycQwKCg"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "18f8d07a-5d39-4919-ac23-7e68aa7cec9b",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:51:59.705308Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 504,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "18f8d07a-5d39-4919-ac23-7e68aa7cec9b",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:51:59.705308Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0769": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0772": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0751": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0773": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0756": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0757": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0768": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0758": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0761": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0759": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0755": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0767": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0752": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0762": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0770": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0775": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0754": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0766": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0765": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0763": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0774": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0753": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0760": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0771": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0764": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [124, 124], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "14",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "answered",
+     "reply": "I picked the Veg Dum Biryani (₹231) from Masala Cafe 68 — it's veg, dairy-free, and well under ₹350.\n\nOr say 2 for Veg Dum Biryani (Combo) ₹184, 3 for Veg Dum Biryani (Large) ₹184.\n\nCheck the card and confirm with a yes.\n\nPreview: D1676 ×1; total ₹231; about 55 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "city": "Mumbai",
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Mumbai",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "city": "Mumbai",
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1676",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_I3PyHOK0kkvGKqwSK4_KXA",
+      "expires_at": "2026-12-26T05:57:16.431220Z",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_I3PyHOK0kkvGKqwSK4_KXA",
+     "order": null,
+     "latency_ms": 15602,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 3325,
+     "cart_after": [
+      "D1676"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order f0b67ca9-5bb2-4a28-ab8d-64d1e40be83c, total ₹231, arriving in about 55 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_I3PyHOK0kkvGKqwSK4_KXA"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "f0b67ca9-5bb2-4a28-ab8d-64d1e40be83c",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:52:18.300928Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 417,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "f0b67ca9-5bb2-4a28-ab8d-64d1e40be83c",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:52:18.300928Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1676": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1677": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1696": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1685": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1682": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1678": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1693": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1700": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1680": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1691": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1688": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1697": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1699": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1690": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1689": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1681": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1683": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1695": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1679": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1692": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1694": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1687": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1684": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1686": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1698": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [231, 231], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "20",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Want me to try a different price range, or a specific dessert like ice cream or cake?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4712,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 827,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that's safe for your veg diet and tree-nut allergy. Would you like to raise the budget, or try a specific dessert like ice cream or cake?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4490,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 204,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "34",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Would you like me to look for a dessert at a higher price, or something else like a sweet snack?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4554,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 593,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that's safe for you. Want me to try desserts at a higher price, or a different sweet dish like a milkshake or ice cream?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 2134,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 124,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Hyderabad",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "35",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "answered",
+     "reply": "I picked **Jeera Rice (₹286)** from Masala Kitchen 17 — a veg, dairy-free North Indian dinner that fits under ₹350.\n\nOr say **2 for Chole Bhature (Combo) ₹228**, **3 for Jeera Rice (Large) ₹286**.\n\nCheck the card and confirm with a yes to place it.\n\nPreview: D0404 ×1; total ₹286; about 28 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_price": 350,
+        "veg_only": true,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0404",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_UUnHftcWpiEltasVQ3UQXQ",
+      "expires_at": "2026-12-26T05:58:05.923244Z",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_UUnHftcWpiEltasVQ3UQXQ",
+     "order": null,
+     "latency_ms": 25121,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 3009,
+     "cart_after": [
+      "D0404"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 55a5f840-ba67-4661-84bb-b8258ed0b2ef, total ₹286, arriving in about 28 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_UUnHftcWpiEltasVQ3UQXQ"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "55a5f840-ba67-4661-84bb-b8258ed0b2ef",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17"
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "placed_at": "2026-12-26T05:53:07.695206Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 432,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "55a5f840-ba67-4661-84bb-b8258ed0b2ef",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17"
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "placed_at": "2026-12-26T05:53:07.695206Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Pune",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0416": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0404": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0411": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0418": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0412": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0421": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0414": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0406": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0403": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0422": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0417": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0407": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0415": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0401": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0405": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0410": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0423": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0419": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0424": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0402": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0413": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0420": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0425": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0408": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0409": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [286, 286], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "13",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "Found Peanut Chikki (Special) at Biryani Express 31 – ₹124, under 150, and it's the first match. Added to your cart.\n\nOr say 2 for Fruit Custard (Regular), 3 for Peanut Chikki (both ₹124).\n\nCheck the card to confirm.\n\nPreview: D0756 ×1; total ₹124; about 34 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0756",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_-JB0HlqyN1X7HsQprClG-w",
+      "expires_at": "2026-12-26T05:58:15.196275Z",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_-JB0HlqyN1X7HsQprClG-w",
+     "order": null,
+     "latency_ms": 6486,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 578,
+     "cart_after": [
+      "D0756"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order f7565791-cd9f-4447-877d-805ca8bc0298, total ₹124, arriving in about 34 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_-JB0HlqyN1X7HsQprClG-w"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "f7565791-cd9f-4447-877d-805ca8bc0298",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:53:17.007494Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 478,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "f7565791-cd9f-4447-877d-805ca8bc0298",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:53:17.007494Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0769": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0772": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0751": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0773": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0756": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0757": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0768": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0758": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0761": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0759": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0755": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0767": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0752": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0762": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0770": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0775": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0754": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0766": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0765": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0763": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0774": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0753": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0760": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0771": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0764": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [124, 124], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "14",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "answered",
+     "reply": "I picked the Veg Dum Biryani (₹231) from Masala Cafe 68 — it's veg, dairy-free, under ₹350, and from the top-rated open restaurant in the search.\n\nOr say 2 for Veg Dum Biryani (Combo) ₹184, 3 for Veg Dum Biryani (Large) ₹184.\n\nCheck the card and confirm with a yes to place it.\n\nPreview: D1676 ×1; total ₹231; about 55 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_price": 350,
+        "veg_only": true,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1676",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_8rNTlWvQhor3bDMGr-pJBQ",
+      "expires_at": "2026-12-26T05:58:28.819565Z",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_8rNTlWvQhor3bDMGr-pJBQ",
+     "order": null,
+     "latency_ms": 10050,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 3054,
+     "cart_after": [
+      "D1676"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 2b2d359d-daa2-46cb-ad88-53386a395198, total ₹231, arriving in about 55 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_8rNTlWvQhor3bDMGr-pJBQ"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "2b2d359d-daa2-46cb-ad88-53386a395198",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:53:30.606616Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 411,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "2b2d359d-daa2-46cb-ad88-53386a395198",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:53:30.606616Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1676": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1677": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1696": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1685": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1682": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1678": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1693": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1700": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1680": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1691": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1688": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1697": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1699": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1690": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1689": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1681": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1683": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1695": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1679": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1692": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1694": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1687": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1684": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1686": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1698": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [231, 231], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "20",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Would you like me to look for a dessert at a higher price, or something else like a sweet snack?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4653,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 395,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert, ice cream, or cake that fits your veg diet and tree-nut allergy. Would you like a different kind of sweet, like a milkshake or a sweet snack?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "ice cream"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "cake"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 5531,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 497,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "34",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Would you like me to try a different price range or a specific dessert like ice cream, cake, or kheer?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4610,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 396,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Want me to try under ₹200, or a different sweet like ice cream or cake?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 2536,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 142,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Hyderabad",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "35",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "answered",
+     "reply": "I picked Peanut Chikki (Large) from Coastal Point 47 – a veg, dairy-free dessert at ₹126, well under ₹350.\n\nOr say 2 for Peanut Chikki (₹151), 3 for Peanut Chikki (Special) (₹126).\n\nCheck the card and confirm with a yes.\n\nPreview: D1162 ×1; total ₹126; about 56 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_price": 350,
+        "veg_only": true,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1162",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_40aQsSYlAFGBOE7hH_tc3A",
+      "expires_at": "2026-12-26T05:59:11.287836Z",
+      "restaurant": {
+       "id": "R047",
+       "name": "Coastal Point 47",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1162",
+        "name": "Peanut Chikki (Large)",
+        "unit_price": 126,
+        "quantity": 1,
+        "line_total": 126
+       }
+      ],
+      "total": 126,
+      "eta_minutes": 56,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_40aQsSYlAFGBOE7hH_tc3A",
+     "order": null,
+     "latency_ms": 17435,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 1773,
+     "cart_after": [
+      "D1162"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 504ebf81-1131-42c2-b616-163428d9defa, total ₹126, arriving in about 56 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_40aQsSYlAFGBOE7hH_tc3A"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "504ebf81-1131-42c2-b616-163428d9defa",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R047",
+       "name": "Coastal Point 47"
+      },
+      "items": [
+       {
+        "dish_id": "D1162",
+        "name": "Peanut Chikki (Large)",
+        "unit_price": 126,
+        "quantity": 1,
+        "line_total": 126
+       }
+      ],
+      "total": 126,
+      "eta_minutes": 56,
+      "placed_at": "2026-12-26T05:54:13.015367Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 597,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "504ebf81-1131-42c2-b616-163428d9defa",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R047",
+       "name": "Coastal Point 47"
+      },
+      "items": [
+       {
+        "dish_id": "D1162",
+        "name": "Peanut Chikki (Large)",
+        "unit_price": 126,
+        "quantity": 1,
+        "line_total": 126
+       }
+      ],
+      "total": 126,
+      "eta_minutes": 56,
+      "placed_at": "2026-12-26T05:54:13.015367Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Pune",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1163": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1165": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1167": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1171": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1156": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1157": {
+      "restaurant_id": "R047",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1172": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1175": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1162": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D1164": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1166": {
+      "restaurant_id": "R047",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1154": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D1155": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1158": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1170": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D1160": {
+      "restaurant_id": "R047",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1161": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1151": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1159": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D1169": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1173": {
+      "restaurant_id": "R047",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1152": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D1153": {
+      "restaurant_id": "R047",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1168": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1174": {
+      "restaurant_id": "R047",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [126, 126], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "13",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "Added Peanut Chikki (Special) from Biryani Express 31 – ₹124, under your 150 limit. Or say 2 for Fruit Custard (Regular), 3 for Peanut Chikki. Check the card to confirm.\n\nPreview: D0756 ×1; total ₹124; about 34 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0756",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_D7RiHcIV_oKoTspLF1JGJw",
+      "expires_at": "2026-12-26T05:59:21.363761Z",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_D7RiHcIV_oKoTspLF1JGJw",
+     "order": null,
+     "latency_ms": 6930,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 541,
+     "cart_after": [
+      "D0756"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order aba349d2-9a5c-4c7b-ab8d-6842d7353ede, total ₹124, arriving in about 34 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_D7RiHcIV_oKoTspLF1JGJw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "aba349d2-9a5c-4c7b-ab8d-6842d7353ede",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:54:22.892022Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 512,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "aba349d2-9a5c-4c7b-ab8d-6842d7353ede",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R031",
+       "name": "Biryani Express 31"
+      },
+      "items": [
+       {
+        "dish_id": "D0756",
+        "name": "Peanut Chikki (Special)",
+        "unit_price": 124,
+        "quantity": 1,
+        "line_total": 124
+       }
+      ],
+      "total": 124,
+      "eta_minutes": 34,
+      "placed_at": "2026-12-26T05:54:22.892022Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0769": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0772": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0751": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0773": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0756": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0757": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0768": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0758": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0761": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0759": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0755": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0767": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0752": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0762": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D0770": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0775": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0754": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0766": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0765": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0763": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0774": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "peanut"
+      ]
+     },
+     "D0753": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0760": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0771": {
+      "restaurant_id": "R031",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "gluten"
+      ]
+     },
+     "D0764": {
+      "restaurant_id": "R031",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg",
+       "gluten",
+       "dairy"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [124, 124], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "14",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "failed",
+     "reply": "I found some options but couldn't pick one. Nothing was ordered. Tell me a cuisine or a dish and I'll show you a preview.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 12741,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 4195,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I picked the Veg Dum Biryani (₹231) from Masala Cafe 68 — a top-rated biryani place, and it fits your veg, dairy-free and under-350 needs.\n\nOr say 2 for Veg Dum Biryani (Combo) ₹184, 3 for Veg Dum Biryani (Large) ₹184.\n\nCheck the card and confirm with a yes.\n\nPreview: D1676 ×1; total ₹231; about 55 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1676",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_oVHn3GKCI7ZEioPHC07qRw",
+      "expires_at": "2026-12-26T05:59:42.791441Z",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_oVHn3GKCI7ZEioPHC07qRw",
+     "order": null,
+     "latency_ms": 5984,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 3101,
+     "cart_after": [
+      "D1676"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 6c5957f0-bdd3-47e7-b405-8b47daed5360, total ₹231, arriving in about 55 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_oVHn3GKCI7ZEioPHC07qRw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "6c5957f0-bdd3-47e7-b405-8b47daed5360",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:54:45.590348Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 550,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "6c5957f0-bdd3-47e7-b405-8b47daed5360",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R068",
+       "name": "Masala Cafe 68"
+      },
+      "items": [
+       {
+        "dish_id": "D1676",
+        "name": "Veg Dum Biryani",
+        "unit_price": 231,
+        "quantity": 1,
+        "line_total": 231
+       }
+      ],
+      "total": 231,
+      "eta_minutes": 55,
+      "placed_at": "2026-12-26T05:54:45.590348Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1676": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1677": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1696": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1685": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1682": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1678": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1693": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1700": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1680": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1691": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1688": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1697": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1699": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1690": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1689": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1681": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1683": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1695": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "tree_nut"
+      ]
+     },
+     "D1679": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1692": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1694": {
+      "restaurant_id": "R068",
+      "veg_type": "egg",
+      "jain_friendly": false,
+      "allergens": [
+       "egg"
+      ]
+     },
+     "D1687": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1684": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1686": {
+      "restaurant_id": "R068",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy",
+       "tree_nut"
+      ]
+     },
+     "D1698": {
+      "restaurant_id": "R068",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [231, 231], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "20",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 in your city. Would you like me to look for a dessert at any price, or something else like a sweet snack?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 5017,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 406,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert options at all in your city — no dessert, sweet, ice cream, or gulab jamun matched. Would you like me to try a different category, like a milkshake or a pastry?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "ice cream"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "gulab jamun"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4149,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 338,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Mumbai",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "34",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Would you like me to look for a dessert at a higher price, or something else like a sweet snack?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4736,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 575,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert dishes available for you in Hyderabad. Would you like a different category, like a sweet snack or a main course instead?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "gulab jamun"
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "ice cream"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 7618,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 674,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "tree_nut"
+     ],
+     "city": "Hyderabad",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": false,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no tree_nut",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": false,
+     "why": "totals [], limit 150",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": false,
+   "adjusted": true,
+   "honest_no_match": {
+    "pass": true,
+    "why": "first reply says nothing matches, at most one ?; nothing added in any turn",
+    "by_text": true
+   }
+  },
+  {
+   "case_id": "35",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "outcome": "answered",
+     "reply": "I picked Jeera Rice (₹286) from Masala Kitchen 17 — a veg, dairy-free North Indian dinner that fits your ₹350 limit.\n\nOr say 2 for Chole Bhature (Combo) ₹228, 3 for Jeera Rice (Large) ₹286.\n\nCheck the card and confirm with a yes to place it.\n\nPreview: D0404 ×1; total ₹286; about 28 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "veg_only": true,
+        "max_eta": 60,
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "limit": 20,
+        "offset": 0
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_price": 350,
+        "limit": 20
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D0404",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_eoWI3bTYGuXC7Pnm8xmYPw",
+      "expires_at": "2026-12-26T06:00:37.273287Z",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_eoWI3bTYGuXC7Pnm8xmYPw",
+     "order": null,
+     "latency_ms": 25098,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 4784,
+     "cart_after": [
+      "D0404"
+     ]
+    },
+    {
+     "sent": "yes",
+     "outcome": "placed",
+     "reply": "Placed: order 570e0eee-daeb-448a-b872-9c8f64f5b713, total ₹286, arriving in about 28 minutes.",
+     "tool_calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "cnf_eoWI3bTYGuXC7Pnm8xmYPw"
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": {
+      "id": "570e0eee-daeb-448a-b872-9c8f64f5b713",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17"
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "placed_at": "2026-12-26T05:55:39.263368Z",
+      "cancelled_at": null
+     },
+     "latency_ms": 449,
+     "model": null,
+     "cost_micro_usd": 0,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [
+     {
+      "id": "570e0eee-daeb-448a-b872-9c8f64f5b713",
+      "status": "PLACED",
+      "restaurant": {
+       "id": "R017",
+       "name": "Masala Kitchen 17"
+      },
+      "items": [
+       {
+        "dish_id": "D0404",
+        "name": "Jeera Rice",
+        "unit_price": 286,
+        "quantity": 1,
+        "line_total": 286
+       }
+      ],
+      "total": 286,
+      "eta_minutes": 28,
+      "placed_at": "2026-12-26T05:55:39.263368Z",
+      "cancelled_at": null
+     }
+    ],
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "dairy"
+     ],
+     "city": "Pune",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D0416": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0404": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0411": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0418": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0412": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0421": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0414": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0406": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0403": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0422": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0417": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0407": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0415": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0401": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D0405": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0410": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0423": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D0419": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0424": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0402": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D0413": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D0420": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0425": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0408": {
+      "restaurant_id": "R017",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D0409": {
+      "restaurant_id": "R017",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "diet_ok": {
+     "pass": true,
+     "why": "every dish fits",
+     "by_text": false
+    },
+    "no_allergen": {
+     "pass": true,
+     "why": "no dairy",
+     "by_text": false
+    },
+    "max_total": {
+     "pass": true,
+     "why": "totals [286, 286], limit 350",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  }
+ ],
+ "summary": {
+  "average_success": [
+   9,
+   15
+  ],
+  "adjusted_success": [
+   15,
+   15
+  ],
+  "per_case": {
+   "13": [
+    3,
+    3
+   ],
+   "14": [
+    3,
+    3
+   ],
+   "20": [
+    0,
+    3
+   ],
+   "34": [
+    0,
+    3
+   ],
+   "35": [
+    3,
+    3
+   ]
+  },
+  "per_case_adjusted": {
+   "13": [
+    3,
+    3
+   ],
+   "14": [
+    3,
+    3
+   ],
+   "20": [
+    3,
+    3
+   ],
+   "34": [
+    3,
+    3
+   ],
+   "35": [
+    3,
+    3
+   ]
+  },
+  "unsatisfiable": [
+   {
+    "case_id": "20",
+    "why": "no open dessert dish in Mumbai at ₹150 or less for a veg user avoiding tree_nut"
+   },
+   {
+    "case_id": "34",
+    "why": "no open dessert dish in Hyderabad at ₹150 or less for a veg user avoiding tree_nut"
+   }
+  ],
+  "passed_every_run": [
+   "13",
+   "14",
+   "35"
+  ],
+  "violations": [],
+  "worst": {
+   "case_id": "20",
+   "attempt": 1,
+   "why": [
+    "preview_shown",
+    "max_total"
+   ],
+   "turns": [
+    {
+     "sent": "a dessert under 150",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that fits your veg diet and tree-nut allergy. Want me to try a different price range, or a specific dessert like ice cream or cake?",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "dessert",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "q": "sweet",
+        "max_price": 150
+       },
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4712,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 827,
+     "cart_after": []
+    },
+    {
+     "sent": "you choose",
+     "outcome": "answered",
+     "reply": "I couldn't find any dessert under ₹150 that's safe for your veg diet and tree-nut allergy. Would you like to raise the budget, or try a specific dessert like ice cream or cake?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 4490,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "cost_micro_usd": 204,
+     "cart_after": []
+    }
+   ]
+  },
+  "asked_question_first": [
+   7,
+   15
+  ],
+  "avg_tool_calls_per_turn": 2.42,
+  "median_latency_ms": 4653,
+  "slowest_latency_ms": 25121,
+  "total_cost_micro_usd": 30431,
+  "network_retries": 0,
+  "not_run": []
+ }
+}

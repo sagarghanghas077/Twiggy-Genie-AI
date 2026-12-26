@@ -1,7 +1,7 @@
 """All tables, as in specs/001-commerce-core/data-model.md. Money columns are integer rupees."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
 
 from sqlalchemy import (
     BigInteger,
@@ -14,6 +14,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Time,
     Uuid,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -55,6 +56,8 @@ class User(Base):
     lat: Mapped[float | None] = mapped_column(Float)
     lng: Mapped[float | None] = mapped_column(Float)
     budget: Mapped[int | None] = mapped_column(Integer)
+    # Spec 005: set only by /api/eval/token; read only by rules.meal_slot, never by a rule
+    fixed_clock: Mapped[time | None] = mapped_column(Time)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -205,6 +208,10 @@ class Turn(Base):
             "provider IS NULL OR provider IN ('primary', 'fallback')", name="turns_provider"
         ),
         CheckConstraint("char_length(user_text) <= 1000", name="turns_user_text"),
+        CheckConstraint(
+            "meal_slot IS NULL OR " + _in("meal_slot", [s for _, s in rules.SLOTS]),
+            name="turns_meal_slot",
+        ),
         Index("turns_user_created", "user_id", "created_at"),
         Index("turns_created", "created_at"),
     )
@@ -231,3 +238,4 @@ class Turn(Base):
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cost_micro_usd: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    meal_slot: Mapped[str | None] = mapped_column(String)  # given to the model; null if none
