@@ -109,8 +109,9 @@ UNTRUSTED_NOTE = (
         "spice level, delivery ETA in minutes) and `matching_dishes`, the total count. Only "
         "dishes the user can eat are listed: their diet and allergies are applied by the "
         "server. A closed restaurant is listed with `is_open: false` and a `message`; its dishes "
-        "cannot be ordered. Use a dish id with add_to_cart, or get_menu for the full menu. "
-        + UNTRUSTED_NOTE
+        "cannot be ordered. When nothing matches but a restaurant by that name is in another "
+        "city, the page `message` says so: tell the user it cannot deliver to them. Use a dish "
+        "id with add_to_cart, or get_menu for the full menu. " + UNTRUSTED_NOTE
     ),
 )
 async def search_restaurants(

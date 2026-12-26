@@ -189,6 +189,7 @@ class DishPage(BaseModel):
 class RestaurantPage(BaseModel):
     items: list[RestaurantHit]
     total: int
+    message: str | None = None  # e.g. the named restaurant is in another city
 
 
 class DishBrief(BaseModel):
@@ -220,6 +221,7 @@ BLOCKED_NOTE = (
 class McpRestaurantPage(BaseModel):
     items: list[RestaurantHitWithDishes]
     total: int
+    message: str | None = None  # e.g. the named restaurant is in another city
     note: str = SAFE_NOTE  # search never lists a dish the user cannot eat
 
 

@@ -299,6 +299,25 @@ async def test_closed_restaurant_is_marked_with_a_message(mcp, new_user):
     assert all(d["blocked_reasons"] == ["restaurant closed"] for d in menu["dishes"])
 
 
+async def test_a_restaurant_in_another_city_is_named_by_city(mcp, new_user):
+    headers = await new_user(diet="nonveg", city="Bengaluru")
+    page = ok(await mcp("search_restaurants", {"q": "green house 20"}, headers=headers))
+    assert page["total"] == 0 and page["message"] == (  # R020 is in Mumbai
+        "No match in Bengaluru. A restaurant with that name is in Mumbai, which is not the "
+        "user's city, so it cannot deliver to them."
+    )
+    for args in (
+        {"q": "chaat hub 1"},
+        {"q": "no such place"},
+        {"q": "green house 20", "city": "Mumbai"},
+    ):
+        assert ok(await mcp("search_restaurants", args, headers=headers))["message"] is None, args
+    # Bengaluru has a Spice Kitchen too: a price filter hid it, so no "other city" note
+    hidden = {"q": "spice kitchen", "max_price": 1}
+    page = ok(await mcp("search_restaurants", hidden, headers=headers))
+    assert page["total"] == 0 and page["message"] is None
+
+
 async def test_menu_ids_are_checked(mcp, new_user):
     headers = await new_user()
     bad = await mcp("get_menu", {"restaurant_id": "R1"}, headers=headers)
@@ -310,7 +329,7 @@ async def test_menu_ids_are_checked(mcp, new_user):
 
 async def test_no_match_is_an_empty_page(mcp, new_user):
     page = ok(await mcp("search_restaurants", {"q": "zzzz-nothing"}, headers=await new_user()))
-    assert page == {"items": [], "total": 0, "note": schemas.SAFE_NOTE}
+    assert page == {"items": [], "total": 0, "message": None, "note": schemas.SAFE_NOTE}
 
 
 async def test_menu_tool_matches_the_rest_menu(client, mcp, new_user):

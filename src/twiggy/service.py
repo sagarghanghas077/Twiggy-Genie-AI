@@ -138,6 +138,11 @@ def _name_first(q: str | None):
     return lambda d: (not (text and text in d.name.casefold()), -d.rating, d.id)
 
 
+def _like(q: str) -> str:
+    """A LIKE pattern for text containing q, with q's own wildcards escaped."""
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 async def _matching(
     session: AsyncSession,
     user: User,
@@ -156,7 +161,7 @@ async def _matching(
     else:
         stmt = stmt.where(Restaurant.city == (p.city or user.city))
     if p.q:
-        like = "%" + p.q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        like = _like(p.q)
         named = [Dish.name.ilike(like, escape="\\"), Restaurant.name.ilike(like, escape="\\")]
         if not restaurant_id:  # a whole cuisine word too: no dish is named "dessert"
             named.append(_plain(Restaurant.cuisine) == _plain_text(p.q))
@@ -223,6 +228,7 @@ async def search_restaurants(
         hit["eta_minutes"] = min(hit["eta_minutes"], view.eta_minutes)
     ordered = sorted(hits.values(), key=lambda h: (-h["rating"], h["id"]))
     page = ordered[p.offset : p.offset + p.limit]
+    message = None if ordered or not p.q or p.city else await _elsewhere(session, user, p.q)
     if top_dishes:
         fit = _name_first(p.q)
         return schemas.McpRestaurantPage(
@@ -237,9 +243,32 @@ async def search_restaurants(
                 for h in page
             ],
             total=len(ordered),
+            message=message,
         )
     return schemas.RestaurantPage(
-        items=[schemas.RestaurantHit.model_validate(h) for h in page], total=len(ordered)
+        items=[schemas.RestaurantHit.model_validate(h) for h in page],
+        total=len(ordered),
+        message=message,
+    )
+
+
+async def _elsewhere(session: AsyncSession, user: User, q: str) -> str | None:
+    """Nothing matched: say if a restaurant by that name is only in other cities. If the user's
+    city has one, a filter hid it, and this says nothing. Only city names go in the message,
+    never dataset text: the model relays it as ours."""
+    cities = (
+        await session.scalars(
+            select(Restaurant.city)
+            .where(Restaurant.name.ilike(_like(q), escape="\\"))
+            .distinct()
+            .order_by(Restaurant.city)
+        )
+    ).all()
+    if not cities or user.city in cities:
+        return None
+    return (
+        f"No match in {user.city}. A restaurant with that name is in {', '.join(cities)}, "
+        "which is not the user's city, so it cannot deliver to them."
     )
 
 
