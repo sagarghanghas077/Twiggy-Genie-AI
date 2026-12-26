@@ -57,7 +57,7 @@ eval cost within the $1.00 daily cap (7 extra cases × 3 repeats ≈ $0.05).
 | VII. Every tool has tests | No new MCP tool; every list phrase, slot boundary and clock rule gets a test. |
 | VIII. Ponytail first | Stdlib only; lists extended in place; one function; one column each. |
 | IX. Review before commit and push | `/code-review`, ruff and pytest before each commit. |
-| X. Spec-driven, one change at a time | Story 1 and story 2 are separate commits; evals after both. |
+| X. Spec-driven, one change at a time | Story 1 and story 2 are separate commits; each carries its own eval cases. |
 
 Result: **pass**, no violation to justify. Re-checked after Phase 1: still pass.
 

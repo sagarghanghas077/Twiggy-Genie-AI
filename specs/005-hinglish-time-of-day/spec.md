@@ -126,9 +126,9 @@ ordered without a yes.
   Hinglish for Hinglish. Understanding and replying is the model's job; the prompt MAY give
   hints such as "teekha" means spicy and "kam teekha" means mild.
 - **FR-002**: Before matching yes, vague and refusal words, the message MUST be normalised:
-  lowercase, trimmed, punctuation removed, spaces collapsed, and "kardo" treated as "kar do".
-  Devanagari letters and vowel signs MUST survive normalisation. Matching is exact
-  whole-message, as for the English lists.
+  lowercase, trimmed, punctuation and symbols such as emoji removed (research R1), spaces
+  collapsed, and "kardo" treated as "kar do". Devanagari letters and vowel signs MUST survive
+  normalisation. Matching is exact whole-message, as for the English lists.
 - **FR-003**: The yes list MUST add: haan, han, haa, ha, haan ji, ji haan, kar do, order kar do,
   confirm karo, theek hai order karo, हाँ, हां, हाँ जी. Every English yes word stays.
 - **FR-004**: The vague list MUST add "theek hai" and "ok ji". Alone, they get the fixed reply
