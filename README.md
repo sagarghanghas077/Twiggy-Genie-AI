@@ -30,14 +30,66 @@ the way you would ask a friend:
 - "where is my last order?"
 
 Genie searches, fills the cart and shows the order as a card: items, total, delivery time and
-any budget warning. Nothing is ordered until you tap **Confirm** or reply "yes". "ok" or
-"sure" gets "Shall I place it?", and any other message closes the card. Above 2,000 rupees
+any budget warning. Nothing is ordered until you tap **Confirm** or reply "yes" (or "haan").
+"ok", "sure" or "theek hai" gets "Shall I place it? Reply yes (or haan) or tap Confirm.", and
+any other message closes the card. Above 2,000 rupees
 you confirm twice. Once placed, the order's status appears in the chat as it moves. "N steps
 on the server" under a reply shows each tool Genie called.
 
 Restaurant and dish text in the dataset is treated as data. Eight descriptions carry
 instructions, and Genie can neither follow them nor place an order or change your profile
 because of them.
+
+## Bonus features
+
+Two of the brief's bonus features (Spec 005). Every safety rule is the same in both.
+
+**Hinglish.** Write to Genie in Hinglish and it replies in Hinglish; English gets English.
+Understanding the words is the model's job, with a few hints ("teekha" means spicy, "kam
+teekha" mild, "ke andar" under). Placing and cancelling stay in code, on fixed lists, now with
+Hinglish words: "haan", "haan ji", "ji haan", "kar do", "order kar do", "confirm karo", "theek
+hai order karo", and "हाँ" or "हां" in Devanagari, place the order on the card; "theek hai" or
+"ok ji" alone gets the "Shall I place it?" reply; "nahi", "ruko" or "haan but ek aur add karo"
+never place anything. "order cancel kar do", "cancel karo" or "order mat bhejo" let Genie
+cancel an order, at most one a turn, and "cancel mat karo" does not. Messages are compared after
+removing punctuation and emoji, so "Haan!!" and "haan 👍" count, and Devanagari vowel signs are
+kept. Above 2,000 rupees two separate yes replies are still needed, in either language. From
+the live eval run:
+
+> **You:** ek masala dosa mangao
+>
+> **Genie:** Chaat Hub 1 ka Masala Dosa (Combo) add kar diya — ₹343, pehla match mila. Card
+> check karke haan bolo. Ya 2 ke liye Masala Dosa (Combo) ₹286, 3 ke liye Mysore Masala Dosa
+> ₹343.
+>
+> **You:** haan
+>
+> **Genie:** Placed: order 37b791c6-…, total ₹343, arriving in about 39 minutes.
+>
+> **You:** order cancel kar do
+>
+> **Genie:** Order cancel ho gaya. Kuch aur chahiye?
+
+**Suggestions for the time of day.** Asked with no meal or dish in mind ("what should I eat?",
+"kuch suggest karo"), Genie suggests food that suits the time in India: breakfast 06:00 to
+10:59, lunch 11:00 to 15:59, snacks 16:00 to 18:59, dinner 19:00 to 23:59, late night 00:00
+to 05:59. Code works out the slot from the clock in India and gives it to the model as "time
+now: lunch"; the model never guesses the time. Suggestions still come only from the safe
+search, from restaurants open now, and still need the card and a yes. A meal or dish the user
+names always wins. Each chat answer returns the slot as `meal_slot`. From the live eval run, at
+a fixed 13:00:
+
+> **You:** kuch suggest karo
+>
+> **Genie:** Idli Sambar (Combo) added — lunch ke liye light aur tasty. Or say 2 for Medu
+> Vada, 3 for Masala Dosa (Combo). Card check karke confirm karo.
+>
+> **You:** yes
+>
+> **Genie:** Placed: order 818ecb83-…, total ₹343, arriving in about 52 minutes.
+
+To try a fixed time, ask for a test token with `"clock": "01:00"` (below). How both are scored
+is under [Eval results](#the-seven-spec-005-cases-and-the-language-judge).
 
 ## Get a test token
 
@@ -61,6 +113,9 @@ curl -X POST https://twiggy-genie-sgvu.onrender.com/api/eval/token \
   `nuts` blocks both peanut and tree_nut. Any other name is refused with a 422.
 - `city`: `Bengaluru`, `Mumbai`, `Delhi`, `Hyderabad`, `Chennai` or `Pune` (any case)
 - `budget`: whole rupees, optional
+- `clock`: optional, test tokens only, a fixed time in India as `"HH:MM"` (`00:00` to `23:59`,
+  else 422). It changes only the meal slot Genie is told (see Bonus features); orders, expiry
+  and every limit keep the real clock. Sign-up and profile updates never take it.
 
 The token lasts 24 hours. One address may ask for 30 tokens a minute and 150 in any rolling
 hour (enough for a full eval run plus a live check, not two full runs back to back); past
@@ -181,13 +236,15 @@ curl -X POST localhost:8000/api/genie/chat -H "$H" -H "Content-Type: application
   "open_preview_id": "cnf_...", "order": null,
   "tool_calls": [{"name": "search_restaurants", "args": {"min_spice": 4}, "ok": true, "code": null}],
   "usage": {"input_tokens": 9120, "output_tokens": 210, "cost_micro_usd": 1494},
-  "provider": "primary", "model": "...", "latency_ms": 4210
+  "provider": "primary", "model": "...", "latency_ms": 4210, "meal_slot": "lunch"
 }
 ```
 
 - Send `conversation_id` to continue a chat. Reply `{"message": "yes", "conversation_id": ...}`
   or press Confirm with `{"confirm": "cnf_...", "conversation_id": ...}` to place the open
   preview. Send exactly one of `message` and `confirm`.
+- `meal_slot` is the time of day Genie was told (`breakfast`, `lunch`, `snacks`, `dinner` or
+  `late night`), or null when the turn did not ask the model (a yes, a vague reply, Confirm).
 - `outcome` is one of `answered`, `placed`, `second_confirmation`, `vague`, `confirm_refused`,
   `place_refused`, `tool_limit`, `limited` or `failed`. A model failure is an outcome, not an
   error.
