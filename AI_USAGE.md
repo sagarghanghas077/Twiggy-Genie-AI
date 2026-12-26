@@ -37,6 +37,8 @@ spec by spec and read every diff before it was committed.]
   `evals/calibrate_judge.py`). [YOUR WORDS]
 - Voice ordering (Spec 006): `web/src/speech.js`, `MicButton.jsx`, `SpeakerToggle.jsx`, the
   chat wiring and `web/src/voice.test.jsx`, with the page's first test runner. [YOUR WORDS]
+- Page design (`web/src`, from `docs/design-mock.html`): the look and layout follow this
+  clickable mock. [YOUR WORDS: where the design came from and who made it.]
 - Docs: README.md, ARCHITECTURE.md, the specs, `docs/requirements-check.md`. [YOUR WORDS]
 - Commit attribution: [YOUR WORDS: check the `Co-Authored-By` lines in the history and say
   what they mean.]

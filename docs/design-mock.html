@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Twiggy Genie mock</title>
+<meta name="claude:search" content="Clickable mock of Twiggy Genie, a chat app for ordering food. Sign in with a sample token, ask for a dish, review the order ticket, confirm it, and follow delivery. A bar at the top jumps to any screen and switches between desktop and phone layout. Steel grey and turmeric look with thali bowl drawings. Also called a food ordering assistant prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<style>
+:root{color-scheme:light;--steel:#dfe5e9;--paper:#fbfbf6;--ink:#17242e;--muted:#54626c;--turmeric:#e2a400;--curry:#2e6b4e;--chili:#b3261e;--line:#c3ccd2;--edge:#8896a0}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:#b9c4cb;color:var(--ink);font:16px/1.5 "Segoe UI Variable","Segoe UI","Open Sans",system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,.brand{font-family:Rokkitt,Rockwell,Georgia,serif;font-weight:800;line-height:1.05;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;text-align:start}
+:focus-visible{outline:3px solid var(--turmeric);outline-offset:2px}svg{display:block;flex:none}
+.muted{color:var(--muted)}.money{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap}
+.btn{flex:none}.btn:hover{filter:brightness(1.2)}.btn.q{background:transparent;color:var(--ink);border:1px solid var(--edge)}.btn.q:hover{background:#eceff0;filter:none}
+.btn.s{min-height:44px;padding:0 14px;font-size:15px}.btn.go{background:var(--curry)}.btn.stop{background:var(--chili)}.btn.w{width:100%}.btn.on{background:var(--ink);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+/* bar that belongs to the mock, not the app */
+#nav{flex:none;background:var(--ink);color:#fff;display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:14px}
+#nav select{height:44px;border-radius:6px;border:1px solid #60707b;background:#25353f;color:#fff;padding:0 8px;font-size:16px;flex:0 1 270px}
+#nav button{height:44px;padding:0 13px;border-radius:6px;border:1px solid #60707b;color:#fff;white-space:nowrap}#nav button:hover,#nav button[aria-pressed=true]{background:#3a4c58}
+#nav i{flex:1;font-style:normal;color:#c3ccd2;text-align:end;padding-inline-end:6px}
+@media(max-width:800px){#nav i,#nav .dev{display:none}#nav select{flex:1}}@media(max-width:480px){#nav label{display:none}}
+#stage{flex:1;min-height:0;width:100%;position:relative;overflow:hidden;background:var(--steel);container-type:inline-size}
+#stage.phone{width:390px;max-height:844px;margin:14px auto;border-radius:22px;box-shadow:0 0 0 8px var(--ink)}
+#view{height:100%}
+.note{border-inline-start:4px solid var(--turmeric);background:#fdf3d9;padding:10px 14px;font-size:15px;border-radius:0 6px 6px 0}.note.err{border-color:var(--chili);background:#fbe9e6}
+.fld{margin-bottom:17px}.lab{font-size:14.5px;font-weight:600;margin-bottom:6px;display:block}.lab i{font-style:normal;font-weight:400;color:var(--muted)}
+.inp{width:100%;height:46px;border:1px solid var(--edge);border-radius:8px;background:#fff;padding:0 13px}.inp[readonly]{background:#f1f3f2}
+.seg{display:grid;grid-template-columns:repeat(4,auto);border:1px solid var(--edge);border-radius:8px;background:#fff;overflow:hidden}
+.seg button{height:44px;text-align:center;font-size:15px;border-inline-start:1px solid var(--line);white-space:nowrap}.seg button:first-child{border:0}.seg [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{height:44px;padding:0 14px;border:1px solid var(--edge);border-radius:22px;background:#fff;font-size:15px;white-space:nowrap}.chips [aria-pressed=true]{background:#fbeccb;border-color:#8a6400;box-shadow:inset 0 0 0 1px #8a6400;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:end}
+.sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,46%);height:100%}
+.hero{padding:52px 32px 0 5cqw;position:relative;overflow:hidden}.hero h1{font-size:clamp(46px,5.4cqw,76px);margin:20px 0 14px}.hero p{font-size:18px;max-width:500px;color:#3d4b55}
+.plate{width:min(48cqw,700px);height:auto;margin-top:42px}
+.form{background:var(--paper);border-inline-start:1px solid var(--line);padding:28px clamp(24px,4.5cqw,64px);overflow-y:auto;display:flex}.form>form{margin:auto;width:100%;max-width:480px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:22px}.tabs button{min-height:44px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}.tabs [aria-selected=true]{color:var(--ink);border-color:var(--turmeric)}
+.brand{font-size:27px;display:flex;align-items:center;gap:10px;white-space:nowrap}.mb{display:none;margin-bottom:16px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin:16px 0}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.app{height:100%;display:grid;grid-template:68px minmax(0,1fr)/minmax(0,1fr)}
+.top{background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 24px}.top div{display:flex;gap:8px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27cqw,372px);gap:24px;padding-inline:24px;min-height:0}
+.chat{display:flex;flex-direction:column;min-height:0;align-items:center}
+#log{flex:1;min-height:0;width:100%;overflow-y:auto}#log>div{max-width:760px;margin:auto;min-height:100%;padding:26px 6px 18px;display:flex;flex-direction:column;gap:18px}
+.you{align-self:flex-end;background:var(--ink);color:#fff;padding:11px 17px;border-radius:16px 16px 4px 16px;max-width:80%;overflow-wrap:anywhere}
+.gen{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}.gen>div{padding-top:5px}.gen>.av{width:36px;height:36px;padding:0;border-radius:50%;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center}
+.comp{width:100%;max-width:760px;padding:4px 6px 16px}.say{display:flex;gap:8px;background:var(--paper);border:1px solid var(--edge);border-radius:14px;padding:8px}
+.say input{flex:1;border:0;background:none;padding:0 8px;border-radius:6px}.mic{width:48px;height:48px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--edge);flex:none}.mic.on{background:var(--chili);border-color:var(--chili);color:#fff}
+.under{display:flex;justify-content:space-between;align-items:center;font-size:14.5px}.under select{height:44px;border:0;background:none;font-weight:600}.under button{min-height:44px;font-weight:600}
+#aside{padding:26px 0 20px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;flex:none}.panel h2{font-size:24px;margin-bottom:12px}
+.ln{display:flex;justify-content:space-between;gap:14px;padding:5px 0}.tot{border-top:2px solid var(--ink);margin-top:8px;padding-top:10px;font-size:18px;font-weight:700}
+dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:7px 0;margin-bottom:16px}dt{color:var(--muted)}dd{font-weight:600}
+.dish{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--paper);border:1px solid var(--line);padding:12px 14px 12px 12px;border-radius:12px;margin-top:10px}.dish b{display:flex;align-items:center;gap:8px;line-height:1.3}.dish .muted{font-size:14.5px}.dish .p{display:flex;align-items:center;gap:14px}
+.fm{width:15px;height:15px;border:1.5px solid var(--c);border-radius:2px;display:grid;place-items:center;flex:none}.fm:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.sh{filter:drop-shadow(0 0 1px #8797a0) drop-shadow(0 4px 8px #17242e1f);max-width:470px;margin-top:12px}.rec{background:var(--paper);padding:22px 24px 32px;--m:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/16px 100%;-webkit-mask:var(--m);mask:var(--m)}.rec h3{font-size:26px}.dash{border-top:2px dashed var(--line);margin:12px 0 8px}
+details{font-size:15px;margin-top:10px;color:var(--muted)}summary{color:var(--ink);font-weight:600;cursor:pointer;min-height:32px;align-content:center;width:max-content}details ol{list-style:none;margin:2px 0 0 6px;border-inline-start:2px solid var(--line);padding-inline-start:16px}details .no{color:var(--chili)}
+.steps{margin-top:14px}.steps div{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;padding-bottom:15px;position:relative;color:var(--muted)}.steps div:last-child{padding:0}
+.steps div:before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--edge);background:var(--paper);margin-top:4px;z-index:1}.steps div:not(:last-child):after{content:"";position:absolute;left:7px;top:18px;bottom:-5px;width:2px;background:var(--line)}
+.steps .d{color:var(--ink)}.steps .d:before{background:var(--curry);border-color:var(--curry)}.steps .d:after{background:var(--curry)!important}.steps .n{color:var(--ink);font-weight:700}.steps .n:before{background:var(--turmeric);border-color:var(--ink)}
+.hello{margin:auto 0}.hello h2{font-size:clamp(34px,4cqw,46px);margin:18px 0 10px}.ex{display:grid;gap:10px;margin-top:20px;max-width:560px}.ex button{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px}.ex button:hover{border-color:var(--ink)}
+.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#a87a00;margin-inline-start:5px;animation:b 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}@keyframes b{50%{opacity:.2}}
+.center{height:100%;display:grid;place-items:center;align-content:center;text-align:center;padding:20px}.center h2{font-size:36px;margin:22px 0 8px}.center .r{display:flex;gap:10px;margin-top:22px}
+#bar,.mob,.cartn{display:none!important}
+.compact{
+.sign{display:block;overflow-y:auto;background:var(--paper)}.hero{display:none}.form{border:0;padding:24px 20px;overflow:visible}.form>form{margin:0 auto}.mb{display:flex;font-size:32px}.tabs{gap:16px;font-size:15px}
+.app{grid-template-rows:60px minmax(0,1fr)}.top{padding:0 12px 0 14px}.top .brand{font-size:23px;gap:8px}.desk{display:none!important}.mob{display:inline-flex!important}
+.main{display:block;padding:0}.chat{height:100%}#log>div{padding:18px 16px 12px}.comp{padding:0 12px 8px}.say .btn{padding:0 15px}.say input{padding:0 4px}
+.gen{grid-template-columns:minmax(0,1fr)}.gen>.av{display:none}.gen>div{padding:0}.dish{grid-template-columns:52px minmax(0,1fr)}.dish svg{width:52px;height:52px}.dish .p{grid-column:1/3;justify-content:space-between}.rec{padding:20px 20px 30px}
+#bar:not(:empty){display:flex!important;width:calc(100% - 24px);max-width:736px;min-height:46px;margin-bottom:8px;background:var(--ink);color:#fff;border-radius:10px;justify-content:space-between;align-items:center;padding:0 16px;font-weight:600}
+#aside{display:none}.sheet #aside{display:block;position:absolute;inset:auto 0 0;z-index:3;max-height:88%;background:var(--paper);border-radius:18px 18px 0 0;padding:8px 20px 20px}.sheet .panel{border:0;padding:12px 0;border-radius:0}.sheet .scrim{position:absolute;inset:0;background:#17242e88;z-index:2;width:100%}}
+/* tablet held upright: the thali becomes a band above the form */
+.tall{.hero{display:block;height:300px;padding:44px 40px 0;background:var(--steel);border-bottom:1px solid var(--line)}.hero h1{font-size:clamp(42px,6.6cqw,52px);margin:14px 0 10px}.hero p{max-width:52%;font-size:17px}.plate{position:absolute;width:480px;margin:0;top:40px;left:59%}.form{padding-top:36px}.form>form{max-width:560px}.mb{display:none}}
+/* phone held sideways, or keyboard open */
+.short{.app{grid-template-rows:52px minmax(0,1fr)}.top .btn{min-height:44px}#log>div{padding-block:12px}.hello{margin:0}.hello>svg{display:none}.hello h2{font-size:30px;margin:0 0 6px}.ex{margin-top:12px}.comp{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding-bottom:6px;max-width:none}#hint{width:100%}.under{gap:18px;flex:1 0 auto}.say{flex:9 1 300px;padding:4px}#aside{padding-top:12px}.center>svg{display:none}}
+.short.compact{#bar{display:none!important}.has .cartn{display:inline!important}.has .profn{display:none}.ex{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));max-width:none}#log>div{max-width:none}.form>form{max-width:620px}}
+@container(max-width:345px){.seg{grid-template-columns:1fr 1fr}.seg button:nth-child(3){border-inline-start:0}.seg button:nth-child(n+3){border-top:1px solid var(--line)}.top .brand svg{display:none}.form .two{grid-template-columns:minmax(0,1fr)}.rec{padding-inline:16px}.tabs{gap:14px}}
+.say input:placeholder-shown{text-overflow:ellipsis}
+/* large monitors: scale the interface up instead of leaving it small */
+@media(min-width:1900px) and (min-height:900px){#nav,#stage:not(.phone) #view{zoom:1.2}}
+@media(min-width:2500px) and (min-height:1200px){#nav,#stage:not(.phone) #view{zoom:1.5}}
+@media(min-width:3700px) and (min-height:1900px){#nav,#stage:not(.phone) #view{zoom:2.2}}
+@media(max-height:270px){#nav,.top{display:none!important}.short .app{grid-template-rows:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="nav"><label for="jump">Go to screen</label><select id="jump"></select><button data-a="prev" aria-label="Previous screen">Back</button><button data-a="next" aria-label="Next screen">Next</button><i>Mock with sample data</i><button class="dev" data-a="phone" id="phone" aria-pressed="false">Phone view</button></div>
+<div id="stage"><div id="view"></div></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),rs=n=>'₹'+Number(n).toLocaleString('en-IN');
+const SC=[['try-token','Try with a test token'],['log-in','Log in'],['sign-up','Sign up'],['chat','Chat start'],['working','Genie working'],['suggestions','Dish suggestions'],['preview','Order preview'],['second-confirm','Second confirmation'],['tracking','Order tracking'],['cancelled','Order cancelled'],['edit-profile','Edit profile'],['cart','Cart and profile'],['voice','Voice input'],['dropped','Connection dropped'],['expired','Token expired'],['load-failed','Profile did not load']];
+const DI=[['veg','Veg'],['nonveg','Non-veg'],['jain','Jain'],['eggetarian','Eggetarian']],AL=['Dairy','Gluten','Soy','Peanut','Tree nut','Egg','Shellfish'],CT=['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Pune'];
+// name, restaurant, price, minutes, kind (v veg, j veg and jain, e egg, n non-veg), allergens, tags, colour, drawing
+const D=[['Andhra Chilli Paneer','Guntur Kitchen',220,24,'v','Dairy,Soy','spicy paneer','#8f2f17','cube'],['Chilli Rasam Rice Bowl','Tiffin Corner',160,19,'v','','spicy light rice lunch','#c8541f','leaf'],['Green Chilli Kadai Paneer','Malnad Mane',245,28,'v','Dairy','spicy paneer','#2e6b4e','cube'],['Lemon Rice with Sprouts','Tiffin Corner',140,18,'v','','light rice lunch','#e2b93b','rice'],['Moong Dal Khichdi','Malnad Mane',170,26,'j','','light rice lunch dal','#d9a928','leaf'],['Jain Paneer Tikka Bowl','Shuddh Rasoi',260,29,'j','Dairy','spicy paneer','#b5481c','cube'],['Raw Banana Pepper Fry','Shuddh Rasoi',180,25,'j','','spicy light','#6b7a2a','leaf'],['Masala Egg Curry','Guntur Kitchen',190,27,'e','Egg','spicy egg','#a63c14','swirl'],['Guntur Chicken Fry','Guntur Kitchen',280,29,'n','','spicy chicken','#7a2412','cube'],['Coastal Prawn Curry','Malnad Mane',340,34,'n','Shellfish','spicy fish prawn','#d0682a','swirl'],['Grilled Chicken Salad','Tiffin Corner',240,22,'n','','light lunch chicken salad','#7f9440','leaf'],['South Indian Veg Meals','Malnad Mane',260,40,'v','Dairy','lunch meals thali rice','#efe6c8','rice']].map((d,id)=>({id,n:d[0],r:d[1],p:d[2],m:d[3],k:d[4],al:d[5]?d[5].split(','):[],t:d[6],c:d[7],s:d[8]}));
+const P0=()=>({diet:'veg',city:'Bengaluru',budget:400,al:['Peanut']}),EX=['something spicy under 300 that arrives in 30 minutes','a light lunch, no dairy','where is my last order?'];
+const ST=['Order placed.','The restaurant accepted your order.','Your food is being prepared.','Your food is on its way.','Delivered. Enjoy your meal.'];
+const fresh=()=>({view:'sign',tab:0,err:'',prof:P0(),f:P0(),edit:false,cart:[],log:[],orders:[],busy:false,mic:false,spk:false,sheet:false,cap:0,lang:'en-IN',cur:'try-token'});
+let S=fresh(),run=0,timers=[];
+const later=(f,ms)=>{const r=run;timers.push(setTimeout(()=>r===run&&f(),ms))},halt=()=>{run++;timers.forEach(clearTimeout);timers=[];try{speechSynthesis.cancel()}catch(e){}};
+/* drawings */
+const mark=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M8 12V8a8 5.500 0 0 1 16 0v4" stroke="#17242e" stroke-width="2.4"/><rect x="5" y="10" width="22" height="6" rx="2" fill="#17242e"/><rect x="5" y="17" width="22" height="6" rx="1.5" fill="#e2a400"/><rect x="5" y="24" width="22" height="6" rx="2" fill="#17242e"/></svg>`;
+const ic=(p,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const MIC=ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),SPK=ic('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 9a4 4 0 0 1 0 6"/>',18),ARR=ic('<path d="M5 12h14M13 6l6 6-6 6"/>',18);
+const food=(x,y,r,c,k,sd)=>{const pts=n=>[...Array(n)].map((_,i)=>{const a=i*2.4+sd,d=r*.62*Math.sqrt((i+.5)/n);return[x+d*Math.cos(a),y+d*Math.sin(a),(i*53+sd*17)%90]}),C=(R,f)=>`<circle cx="${x}" cy="${y}" r="${r*R}" fill="${f}"/>`;let o=C(1,'#aab6bd')+C(.95,'#f1f4f5')+C(.83,'#93a1a9')+C(.79,c);
+if(k==='cube'){const s=r*.3;pts(7).forEach(([a,b,t])=>o+=`<rect x="${a-s/2}" y="${b-s/2}" width="${s}" height="${s}" rx="${s*.18}" fill="#f8e6bd" transform="rotate(${t} ${a} ${b})"/>`)}
+if(k==='rice')pts(46).forEach(([a,b,t])=>o+=`<ellipse cx="${a}" cy="${b}" rx="${r*.085}" ry="${r*.03}" fill="#fff" stroke="#cfc6a6" stroke-width="${r*.008}" transform="rotate(${t*2} ${a} ${b})"/>`);
+if(k==='swirl')o+=`<path d="M${x-r*.4} ${y}a${r*.4} ${r*.4} 0 1 1 ${r*.4} ${r*.4}a${r*.22} ${r*.22} 0 1 1 ${r*.1} ${-r*.4}" fill="none" stroke="#fff4d2" stroke-width="${r*.06}" stroke-linecap="round"/>`;
+if(k&&k!=='rice')pts(9).filter((_,i)=>i%2===0).forEach(([a,b,t])=>o+=`<ellipse cx="${a+r*.08}" cy="${b}" rx="${r*.1}" ry="${r*.045}" fill="#3f7d4f" transform="rotate(${t*3} ${a} ${b})"/>`);return o};
+const bowl=(c,k,s,sd=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">${food(50,50,48,c,k,sd)}</svg>`;
+const plate=()=>`<svg class="plate" viewBox="0 0 700 700" aria-hidden="true"><circle cx="350" cy="350" r="346" fill="#b3bec5"/><circle cx="350" cy="350" r="338" fill="#f4f6f7"/><circle cx="350" cy="350" r="312" fill="#a9b5bc"/><circle cx="350" cy="352" r="308" fill="#cfd7dc"/>${[[-158,'#8f2f17','cube'],[-113,'#e2a400','swirl'],[-67,'#2e6b4e','cube'],[-22,'#c8541f','leaf']].map(([a,c,k])=>food(350+212*Math.cos(a*Math.PI/180),350+212*Math.sin(a*Math.PI/180),78,c,k,a+200)).join('')}${food(350,392,122,'#efe8d0','rice',3)}</svg>`;
+/* forms */
+const fld=(l,b,o='',id='')=>`<div class="fld"><label class="lab" ${id&&`for="${id}"`}>${l} <i>${o}</i></label>${b}</div>`;
+const pf=(f,wrap)=>fld('Diet',`<div class="${wrap?'chips':'seg'}">${DI.map(([v,t])=>`<button type="button" data-a="diet" data-v="${v}" aria-pressed="${f.diet===v}">${t}</button>`).join('')}</div>`)+`<div class="${wrap?'':'two'}">`+fld('City',`<select class="inp" id="city">${CT.map(c=>`<option${c===f.city?' selected':''}>${c}</option>`).join('')}</select>`,'','city')+fld('Budget per order',`<input class="inp" id="budget" type="number" min="0" inputmode="numeric" value="${f.budget||''}">`,'(₹, optional)','budget')+'</div>'+fld('Allergens',`<div class="chips">${AL.map(a=>`<button type="button" data-a="al" data-v="${a}" aria-pressed="${f.al.includes(a)}">${a}</button>`).join('')}</div>`);
+const creds='<div class="two">'+fld('Email','<input class="inp" id="email" readonly value="asha@example.com">','','email')+fld('Password','<input class="inp" id="pw" readonly value="••••••••••">','','pw')+'</div><p class="muted" style="font-size:14px;margin:-8px 0 16px">Sample details, filled in for the mock.</p>';
+const sign=()=>`<div class="sign"><div class="hero">${mark(38)}<h1>Twiggy Genie</h1><p>Tell Genie what you feel like eating. It finds dishes that fit your diet, allergens and budget, shows you the order, and places it only when you say yes.</p>${plate()}</div><div class="form"><form><div class="brand mb">${mark(32)}Twiggy Genie</div>${S.err?`<div class="note err" role="alert" style="margin-bottom:18px">${S.err}</div>`:''}<div class="tabs" role="tablist">${['Test token','Log in','Sign up'].map((t,i)=>`<button type="button" role="tab" data-a="tab" data-v="${i}" aria-selected="${S.tab===i}">${t}</button>`).join('')}</div>${S.tab===0?pf(S.f)+'<button class="btn w">Get a test token</button><div class="or">or</div>'+fld('Paste a token you already have','<div style="display:flex;gap:8px"><input class="inp" id="paste" placeholder="Any text works here" autocomplete="off"><button type="button" class="btn q s" data-a="usetoken">Use this token</button></div>','','paste'):S.tab===1?creds+'<button class="btn w">Log in</button>':fld('Name','<input class="inp" id="name" value="Asha">','(optional)','name')+creds+pf(S.f)+'<button class="btn w">Sign up</button>'}</form></div></div>`;
+/* chat pieces */
+const ln=(a,b,c='')=>`<div class="ln ${c}"><span>${a}</span><span class="money">${b}</span></div>`,items=c=>c.map(([i,q])=>ln(`${q} × ${D[i].n}`,rs(D[i].p*q))).join('');
+const bill=c=>{const sub=c.reduce((a,[i,q])=>a+D[i].p*q,0),del=sub>1000?40:29,tax=Math.round(sub*.05);return{sub,del,tax,tot:sub+del+tax,eta:Math.max(...c.map(([i])=>D[i].m))}};
+const trace=t=>t&&t.length?`<details open><summary>What Genie did</summary><ol>${t.map(x=>`<li class="${x.includes('refused')?'no':''}">${x}</li>`).join('')}</ol></details>`:'';
+const body=(m,n)=>{let h=m.err?`<div class="note err">${m.t}</div>`:m.pend?`<b>Genie is working…</b><span class="dots"><i></i><i></i><i></i></span>`:esc(m.t||'');
+if(m.res)h+=m.res.map(i=>{const d=D[i];return`<div class="dish">${bowl(d.c,d.s,64,i+3)}<div><b><i class="fm" style="--c:${d.k==='n'?'#8a3b1c':d.k==='e'?'#a87a00':'#2e6b4e'}"></i>${d.n}</b><div class="muted">${d.r}, about ${d.m} min</div></div><div class="p"><span class="money">${rs(d.p)}</span><button class="btn q s" data-a="add" data-v="${i}" aria-label="Add ${d.n}">Add</button></div></div>`}).join('');
+if(m.prev){const b=bill(m.prev),lim=S.cap||S.prof.budget;h+=`<div class="sh"><div class="rec"><h3>Order preview</h3><div class="muted">${D[m.prev[0][0]].r}</div><div class="dash"></div>${items(m.prev)}${ln('Delivery',rs(b.del))}${ln('Taxes',rs(b.tax))}${ln('Total',rs(b.tot),'tot')}<p style="margin:8px 0 14px">Arrives in about ${b.eta} minutes</p>${m.closed?'<p class="muted">This preview is closed.</p>':(lim&&b.tot>lim?`<div class="note" style="margin-bottom:12px">This is above your ${rs(lim)} budget.</div>`:'')+(b.tot>2000?`<div class="note" style="margin-bottom:12px">Above ₹2,000, Genie asks you to confirm twice.${m.once?' You have confirmed once.':''}</div>`:'')+`<button class="btn w ${m.once?'stop':'go'}" data-a="confirm" data-v="${n}">${m.once?'Confirm again and place':'Confirm and place order'}</button>`}</div></div>`}
+if(m.oid!=null){const o=S.orders[m.oid];h+=`<div class="sh"><div class="rec"><h3>Your order</h3><div class="muted">${D[o.c[0][0]].r}, ${o.c.map(([i,q])=>q+' × '+D[i].n).join(', ')}, ${rs(o.tot)}</div><div class="dash"></div>${o.x?'<div class="note err" style="margin-top:14px">This order was cancelled.</div>':`<div class="steps">${ST.map((s,i)=>`<div class="${i<o.k||o.k===4?'d':i===o.k?'n':''}"><span>${s}</span><span>${i<=o.k?o.at[i]||'':''}</span></div>`).join('')}</div>`}</div></div>`}
+return h+trace(m.tr)};
+const hello=()=>`<div class="hello">${bowl('#e2a400','swirl',88)}<h2>What are you hungry for?</h2><p class="muted">Ask for food the way you would ask a friend. For example:</p><div class="ex">${EX.map(t=>`<button data-a="ask" data-v="${esc(t)}">${t}${ARR}</button>`).join('')}</div></div>`;
+const drawLog=stay=>{const l=$('log');if(!l)return;const y=l.scrollTop;l.innerHTML=`<div>${S.log.length?S.log.map((m,n)=>m.you?`<div class="you">${esc(m.you)}</div>`:`<div class="gen"><div class="av">${mark(20)}</div><div>${body(m,n)}</div></div>`).join(''):hello()}</div>`;l.scrollTop=stay?y:S.log.length?l.scrollHeight:0};
+const drawSide=()=>{if(!$('aside'))return;const c=S.cart,p=S.prof,b=c.length&&bill(c);
+$('aside').innerHTML=`<div class="panel"><h2>Cart</h2>${c.length?items(c)+ln('Total',rs(b.sub),'tot')+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn s" data-a="review">Review order</button><button class="btn q s" data-a="empty">Empty cart</button></div>':'<p class="muted">Empty. Ask Genie for something.</p>'}</div><div class="panel"><h2>Your profile</h2>${S.edit?pf(S.f,1)+'<div style="display:flex;gap:8px"><button class="btn s" data-a="save">Save profile</button><button class="btn q s" data-a="canceledit">Cancel</button></div>':`<dl><dt>Diet</dt><dd>${DI.find(d=>d[0]===p.diet)[1]}</dd><dt>City</dt><dd>${esc(p.city)}</dd><dt>Budget</dt><dd>${p.budget?rs(p.budget):'None'}</dd><dt>Allergens</dt><dd>${p.al.join(', ')||'None'}</dd></dl><button class="btn q s" data-a="edit">Edit profile</button>`}</div><button class="btn q w mob" data-a="out">Sign out</button>`;
+$('bar').innerHTML=c.length?`<span>Cart: ${c.reduce((a,x)=>a+x[1],0)} item${c.reduce((a,x)=>a+x[1],0)>1?'s':''}</span><span class="money">${rs(b.sub)}</span>`:'';$('cartn').textContent=c.length?'Cart: '+c.reduce((a,x)=>a+x[1],0):'';$('appx').classList.toggle('has',!!c.length);$('appx').classList.toggle('sheet',S.sheet)};
+const drawMic=()=>{const m=$('mic');if(!m)return;m.classList.toggle('on',S.mic);m.setAttribute('aria-label',S.mic?'Stop listening':'Speak');$('hint').textContent=S.mic?'Listening (sample phrase). Tap the mic to stop.':''};
+const draw=()=>{const v=$('view');if(S.view==='sign')v.innerHTML=sign();
+else if(S.view==='fail'||S.view==='load')v.innerHTML=`<div class="center">${bowl('#cfd7dc','',120)}${S.view==='load'?'<h2>Loading your profile…</h2>':'<h2>Your profile did not load</h2><p class="muted">Check your connection, then try again.</p><div class="r"><button class="btn" data-a="retry">Try again</button><button class="btn q" data-a="out">Sign out</button></div>'}</div>`;
+else{v.innerHTML=`<div class="app" id="appx"><div class="top"><div class="brand">${mark(28)}Twiggy Genie</div><div><button class="btn q s ${S.spk?'on':''}" data-a="spk" aria-pressed="${S.spk}" aria-label="Read replies aloud">${SPK}<span class="desk">Read replies aloud</span></button><button class="btn q s desk" data-a="out">Sign out</button><button class="btn q s mob" data-a="sheet"><span class="profn">Profile</span><span class="cartn" id="cartn"></span></button></div></div><div class="main"><div class="chat"><div id="log" aria-live="polite"></div><button id="bar" data-a="sheet"></button><form class="comp"><p id="hint" style="font-weight:600;font-size:15px"></p><div class="say"><button type="button" class="mic" id="mic" data-a="mic">${MIC}</button><input id="msg" aria-label="Message Genie" placeholder="What would you like to eat?" autocomplete="off"><button class="btn">Send</button></div><div class="under"><select id="lang" aria-label="Voice language"><option value="en-IN">English (India)</option><option value="hi-IN"${S.lang==='hi-IN'?' selected':''}>Hindi (India)</option></select><button type="button" data-a="new">New chat</button></div></form></div><button class="scrim mob" data-a="sheet" aria-label="Close cart and profile"></button><div id="aside"></div></div></div>`;drawLog();drawSide();drawMic()}};
+const at=n=>{S.cur=n;$('jump').value=n;try{history.replaceState(null,'','#'+n)}catch(e){}};
+/* Genie, scripted */
+const say=t=>{if(S.spk)try{const u=new SpeechSynthesisUtterance(t);u.lang=S.lang;speechSynthesis.speak(u)}catch(e){}};
+const reply=m=>{S.log=S.log.filter(x=>!x.pend);S.log.push(m);S.busy=false;drawLog();drawSide();say(m.t)};
+const shut=()=>S.log.forEach(m=>{if(m.prev)m.closed=true});
+const now=()=>new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+const prev=(t,tr)=>{shut();at('preview');return{t,prev:S.cart.map(x=>[...x]),tr}};
+const put=(i,q)=>{const other=S.cart.length&&D[S.cart[0][0]].r!==D[i].r;if(other)S.cart=[];const h=S.cart.find(x=>x[0]===i);h?h[1]+=q:S.cart.push([i,q]);return prev((other?'One order comes from one restaurant, so I started a new cart. ':'Added. ')+'Here is the full order. I will place it only when you confirm.',['Added to cart','Priced the order'])};
+const fits=(d,x=[])=>({veg:'vj',jain:'j',eggetarian:'vje',nonveg:'vjen'})[S.prof.diet].includes(d.k)&&![...S.prof.al,...x].some(a=>d.al.includes(a));
+const think=raw=>{const q=raw.toLowerCase(),last=S.orders.length-1,o=S.orders[last],w=a=>a.test(q);
+const cap=q.match(/(?:under|below|up ?to|within|max|less than)\s*(?:₹|rs\.?)?\s*([\d,]{2,})(?!\s*min)/),lim=cap?+cap[1].replace(/,/g,''):0;
+if(w(/\bcancel\b/)){if(!o||o.x||o.k===4)return{t:'You have no active order to cancel.',tr:['Listed your orders']};o.x=true;at('cancelled');return{t:'Done. This order was cancelled.',oid:last,tr:['Listed your orders','Cancelled an order']}}
+if(w(/where|track|status|last order|my order/)&&!w(/show my order/)){if(!o)return{t:'You have not placed an order yet. Tell me what you feel like eating and I will find something.',tr:['Listed your orders']};at(o.x?'cancelled':'tracking');return{t:o.x?'Your last order was cancelled.':o.k===4?'Your last order was delivered.':'Here is where your order is now.',oid:last,tr:['Checked an order']}}
+if(w(/(empty|clear).*cart/)){S.cart=[];shut();return{t:'Your cart is empty now.',tr:['Changed the cart']}}
+if(w(/^(yes|yeah|ok|confirm|place it|go ahead|haan)\b/)||w(/show my order|review/)){const n=S.log.findLastIndex(m=>m.prev&&!m.closed);if(!S.cart.length)return{t:'Your cart is empty. Tell me what you would like first.',tr:['Looked at the cart']};if(n>=0&&!w(/show|review/))return confirm1(n);return prev('Here is your order. I will place it only when you confirm.',['Looked at the cart','Priced the order'])}
+const qty=+(q.match(/\b(\d{1,2})\s*(?:x|×|veg|meals|thali|plates?|portions?)/)||[])[1]||0;
+const rm=w(/\bremove\b/),stop=/^(with|bowl|rice|curry|indian|south|veg|meals|jain|masala|chilli|andhra|green|fry|light)$/;
+const hits=D.map(d=>[d,d.n.toLowerCase().split(' ').filter(z=>q.includes(z)).length,d.n.toLowerCase().split(' ').some(z=>q.includes(z)&&!stop.test(z))]).filter(x=>q.includes(x[0].n.toLowerCase())||(x[1]>=2&&x[2])).sort((a,b)=>b[1]-a[1]);
+let pick=hits[0]?.[0];if(!pick&&qty&&w(/meals|thali/))pick=D[11];
+if(rm){const i=S.cart.findIndex(([i])=>!pick||i===pick.id);if(i<0)return{t:'That is not in your cart.',tr:['Looked at the cart']};S.cart.splice(i,1);shut();return S.cart.length?prev('Removed. Here is what is left.',['Changed the cart','Priced the order']):{t:'Removed. Your cart is empty now.',tr:['Changed the cart']}}
+if(pick){if(!fits(pick))return{t:`${pick.n} does not fit your diet or allergens, so I left it out. Ask for something else, or edit your profile.`,tr:['Read a menu']};S.cap=lim;return put(pick.id,qty||1)}
+if(w(/^(hi|hello|hey|namaste|thanks|thank you)\b/))return{t:'Hello. Tell me a taste, a budget or a time, and I will find dishes that fit.'};
+const x=AL.filter(a=>w(new RegExp('(no|without|avoid)\\s+'+a.toLowerCase()))),mins=+(q.match(/(\d+)\s*min/)||[])[1]||0,L=lim||S.prof.budget||0,tags=['spicy','light','lunch','rice','paneer','chicken','prawn','fish','egg','dal','salad','thali'].filter(t=>w(new RegExp('\\b'+t)));
+const r=D.filter(d=>fits(d,x)&&(!L||d.p<=L)&&(!mins||d.m<=mins)&&tags.every(t=>d.t.includes(t)&&true)).slice(0,3);
+if(!r.length)return{t:'I found nothing that fits all of that. Try a higher budget, more time, or a different taste.',tr:['Searched restaurants','Read a menu']};
+at('suggestions');const no=[...new Set([...S.prof.al,...x])];
+return{t:`${r.length===1?'One dish fits':['','','Two','Three'][r.length]+' dishes fit'}${L?`, at ${rs(L)} or less before delivery`:''}${mins?`, within ${mins} minutes`:''}.${no.length?` I left out dishes that list ${no.join(' or ').toLowerCase()}.`:''}`,res:r.map(d=>d.id),tr:['Searched restaurants','Read a menu']}};
+const confirm1=n=>{const m=S.log[n];if(!m||m.closed)return{t:'This preview is closed.'};const b=bill(m.prev);if(b.tot>2000&&!m.once){m.once=true;m.tr=[...(m.tr||[]),'Placed the order (refused: needs a second confirmation)'];at('second-confirm');return null}
+shut();const o={c:m.prev,tot:b.tot,k:0,at:[now()]};S.orders.push(o);S.cart=[];S.cap=0;at('tracking');tick(S.orders.length-1);return{t:'Placed. I will keep this updated.',oid:S.orders.length-1,tr:['Placed the order']}};
+const tick=i=>later(()=>{const o=S.orders[i];if(!o||o.x||o.k>3)return;o.k++;o.at[o.k]=now();drawLog(true);tick(i)},4000);
+const send=(t,fn)=>{t=t.trim();if(!t||S.busy)return;S.busy=true;S.sheet=false;S.log.push({you:t},{pend:1});at('working');drawLog();drawSide();later(()=>{S.log.at(-1).tr=['Reading your request'];drawLog()},450);later(()=>{at('chat');const m=(fn||think)(t);if(m)reply(m);else{S.log=S.log.filter(x=>!x.pend);S.busy=false;drawLog()}},1200)};
+const enter=()=>{S.prof={...S.f,al:[...S.f.al],budget:Math.max(0,+S.f.budget||0)};S.err='';S.view='load';draw();later(()=>{S.view='app';at('chat');draw()},700)};
+/* jump to a screen */
+const go=n=>{if(!SC.some(s=>s[0]===n))n='try-token';halt();const spk=S.spk;S=fresh();S.spk=spk;const app=()=>S.view='app',ord=(k,x)=>S.orders.push({c:[[0,1]],tot:260,k,x,at:['1:04 pm','1:05 pm','1:07 pm','1:18 pm']});
+if(n==='log-in')S.tab=1;else if(n==='sign-up')S.tab=2;else if(n==='expired')S.err='That token is no longer valid. Sign in again.';else if(n==='load-failed')S.view='fail';else if(n!=='try-token')app();
+if(n==='working')S.log=[{you:EX[0]},{pend:1,tr:['Searched restaurants','Read a menu']}],S.busy=true,later(()=>{S.log.pop();reply(think(EX[0]))},6000);
+if(n==='suggestions'){S.log=[{you:EX[0]}];S.log.push(think(EX[0]))}
+if(n==='preview'){S.log=[{you:'the chilli paneer please'}];S.log.push(put(0,1))}
+if(n==='second-confirm'){const t='8 veg meals for the office, up to 2,500 this time';S.log=[{you:t}];S.log.push(think(t));confirm1(1)}
+if(n==='tracking'){ord(3);S.log=[{you:EX[2]},{t:'It left Guntur Kitchen at 1:18 pm and should reach you soon.',oid:0,tr:['Checked an order']}]}
+if(n==='cancelled'){ord(1,true);S.log=[{you:'cancel my last order'},{t:'Done. This order was cancelled.',oid:0,tr:['Listed your orders','Cancelled an order']}]}
+if(n==='edit-profile')S.edit=S.sheet=true;if(n==='cart')S.cart=[[0,1]],S.sheet=true;
+if(n==='dropped')S.cart=[[0,1]],S.log=[{you:EX[0]},{err:1,t:'The connection dropped before Genie finished. Check the cart.'}];
+at(n);draw();if(n==='voice')listen(true)};
+const listen=hold=>{S.mic=true;drawMic();const i=$('msg'),t=EX[1];i.value='';[...t].forEach((c,k)=>later(()=>{if(S.mic)i.value+=c},300+k*50));if(!hold)later(()=>{S.mic=false;drawMic();i.focus()},600+t.length*50)};
+const toF=()=>{if($('city'))S.f.city=$('city').value;if($('budget'))S.f.budget=$('budget').value};
+const A={prev:()=>step(-1),next:()=>step(1),phone:()=>{const p=$('stage').classList.toggle('phone');$('phone').setAttribute('aria-pressed',p);$('phone').textContent=p?'Desktop view':'Phone view';const l=$('log');if(l&&S.log.length)l.scrollTop=l.scrollHeight},
+tab:v=>{S.tab=+v;S.err='';at(['try-token','log-in','sign-up'][v]);draw()},usetoken:()=>{if($('paste').value.trim())enter();else $('paste').focus()},
+diet:(v,b)=>{S.f.diet=v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))},al:(v,b)=>{const a=S.f.al,i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);b.setAttribute('aria-pressed',i<0)},
+ask:v=>send(v),add:v=>send(`1 × ${D[v].n} please`,()=>put(+v,1)),confirm:v=>{if(S.busy)return;const m=confirm1(+v);if(m)reply(m);else drawLog()},review:()=>send('show my order'),empty:()=>{S.cart=[];shut();drawLog();drawSide()},
+edit:()=>{S.f={...S.prof,al:[...S.prof.al]};S.edit=true;at('edit-profile');drawSide()},save:()=>{S.prof={...S.f,al:[...S.f.al],budget:Math.max(0,+S.f.budget||0)};S.edit=S.sheet=false;at('chat');drawSide();drawLog(true)},canceledit:()=>{S.edit=false;at('chat');drawSide()},
+sheet:()=>{S.sheet=!S.sheet;drawSide()},spk:(v,b)=>{S.spk=!S.spk;b.classList.toggle('on',S.spk);b.setAttribute('aria-pressed',S.spk);if(!S.spk)try{speechSynthesis.cancel()}catch(e){}},
+mic:()=>{if(S.busy)return;if(S.mic){S.mic=false;drawMic()}else listen()},new:()=>{const o=S.orders;halt();S.log=[];S.busy=S.mic=false;at('chat');draw();o.forEach((x,i)=>!x.x&&x.k<4&&tick(i))},out:()=>go('try-token'),retry:()=>{S.f=S.prof;enter()}};
+const step=d=>{const i=SC.findIndex(s=>s[0]===S.cur);go(SC[(i+d+SC.length)%SC.length][0])};
+$('jump').innerHTML=SC.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');$('jump').onchange=e=>go(e.target.value);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a](b.dataset.v,b)});
+document.addEventListener('input',e=>{toF();if(e.target.id==='lang')S.lang=e.target.value});
+document.addEventListener('submit',e=>{e.preventDefault();if(S.view==='sign')enter();else{const t=$('msg').value;if(S.busy||!t.trim())return;S.mic=false;drawMic();$('msg').value='';send(t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)A.sheet()});
+addEventListener('hashchange',()=>{const n=location.hash.slice(1);if(n&&n!==S.cur)go(n)});
+const boot=d=>{if(d&&d.S){S={...fresh(),...d.S,busy:false,mic:false};S.log=S.log.filter(m=>!m.pend);if(S.view==='load')S.view='app';if(d.ph)A.phone();at(S.cur);draw();S.orders.forEach((o,i)=>!o.x&&o.k<4&&tick(i))}else go(location.hash.slice(1)||'try-token')};
+const fit=()=>{const g=$('stage'),w=g.clientWidth,h=g.clientHeight,l=$('log'),end=l&&S.log.length&&l.scrollHeight-l.scrollTop-l.clientHeight<90,c=g.classList,sh=h<=460,cp=w<=900||(sh&&w<=1000);c.toggle('short',sh);c.toggle('compact',cp);c.toggle('tall',cp&&w>=600&&h>=860);if(end)l.scrollTop=l.scrollHeight};
+fit();const sizer=new ResizeObserver(fit);sizer.observe($('stage'));
+const H=window.claude?.hot;H?.snapshot?.(()=>({S,ph:$('stage').classList.contains('phone')}));H?.ready?H.ready(boot):boot(H?.data);
+}</script></body></html>
