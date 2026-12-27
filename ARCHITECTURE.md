@@ -146,6 +146,25 @@ within 50 km of that centre.
 
 ## Data
 
+Tables (Postgres, Alembic migrations). Every row a user owns hangs off `users` and is deleted
+with it, except `turns`, which keep the record with the user cleared:
+
+```text
+ users ──< api_tokens        token_hash (SHA-256), expires_at
+   │  diet, allergens, city, address, lat/lng, budget, is_eval, fixed_clock (test users only)
+   ├──< cart_items >── dishes ──> restaurants      (one restaurant per cart)
+   ├──< confirmations         kind first/second, cart_hash, total, expires_at, parent_id
+   ├──< orders ──< order_items     total, eta_minutes, placed_at, cancelled_at,
+   │      └── confirmation_id (unique: one order per confirmation)
+   └──< conversations ──< turns     open_preview_id/stage; each turn's text, tool calls,
+                                     tokens, cost, latency (the eval reads these)
+ restaurants  R001..R120: name, city, cuisine, rating, lat/lng, is_open, description (untrusted)
+ dishes       D0001..D3000: veg_type, jain_friendly, spice_level, allergens, price, prep_minutes
+```
+
+An order's status is not stored: it is worked out from `placed_at` and the clock (see "The
+order simulator"), so nothing needs a background job.
+
 - **Money**: integer rupees everywhere, computed on the server, never sent by a client.
 - **Ids**: R001 to R120 and D0001 to D3000 never change; the seed refuses any other dataset.
 - **Carts**: rows in `cart_items`; one restaurant per cart is kept by the user lock.

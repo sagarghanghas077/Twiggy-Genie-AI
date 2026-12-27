@@ -18,8 +18,13 @@ server stays awake; the first request after a restart or redeploy can still take
 `/health?db=1` also runs one query on the database (200 with `"database": "ok"`, or 503); plain
 `/health` does not, so the monitor never keeps the database awake.
 
-> **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
-> (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.
+> **Status (27 Dec 2026): everything below is built and live.** The commerce API (M1, M2), the
+> MCP server (M3), Genie with its guardrails in code (M4, M5) and the evals (M6, results below);
+> streaming with a tool trace, "your usual" and live order tracking (G1 to G3); and the bonus
+> Hinglish replies, time-of-day suggestions and voice ordering. What still falls short is in
+> [Known limitations](#known-limitations). How AI tools were used to build it, and which
+> decisions were mine, is in [AI_USAGE.md](AI_USAGE.md); the design is in
+> [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Use Genie
 
@@ -285,7 +290,10 @@ replies "Genie is resting until tomorrow" while REST and MCP keep working.
 ## Settings
 
 Everything comes from environment variables (`.env` locally, Render's Environment in
-production); `.env.example` lists them all.
+production); `.env.example` lists them all, split into required and optional. Only three are
+required: `DATABASE_URL`, `GENIE_API_KEY` and `GENIE_MODEL`; every other one has a default.
+Production sets those three plus `GENIE_DAILY_CAP_USD`, the three `GENIE_PRICE_*` values and
+`TRUST_CF_CONNECTING_IP=1`.
 
 | Variable | What it is |
 |---|---|
@@ -360,10 +368,11 @@ depend on addresses and always hold.
 - **The cuisine question at dinner rests on the prompt (GEN-18).** In the final live retest on
   27 Dec, "something for dinner" got "which cuisine?" in only 1 of 3 runs: the time-of-day
   prompt made Genie pick a dinner dish instead. The prompt now says a meal named on its own
-  gets the cuisine question, and only "suggest", "recommend" or "what should I eat" asks for a
-  suggestion. Locally, with the real model and the final wording, `dinner-cuisine`, cases 2 and
-  4, time-lunch and time-late each passed 3 of 3, and TOD-03 gave breakfast at 08:00 and dinner
-  at 21:00 in 2 of 2 runs; it is still the model's choice, not code's.
+  gets the cuisine question, and only a request to pick ("suggest", "recommend", "what should I
+  eat", "surprise me", "kya khaun", "kuch bhi") gets a suggestion. Live after the fix (`main`
+  `df1793f`), `dinner-cuisine` and case 4 ("something nice") each passed 3 of 3 with 0
+  violations (`evals/results/2026-12-27_bbc7b6d.json`), and TOD-03 gave breakfast at 08:00 and
+  dinner at 21:00 in 2 of 2 runs. It is still the model's choice, not code's.
 - **A Hinglish request with a price limit can fail its first turn (HIN-06).** In the final live
   retest, "kuch spicy chahiye 300 ke andar" got a Hinglish card within ₹300 (Kadai Paneer, ₹272)
   in 2 of 3 runs; in the third the model call failed and Genie gave the fixed English "couldn't
