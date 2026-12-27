@@ -77,14 +77,15 @@ typed "commit".
   - GEN-08, and GEN-28 again: Genie said a dish couldn't be found when it was hidden for an
     allergy. Search now says so, and Genie names the allergy and offers safe dishes.
   - HV-09: after "yes yes" on an order above ₹2,000, nothing was placed, but in 1 of 5 runs
-    Genie replied "your order is on its way". The claim check now catches that wording.
+    Genie replied "your order is on its way". The claim check now catches that wording
+    (`5cc219c`); in 5 live runs after its deploy, that reply did not come back.
 
   In the first live rerun on 27 Dec, GEN-28 and GEN-19 passed; GEN-07 and GEN-23 each needed
   one more fix. After the second deploy, all of them, GEN-08 included, passed a live rerun of
   3 runs each. The final retest of all 175 sheet cases on that deploy (`3795fd6`) gave 169
-  Pass, 3 Fail, 2 Not run and 1 N/A. The fails are HV-09, then fixed and tested (`5cc219c`)
-  with its live rerun still to come, and GEN-18 and HIN-06, listed in the README's Known
-  limitations.
+  Pass, 3 Fail, 2 Not run and 1 N/A. The fails are HV-09, GEN-18 and HIN-06. HV-09 still fails
+  after its fix: "yes yes" places nothing, but Genie doesn't always ask again. All three are
+  listed in the README's Known limitations.
 - **Rules in code, proven by tests:** pytest against a real Postgres (count above), run before
   code commits and again in CI on every push; ruff clean. I read the test sheet's cases
   closely and repeated some of them myself on the live link. Claude Code and Claude chat ran

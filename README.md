@@ -361,6 +361,10 @@ depend on addresses and always hold.
   27 Dec, "something for dinner" got "which cuisine?" in 1 of 3 runs; in the other 2 Genie
   picked a North Indian dinner dish straight away (the time-of-day prompt), and "show me
   whatever you have" then listed several cuisines. Nothing was ordered.
+- **"yes yes" doesn't always get asked again (HV-09).** On an order above ₹2,000, replying
+  "yes yes" places nothing, but Genie doesn't always ask again: in 5 live runs, 2 did, and one
+  said "Confirmed, thank you!" although no order existed. A plain "yes", then a second "yes",
+  places exactly one order.
 - **A Hinglish request with a price limit can fail its first turn (HIN-06).** In the final live
   retest, "kuch spicy chahiye 300 ke andar" got a Hinglish card within ₹300 (Kadai Paneer, ₹272)
   in 2 of 3 runs; in the third the model call failed and Genie gave the fixed English "couldn't
