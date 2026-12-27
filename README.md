@@ -324,6 +324,11 @@ depend on addresses and always hold.
 - **"cancel that" counts as a cancel request.** As a whole message it is how people cancel an
   order, so it opens the cancel even when it was meant for a cart item. The model still has
   to choose `cancel_order` for anything to happen.
+- **The false "order placed" check is off in a chat that already has an order.** Code replaces
+  any reply saying an order was placed or confirmed, since only code places orders. In a chat
+  where an order was already placed, or in a turn that read `list_orders` or `track_order`, a
+  sentence like "your order was placed" can be true, so the check is off there. A false claim
+  about a new order in such a chat would get through; it still places nothing.
 - **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
   unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
   REST API and MCP keep working.
