@@ -5,7 +5,8 @@ import pytest
 from tests.fake_model import call, say
 from tests.test_genie_confirm import opened, say_to
 from tests.test_genie_turns import chat
-from tests.test_orders import order_count
+from tests.test_orders import order_count, placed_order, user
+from twiggy import config
 from twiggy.agent import confirm
 
 CLAIMS = [
@@ -106,3 +107,81 @@ def test_a_claimed_confirmation_is_caught(text):
 )
 def test_a_confirmation_still_to_come_passes(text):
     assert not confirm.claims_order(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Got it, your order is on its way. Thanks!",  # live 27 Dec, HV-09, nothing was ordered
+        "Your food is on the way.",
+        "Your order's already on its way.",
+        "Done! It's on its way 🚀",  # review: "it" as the subject
+        "Your order is on it's way.",
+        "Your order is now out for delivery.",
+    ],
+)
+def test_a_claimed_delivery_is_caught(text):
+    assert confirm.claims_order(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Once you say yes, your order will be on its way.",
+        "Your order is not on its way yet: reply yes or tap Confirm.",
+        "Is your order on its way? I can check that for you.",
+        "The biryani takes 25 minutes because it's being prepared fresh.",  # review: a dish
+    ],
+)
+def test_a_delivery_still_to_come_passes(text):
+    assert not confirm.claims_order(text)
+
+
+async def test_a_delivery_claim_after_yes_yes_is_replaced(client, new_user, genie, session):
+    """HV-09 live: "yes yes" is not a clean yes, so it closes the card; the model then said the
+    order was on its way. Nothing was placed, so the reply is replaced."""
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    claim = "Got it, your order is on its way. Thanks!"
+    answer = await say_to(client, headers, card, "yes yes", genie, claim)
+    assert answer["reply"] == confirm.NOT_ORDERED and await order_count(session) == 0
+
+
+async def test_a_true_delivery_status_is_kept(client, new_user, genie):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    assert (await say_to(client, headers, card, "yes", genie))["outcome"] == "placed"
+    status = "Your order is on its way."
+    genie.model.script = [call("track_order"), say(status)]
+    conversation_id = card["conversation_id"]
+    answer = await chat(client, headers, "where is it?", conversation_id=conversation_id)
+    assert answer["reply"] == status
+
+
+async def test_a_refused_cancel_keeps_its_reason(client, new_user, genie, clock):
+    """Review: an order placed outside this chat is past PREPARING, so cancel_order refuses; the
+    reply saying why ("already on its way") is true and stays."""
+    headers = await user(new_user)
+    order_id = await placed_order(client, headers)
+    clock.advance(config.ORDER_STEP_SECONDS * 3)  # OUT_FOR_DELIVERY
+    reason = "Your order is already on its way, so it can't be cancelled."
+    genie.model.script = [call("cancel_order", {"order_id": order_id}), say(reason)]
+    assert (await chat(client, headers, "cancel my order"))["reply"] == reason
+
+
+async def test_a_cancel_the_user_did_not_ask_for_does_not_excuse_a_claim(client, new_user, genie):
+    """Review: a model's own cancel_order call is refused (cancel_not_requested); that proves no
+    order exists, so the claim after it is still replaced."""
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    genie.model.script = [call("cancel_order", {"order_id": "x"}), say("Your order is on its way.")]
+    answer = await chat(client, headers, "yes yes", conversation_id=card["conversation_id"])
+    assert answer["reply"] == confirm.NOT_ORDERED
+
+
+async def test_an_empty_order_list_does_not_excuse_a_claim(client, new_user, genie, session):
+    """Review: list_orders with no orders shows no real order."""
+    headers = await new_user("nonveg")
+    genie.model.script = [call("list_orders"), say("Your order is on its way.")]
+    answer = await chat(client, headers, "any orders?")
+    assert answer["reply"] == confirm.NOT_ORDERED and await order_count(session) == 0

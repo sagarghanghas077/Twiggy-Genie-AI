@@ -133,6 +133,22 @@ def _result_of(message: ToolMessage | None) -> dict:
     return data
 
 
+def shows_an_order(event: tuple[str, dict, dict]) -> bool:
+    """True when a tool result this turn shows the user a real order, so a reply may talk about
+    it (the claim check, GEN-19, HV-09). A cancel the user did not ask for proves nothing."""
+    name, _, data = event
+    if "error" in data:  # a refused cancel still found the order
+        error = data["error"]
+        return (
+            name == "cancel_order"
+            and isinstance(error, dict)
+            and error.get("code") == "order_not_cancellable"
+        )
+    if name == "list_orders":
+        return bool(data.get("items"))
+    return name in ("track_order", "cancel_order")
+
+
 def tool_events(messages: list[BaseMessage]) -> list[tuple[str, dict, dict]]:
     """(tool name, arguments, result) for each tool call, in order. A call cut off before its
     result came back is `not_finished`: it may still have changed the cart on the server."""
@@ -303,12 +319,12 @@ async def run_graph(
                 result.preview = result.open_preview = None
         result.reply = plain(_text(last[-1])) or "Done."
         # GEN-19, GEN-23: no model turn places an order, so a claim that one was placed is
-        # replaced, in the reply and in the history the next turn reads. Status answers from
-        # list_orders or track_order this turn, or a conversation where code placed an order
-        # (its "Placed: order ..." reply is in the history), may say "was placed" truthfully.
-        # ponytail: either turns the check off for that turn; match claims to real order ids
-        # if a false claim ever rides along with one.
-        status = any(n in ("list_orders", "track_order") and "error" not in d for n, _, d in events)
+        # replaced, in the reply and in the history the next turn reads. A turn whose tools show
+        # a real order (shows_an_order), or a conversation where code placed one (its "Placed:
+        # order ..." reply is in the history), may say "was placed" or "is on its way".
+        # ponytail: either turns the check off for that turn, even for a claim about another
+        # order; match claims to real order ids if a false claim ever rides along with one.
+        status = any(map(shows_an_order, events))
         genie_said = [_text(m) for m in history if isinstance(m, AIMessage)]
         placed = any(t.startswith("Placed: order") for t in genie_said)
         if not status and not placed and confirm.claims_order(result.reply):
