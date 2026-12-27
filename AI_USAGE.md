@@ -3,9 +3,10 @@
 Drafted with Claude Code and Claude chat from the git history, the specs and my notes. The
 decisions are mine, and I checked every statement.
 
-**As of 26 Dec 2026:** 124 commits, 56 of whose messages record a `/code-review` result; 569
-pytest tests and 48 page tests; 24 clarify questions across five specs (Spec 006 skipped
-clarify by decision: its spec had no open questions).
+**As of 27 Dec 2026:** 159 commits, not counting merges and including this one, 73 of whose
+messages record a `/code-review` result; 660 pytest tests and 58 page tests; 24 clarify
+questions across five specs (Spec 006 skipped clarify by decision: its spec had no open
+questions).
 
 I drove the work spec by spec: I gave the brief for each spec, answered the clarify questions
 and approved each plan, and nothing was committed until I had seen the diff and the message and
@@ -21,7 +22,7 @@ typed "commit".
 - **Spec Kit** (`.specify/`, the `speckit-*` commands): each spec went specify → clarify → plan
   → tasks → analyze → implement → converge. Claude drafted each artifact; I answered the
   clarify questions and approved the plans.
-- **`/code-review`**: run on code changes; 56 commit messages record its result and what was
+- **`/code-review`**: run on code changes; 73 commit messages record its result and what was
   fixed or left (see the "As of" line above).
 - **Claude chat:** I used it to plan the build, draft prompts for Claude Code, build the test
   sheet and test the live site. I used no other AI tools.
@@ -75,10 +76,15 @@ typed "commit".
     now opens a fresh preview for that yes; it never places.
   - GEN-08, and GEN-28 again: Genie said a dish couldn't be found when it was hidden for an
     allergy. Search now says so, and Genie names the allergy and offers safe dishes.
+  - HV-09: after "yes yes" on an order above ₹2,000, nothing was placed, but in 1 of 5 runs
+    Genie replied "your order is on its way". The claim check now catches that wording.
 
-  In the live rerun on 27 Dec, GEN-28 and GEN-19 passed; GEN-07 and GEN-23 each needed one
-  more fix. Those two fixes and the last item were checked by tests and, for the allergy
-  message, on a local copy with the real model; their live rerun follows the deploy.
+  In the first live rerun on 27 Dec, GEN-28 and GEN-19 passed; GEN-07 and GEN-23 each needed
+  one more fix. After the second deploy, all of them, GEN-08 included, passed a live rerun of
+  3 runs each. The final retest of all 175 sheet cases on that deploy (`3795fd6`) gave 169
+  Pass, 3 Fail, 2 Not run and 1 N/A. The fails are HV-09, then fixed and tested (`5cc219c`)
+  with its live rerun still to come, and GEN-18 and HIN-06, listed in the README's Known
+  limitations.
 - **Rules in code, proven by tests:** pytest against a real Postgres (count above), run before
   code commits and again in CI on every push; ruff clean. I read the test sheet's cases
   closely and repeated some of them myself on the live link. Claude Code and Claude chat ran

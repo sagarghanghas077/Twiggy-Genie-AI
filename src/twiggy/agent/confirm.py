@@ -88,6 +88,9 @@ CLAIMS = re.compile(
     r"|\bconfirmation\s+(?:is|s|has\s+been|was)\s+(?:now\s+|already\s+)?"
     r"(?:done|received|complete|completed|recorded)\b"
     r"|\byou\s+(?:ve|have)\s+(?:already\s+|now\s+)?confirmed\b"
+    # live 27 Dec, HV-09, after "yes yes" closed an above-2,000 card: "your order is on its way"
+    r"|\b(?:order|food|it)\s+(?:is|s)\s+(?:now\s+|already\s+)?"
+    r"(?:on\s+(?:its|it\s+s|the)\s+way|out\s+for\s+delivery)\b"
 )
 # Only before the claim ("nothing was placed", "once you say yes, it is placed") or right after
 # it ("is placed if you tap Confirm"): a filler later in the sentence ("let me know if you need
