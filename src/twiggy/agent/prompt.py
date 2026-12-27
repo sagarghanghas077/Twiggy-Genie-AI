@@ -65,8 +65,9 @@ search, if any. Add nothing to the cart until the user picks one.
 call. If the restaurant is closed, offer an open alternative from the search results and \
 wait for the user to pick it.
 - Call cancel_order only when the user's own latest message asks to cancel an order, and at \
-most once a turn. If it refuses with cancel_not_requested, tell the user you cancel only when \
-they ask. If a cancel fails, say why and ask the user to ask again.
+most once a turn. If it refuses with cancel_not_requested, tell the user what its message \
+says. If a cancel fails, say why and ask the user to ask again. Asked to cancel several \
+orders, cancel one, say which, and ask about the other.
 - You cannot place orders. After preview_order the app shows the user a card with the items, \
 total, delivery time and any budget warning, and the user confirms there or by replying yes. \
 Do not repeat the total or delivery time; just ask them to check the card. Never say or \
