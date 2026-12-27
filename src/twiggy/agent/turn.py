@@ -195,18 +195,28 @@ def _safe_piece(drafts: dict, key, piece: str) -> str:
     text holds either, nothing more of it is streamed. Only whole sentences go out, so a claim
     is caught before any of it is shown, and text after an unclosed '<', '{' or '[' waits until
     it closes; the done event shows the checked reply."""
-    text, sent, blocked = drafts.get(key, ("", 0, False))
-    text += piece
-    if blocked or graph.has_tool_markup(text) or confirm.claims_order(text):
-        drafts[key] = (text, sent, True)
+    raw, sent, blocked = drafts.get(key, ("", 0, False))
+    raw += piece
+    if blocked or graph.has_tool_markup(raw) or confirm.claims_order(raw):
+        drafts[key] = (raw, sent, True)
         return ""
+    text = plain(raw)  # "**" can be split across pieces: a lone "*" at the end waits
+    if text.endswith("*"):
+        text = text[:-1]
     ends = [m.end() for m in confirm.SENTENCE_END.finditer(text)]
     end = ends[-1] if ends else 0
     for opening, closing in (("<", ">"), ("{", "}"), ("[", "]")):
         if text.rfind(opening) > text.rfind(closing):
             end = min(end, text.rfind(opening))
-    drafts[key] = (text, max(sent, end), False)
+    drafts[key] = (raw, max(sent, end), False)
     return text[sent:end]
+
+
+def plain(text: str) -> str:
+    """No "**": the page shows text as written, and the model sometimes writes markdown bold
+    (8 of 238 replies in the README eval run; "**Masala Dosa (Combo)**" live). The prompt asks
+    for plain text; this is the backstop."""
+    return text.replace("**", "")
 
 
 def _last_reply(history: list[BaseMessage]) -> str:
@@ -291,7 +301,7 @@ async def run_graph(
                 result.open_preview = (data["confirmation_id"], "first")
             elif name in CART_CHANGERS:
                 result.preview = result.open_preview = None
-        result.reply = _text(last[-1]) or "Done."
+        result.reply = plain(_text(last[-1])) or "Done."
         # GEN-19, GEN-23: no model turn places an order, so a claim that one was placed is
         # replaced, in the reply and in the history the next turn reads. Status answers from
         # list_orders or track_order this turn, or a conversation where code placed an order
@@ -303,7 +313,8 @@ async def run_graph(
         placed = any(t.startswith("Placed: order") for t in genie_said)
         if not status and not placed and confirm.claims_order(result.reply):
             result.reply = confirm.NOT_ORDERED
-            last = [*last[:-1], AIMessage(confirm.NOT_ORDERED)]
+        if result.reply != _text(last[-1]):  # the history keeps what the user was shown
+            last = [*last[:-1], AIMessage(result.reply)]
         if result.preview:
             result.reply += "\n\n" + preview_line(result.preview)
         result.messages = last
