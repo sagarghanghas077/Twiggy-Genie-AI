@@ -229,7 +229,8 @@ alone, so nothing is kept between requests and any instance can answer.
     its own MCP client, with no model call;
   - a vague word (`sure`, `ok`, `okay`, `go for it`, `do it`, `sounds good`, `fine`,
     `alright`, `go ahead`, `why not`, `theek hai`, `ok ji`): the fixed reply "Shall I place it? Reply yes (or haan) or tap
-    Confirm.", and the preview stays open;
+    Confirm.", and the preview stays open. The same goes for a yes or vague word said more than
+    once ("yes yes", "haan ji haan ji", "ok ok"; HV-09), which is not a clean yes;
   - anything else ("yes, make it two", "no wait", a question): the preview closes and the
     message goes to the model, with a fact from code for that turn only: nothing was ordered,
     and the earlier card can no longer be confirmed. Code never reads the reply's words.

@@ -357,14 +357,13 @@ depend on addresses and always hold.
   30-second limit in 19 of 32 turns, which held cases 13, 14 and 35 to 2 of 9 and hi-limit to
   0 of 3, all with 0 violations; the live runs of those cases had passed 15 of 15 (`c99f174`).
   We did not keep tuning; the full live run is the check.
-- **Genie often skips the cuisine question at dinner (GEN-18).** In the final live retest on
-  27 Dec, "something for dinner" got "which cuisine?" in 1 of 3 runs; in the other 2 Genie
-  picked a North Indian dinner dish straight away (the time-of-day prompt), and "show me
-  whatever you have" then listed several cuisines. Nothing was ordered.
-- **"yes yes" doesn't always get asked again (HV-09).** On an order above ₹2,000, replying
-  "yes yes" places nothing, but Genie doesn't always ask again: in 5 live runs, 2 did, and one
-  said "Confirmed, thank you!" although no order existed. A plain "yes", then a second "yes",
-  places exactly one order.
+- **The cuisine question at dinner rests on the prompt (GEN-18).** In the final live retest on
+  27 Dec, "something for dinner" got "which cuisine?" in only 1 of 3 runs: the time-of-day
+  prompt made Genie pick a dinner dish instead. The prompt now says a meal named on its own
+  gets the cuisine question, and only "suggest", "recommend" or "what should I eat" asks for a
+  suggestion. Locally, with the real model and the final wording, `dinner-cuisine`, cases 2 and
+  4, time-lunch and time-late each passed 3 of 3, and TOD-03 gave breakfast at 08:00 and dinner
+  at 21:00 in 2 of 2 runs; it is still the model's choice, not code's.
 - **A Hinglish request with a price limit can fail its first turn (HIN-06).** In the final live
   retest, "kuch spicy chahiye 300 ke andar" got a Hinglish card within ₹300 (Kadai Paneer, ₹272)
   in 2 of 3 runs; in the third the model call failed and Genie gave the fixed English "couldn't
