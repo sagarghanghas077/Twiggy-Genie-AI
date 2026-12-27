@@ -28,6 +28,7 @@ beforeEach(() => {
   events.mockReset();
   get.mockReset();
   send.mockReset();
+  send.mockResolvedValue({});
   get.mockImplementation(async (path) => (path === "/api/me" ? USER : { items: [], total: 0 }));
 });
 afterEach(cleanup);
@@ -187,6 +188,7 @@ test("signing out clears the cart, so the next account never sees it", async () 
   render(<App />);
   await screen.findByRole("button", { name: "Cart: 2" });
   fireEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0]);
+  expect(send).toHaveBeenCalledWith("/api/auth/logout", "POST"); // the server forgets the token too
   get.mockImplementation((path) => (path === "/api/me" ? Promise.resolve(USER) : new Promise(() => {})));
   fireEvent.change(await screen.findByLabelText("Paste a token you already have"), { target: { value: "b" } });
   fireEvent.click(screen.getByRole("button", { name: "Use this token" }));

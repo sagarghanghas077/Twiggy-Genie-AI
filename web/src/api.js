@@ -42,8 +42,9 @@ async function call(path, { method = "GET", body, accept, signal } = {}) {
       signal,
     }),
   );
-  if (r.status === 401 && t) {
-    // invalid or expired: back to sign-in (Story 5 scenario 3)
+  if (r.status === 401 && t && token.get() === t) {
+    // invalid or expired: back to sign-in (Story 5 scenario 3). Only if this token is still the
+    // one in use: a late answer for an old token (a logout, say) never signs out the next account
     token.clear();
     signedOut();
   }

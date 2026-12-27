@@ -372,6 +372,7 @@ name does not end in `_test`.
 |---|---|
 | `POST /api/eval/token` | test token for a fresh user (above) |
 | `POST /api/auth/signup`, `POST /api/auth/login` | account with email and password |
+| `POST /api/auth/logout` | ends the token sent, on REST and `/mcp`; the page's Sign out calls it |
 | `GET /api/me`, `PUT /api/me` | read or change your profile |
 | `GET /api/dishes` | search dishes in your city |
 | `GET /api/restaurants` | restaurants with at least one matching dish |
