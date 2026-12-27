@@ -952,3 +952,11 @@ async def test_after_a_failed_cancel_the_model_is_not_told_one_was_cancelled(
     assert "nothing was cancelled" in told and "which order was cancelled" not in told
     status = (await client.get(f"/api/orders/{order_id}", headers=headers)).json()["status"]
     assert status == "PLACED"
+
+
+def test_the_prompt_judges_the_language_from_the_message_only():  # TOD-03, live 27 Dec
+    assert "never from the time of day" in prompt.SYSTEM
+
+
+def test_the_prompt_keeps_breakfast_dishes_for_breakfast():  # TOD-03, local 27 Dec
+    assert "at lunch or dinner suggest a main course" in prompt.SYSTEM
