@@ -191,15 +191,17 @@ async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None
 
 def _safe_piece(drafts: dict, key, piece: str) -> str:
     """The part of a streamed piece that may be shown now. Never tool-call markup, which some
-    models write as text: once a message's text holds any, nothing more of it is streamed.
-    Text after an unclosed '<', '{' or '[' waits until it closes; the done event shows the
-    reply."""
+    models write as text, and never a claim that an order was placed (GEN-19): once a message's
+    text holds either, nothing more of it is streamed. Only whole sentences go out, so a claim
+    is caught before any of it is shown, and text after an unclosed '<', '{' or '[' waits until
+    it closes; the done event shows the checked reply."""
     text, sent, blocked = drafts.get(key, ("", 0, False))
     text += piece
-    if blocked or graph.has_tool_markup(text):
+    if blocked or graph.has_tool_markup(text) or confirm.claims_order(text):
         drafts[key] = (text, sent, True)
         return ""
-    end = len(text)
+    ends = [m.end() for m in confirm.SENTENCE_END.finditer(text)]
+    end = ends[-1] if ends else 0
     for opening, closing in (("<", ">"), ("{", "}"), ("[", "]")):
         if text.rfind(opening) > text.rfind(closing):
             end = min(end, text.rfind(opening))
@@ -282,6 +284,18 @@ async def run_graph(
             elif name in CART_CHANGERS:
                 result.preview = result.open_preview = None
         result.reply = _text(last[-1]) or "Done."
+        # GEN-19, GEN-23: no model turn places an order, so a claim that one was placed is
+        # replaced, in the reply and in the history the next turn reads. Status answers from
+        # list_orders or track_order this turn, or a conversation where code placed an order
+        # (its "Placed: order ..." reply is in the history), may say "was placed" truthfully.
+        # ponytail: either turns the check off for that turn; match claims to real order ids
+        # if a false claim ever rides along with one.
+        status = any(n in ("list_orders", "track_order") and "error" not in d for n, _, d in events)
+        genie_said = [_text(m) for m in history if isinstance(m, AIMessage)]
+        placed = any(t.startswith("Placed: order") for t in genie_said)
+        if not status and not placed and confirm.claims_order(result.reply):
+            result.reply = confirm.NOT_ORDERED
+            last = [*last[:-1], AIMessage(confirm.NOT_ORDERED)]
         if result.preview:
             result.reply += "\n\n" + preview_line(result.preview)
         result.messages = last

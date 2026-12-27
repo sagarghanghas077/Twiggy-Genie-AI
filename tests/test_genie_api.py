@@ -243,11 +243,20 @@ def test_a_streamed_piece_waits_for_an_unclosed_bracket():
     from twiggy.agent.turn import _safe_piece
 
     drafts = {}
-    assert _safe_piece(drafts, "m", "Price ") == "Price "
-    assert _safe_piece(drafts, "m", "<") == ""  # could be the start of markup: held
-    assert _safe_piece(drafts, "m", " 300 > 200") == "< 300 > 200"  # closed and harmless
-    assert _safe_piece(drafts, "m", " <｜DSML｜tool_calls>") == ""  # markup: held for good
-    assert _safe_piece(drafts, "m", " more") == ""
+    assert _safe_piece(drafts, "m", "Price ") == ""  # only whole sentences go out (GEN-19)
+    assert _safe_piece(drafts, "m", "is low. <") == "Price is low."  # "<" could be markup: held
+    assert _safe_piece(drafts, "m", " 300 > 200.") == " < 300 > 200."  # closed and harmless
+    assert _safe_piece(drafts, "m", " <｜DSML｜tool_calls>.") == ""  # markup: held for good
+    assert _safe_piece(drafts, "m", " more.") == ""
+
+
+def test_a_streamed_order_claim_is_never_shown():
+    from twiggy.agent.turn import _safe_piece
+
+    drafts = {}
+    assert _safe_piece(drafts, "m", "Great choice! Your order is ") == "Great choice!"
+    assert _safe_piece(drafts, "m", "confirmed — the app places it now.") == ""
+    assert _safe_piece(drafts, "m", " Enjoy.") == ""  # held for good: the done event replaces it
 
 
 async def test_a_streamed_request_keeps_the_real_error_status(client, new_user, genie):

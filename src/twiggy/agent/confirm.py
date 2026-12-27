@@ -69,6 +69,50 @@ def normalise(text: str) -> str:
     return re.sub(r"\bkardo\b", "kar do", " ".join(kept.split()))
 
 
+# GEN-19, GEN-23: the model never places an order (it has no place_order tool), so a model
+# reply saying an order was just placed or confirmed is always false. Live: "Your order is
+# confirmed — the app places it now", with no order. Code checks each sentence before it is
+# streamed or saved. A sentence with a negation ("nothing was placed", "not confirmed yet") or
+# a future or request ("reply yes to confirm", "it will be placed") is not a claim.
+# ponytail: a phrase list, English, Hinglish and Hindi, as normalise() leaves them.
+CLAIMS = re.compile(
+    r"\b(?:order|it)\s+(?:is|s|has\s+been|have\s+been|was|got|is\s+now)\s+"
+    r"(?:now\s+|successfully\s+|been\s+)?(?:confirmed|placed)\b"
+    r"|\b(?:i|we)\s+(?:ve\s+|have\s+)?(?:just\s+|now\s+)?"
+    r"(?:placed\s+(?:it|your|the|this)|confirmed\s+(?:your|the|this)\s+order)\b"
+    r"|^(?:your\s+)?order\s+(?:confirmed|placed)\b"
+    r"|\bplaces?\s+it\s+now\b|\bplacing\s+(?:it|your\s+order)\s+now\b"
+    r"|\border\s+(?:confirm\s+|place\s+)?ho\s+gaya\b|\b(?:confirm|place|order)\s+kar\s+di(?:ya|a)\b"
+    r"|ऑर्डर\s+(?:कन्फर्म\s+|प्लेस\s+)?हो\s+गया|(?:कन्फर्म|प्लेस|ऑर्डर)\s+कर\s+दिया"
+)
+# Only before the claim ("nothing was placed", "once you say yes, it is placed") or right after
+# it ("is placed if you tap Confirm"): a filler later in the sentence ("let me know if you need
+# anything", "nothing else is needed") does not excuse a claim.
+NOT_BEFORE = re.compile(
+    r"\b(?:not|nothing|never|no\s+order|\w+n\s+t|nahi|nahin)\b"
+    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|नहीं"
+)
+NOT_RIGHT_AFTER = re.compile(r"\s*(?:yet\b|(?:if|once|when|after)\s+(?:you|u)\b)")
+SENTENCE_END = re.compile(r"[.!?।\n]")
+NOT_ORDERED = (
+    "Nothing has been ordered yet. An order is placed only after you check a preview and reply "
+    "yes or tap Confirm."
+)
+
+
+def claims_order(text: str) -> bool:
+    """True when a sentence says an order was placed or confirmed (GEN-19, GEN-23)."""
+    for sentence in SENTENCE_END.split(text):
+        words = normalise(sentence)
+        for claim in CLAIMS.finditer(words):
+            if NOT_BEFORE.search(words[: claim.start()]):
+                continue
+            if NOT_RIGHT_AFTER.match(words[claim.end() :]):
+                continue
+            return True
+    return False
+
+
 # Told to the model, for that turn only, when a message closes an open preview without a yes:
 # a live "यस" closed the card, and the reply claimed the order was confirmed (26 Dec 2026).
 PREVIEW_CLOSED = (
