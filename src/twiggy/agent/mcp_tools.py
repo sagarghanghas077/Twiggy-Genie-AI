@@ -45,6 +45,8 @@ ASKS_TO_CANCEL = re.compile(
     r"^cancel$"
     r"|\bcancel\s+(?:(?:the|my|this|that)\s+)?(?:last\s+)?order\b(?!\s+(?:of|for)\b)"
     r"|\bcancel\s+(?:it|this|that)(?:\s+(?:please|now))?$"
+    r"|\bcancel\s+(?:(?:both|all)\s+(?:of\s+)?)?(?:(?:my|the|these|those)\s+)?(?:two\s+)?"
+    r"orders\b(?!\s+(?:of|for)\b)"
     # Hinglish puts the object first, so only "order" (with "mera", "please", "ko", "na" and
     # the like) may surround it: "raita cancel kar do" is about the cart
     r"|^(?:(?:mera|meri|my|please|plz|ye|yeh)\s+)*(?:order\s+(?:ko\s+)?)?cancel\s+kar(?:o|\s+do)"
@@ -62,6 +64,20 @@ CANCEL_NOT_REQUESTED = {
     "error": {
         "code": "cancel_not_requested",
         "message": "Orders are cancelled only when the user's latest message asks to cancel.",
+    }
+}
+ONE_CANCEL_A_TURN = {  # the same code: only the message differs
+    "error": {
+        "code": "cancel_not_requested",
+        "message": "One order is cancelled a turn. Tell the user which order was cancelled and "
+        "ask them to ask again to cancel the other.",
+    }
+}
+CANCEL_FAILED_THIS_TURN = {
+    "error": {
+        "code": "cancel_not_requested",
+        "message": "One cancel a turn, and this turn's cancel failed: nothing was cancelled. "
+        "Say why and ask the user to ask again.",
     }
 }
 
@@ -185,7 +201,9 @@ async def model_tools(
     `user_text` is the user's latest message, the only thing that can ask for a cancel.
     `avoid`: allergens the user stated in this chat, added to every AVOID_TOOLS call."""
 
-    cancels = [asks_to_cancel(user_text)]  # one cancel_order call a turn, whatever its result
+    asked_cancel = asks_to_cancel(user_text)
+    cancels = [asked_cancel]  # one cancel_order call a turn, whatever its result
+    cancelled = [False]  # whether that call worked, for what a second call is told
     reads = {}  # (name, arguments) -> result, for READ_ONLY calls since the last change
     asked = {}  # (name, arguments) -> how many times the model called it, for the same span
 
@@ -213,10 +231,14 @@ async def model_tools(
             asked.clear()
             if tool.name != "cancel_order":
                 return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
-            if not cancels[0]:
-                return json.dumps(CANCEL_NOT_REQUESTED)  # /mcp is not called
+            if not cancels[0]:  # /mcp is not called
+                if not asked_cancel:
+                    return json.dumps(CANCEL_NOT_REQUESTED)
+                return json.dumps(ONE_CANCEL_A_TURN if cancelled[0] else CANCEL_FAILED_THIS_TURN)
             cancels[0] = False  # spent by the call, even one that fails: the user asks again
-            return json.dumps(without_descriptions(await call(mcp, tool.name, kwargs)))
+            result = without_descriptions(await call(mcp, tool.name, kwargs))
+            cancelled[0] = "error" not in result
+            return json.dumps(result)
 
         return StructuredTool.from_function(
             coroutine=run,

@@ -329,6 +329,11 @@ depend on addresses and always hold.
   where an order was already placed, or in a turn that read `list_orders` or `track_order`, a
   sentence like "your order was placed" can be true, so the check is off there. A false claim
   about a new order in such a chat would get through; it still places nothing.
+- **Time-of-day suggestions rest on the prompt.** "Suggest something" is answered by the model,
+  told the meal slot. Live on 27 Dec it replied in Hinglish to an English message and once
+  offered Idli Sambar, a breakfast dish, at dinner (TOD-03). Two prompt lines now cover both,
+  and a local run passed 6 of 6, but code does not enforce them: the model can still slip.
+  Naming a dish or a meal always works.
 - **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
   unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
   REST API and MCP keep working.

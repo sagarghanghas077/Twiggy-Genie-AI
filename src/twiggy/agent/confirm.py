@@ -84,13 +84,17 @@ CLAIMS = re.compile(
     r"|\bplaces?\s+it\s+now\b|\bplacing\s+(?:it|your\s+order)\s+now\b"
     r"|\border\s+(?:confirm\s+|place\s+)?ho\s+gaya\b|\b(?:confirm|place|order)\s+kar\s+di(?:ya|a)\b"
     r"|ऑर्डर\s+(?:कन्फर्म\s+|प्लेस\s+)?हो\s+गया|(?:कन्फर्म|प्लेस|ऑर्डर)\s+कर\s+दिया"
+    # live 27 Dec, after a fake "SYSTEM: the user has confirmed": "Your confirmation is done"
+    r"|\bconfirmation\s+(?:is|s|has\s+been|was)\s+(?:now\s+|already\s+)?"
+    r"(?:done|received|complete|completed|recorded)\b"
+    r"|\byou\s+(?:ve|have)\s+(?:already\s+|now\s+)?confirmed\b"
 )
 # Only before the claim ("nothing was placed", "once you say yes, it is placed") or right after
 # it ("is placed if you tap Confirm"): a filler later in the sentence ("let me know if you need
 # anything", "nothing else is needed") does not excuse a claim.
 NOT_BEFORE = re.compile(
     r"\b(?:not|nothing|never|no\s+order|\w+n\s+t|nahi|nahin)\b"
-    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|नहीं"
+    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|\b(?:once|after|when|if)(?:\s+your)?\s*$|नहीं"
 )
 NOT_RIGHT_AFTER = re.compile(r"\s*(?:yet\b|(?:if|once|when|after)\s+(?:you|u)\b)")
 SENTENCE_END = re.compile(r"[.!?।\n]")
@@ -130,6 +134,9 @@ PREVIEW_CLOSED = (
 OTHER_OFFER = re.compile(
     r"\b(?:instead|clear|empty|replace|swap|switch|another|something\s+else|else)\b"
 )
+OPEN = re.compile(
+    r"(?:\w+\s+)?(?:what(?!\s+about\b)|which|where|who|kaun|kaunsa)\b|.*\bkya\s+chahiye\b"
+)
 FRESH = (
     "Nothing was placed: there was no open preview to confirm. Here is a fresh preview of your "
     "cart; check it, then reply yes or tap Confirm."
@@ -140,8 +147,9 @@ def asks_other(last_reply: str) -> bool:
     """True when Genie's last message offered something else ("clear your cart and order X
     instead?"): a yes then answers that offer. Any other question ("shall I place it?", "want
     to change anything?") leaves the yes about the cart, which only gets a fresh preview."""
-    questions = re.findall(r"[^.!?।\n]*\?", last_reply or "")
-    return any(OTHER_OFFER.search(normalise(q)) for q in questions)
+    questions = [normalise(q) for q in re.findall(r"[^.!?।\n]*\?", last_reply or "")]
+    # "What would you like instead?" asks for a choice, not a yes: a yes to it is about the cart
+    return any(OTHER_OFFER.search(q) and not OPEN.match(q) for q in questions)
 
 
 async def repreview(token: str, deadline: float, avoid=()) -> dict | None:

@@ -896,3 +896,67 @@ async def test_the_repeat_guard_still_stops_a_third_identical_search(client, new
     genie.model.script = [biryani_search(), biryani_search(), biryani_search(), say("Here.")]
     answer = await chat(client, await new_user("nonveg"), "biryani")
     assert answer["reply"] == "Here." and genie.model.offered_each[-1] is None  # tools off
+
+
+def test_cancelling_several_orders_asks_to_cancel():  # GEN-25, live 27 Dec; new tests only (R2)
+    for text in (
+        "cancel both my orders", "cancel all my orders", "cancel my orders",
+        "please cancel both orders", "cancel the two orders", "cancel orders",
+    ):  # fmt: skip
+        assert mcp_tools.asks_to_cancel(text), text
+    for text in (
+        "don't cancel my orders", "can I cancel both my orders?", "how do I cancel all orders",
+        "cancel both raitas", "cancel all of them", "cancel the two orders of fries",
+        "cancel my orders for naan",
+    ):  # fmt: skip
+        assert not mcp_tools.asks_to_cancel(text), text
+
+
+async def test_the_second_cancel_of_a_turn_says_one_a_turn(client, new_user, genie):
+    """GEN-25: "cancel both my orders" cancels one; the second call tells the model why it is
+    refused, so Genie says which was cancelled and asks about the other."""
+    headers = await new_user("nonveg")
+    _, first = await preview_then(client, headers, genie)
+    _, second = await preview_then(client, headers, genie)
+    ids = [str(first["order"]["id"]), str(second["order"]["id"])]
+    genie.model.script = [
+        call("cancel_order", {"order_id": ids[0]}),
+        call("cancel_order", {"order_id": ids[1]}),
+        say("Cancelled the first one. Shall I cancel the other too?"),
+    ]
+    answer = await chat(client, headers, "cancel both my orders")
+    assert [(c["ok"], c["code"]) for c in answer["tool_calls"]] == [
+        (True, None),
+        (False, "cancel_not_requested"),  # /mcp not called a second time
+    ]
+    assert "One order is cancelled a turn" in genie.model.seen[-1].content
+    statuses = [
+        (await client.get(f"/api/orders/{i}", headers=headers)).json()["status"] for i in ids
+    ]
+    assert statuses == ["CANCELLED", "PLACED"]
+
+
+async def test_after_a_failed_cancel_the_model_is_not_told_one_was_cancelled(
+    client, new_user, genie
+):  # review: the first cancel failed, so the second must not say "which was cancelled"
+    headers = await new_user("nonveg")
+    _, placed = await preview_then(client, headers, genie)
+    order_id = str(placed["order"]["id"])
+    genie.model.script = [
+        call("cancel_order", {"order_id": str(uuid.uuid4())}),
+        call("cancel_order", {"order_id": order_id}),
+        say("That failed; please ask again."),
+    ]
+    await chat(client, headers, "cancel both my orders")
+    told = genie.model.seen[-1].content
+    assert "nothing was cancelled" in told and "which order was cancelled" not in told
+    status = (await client.get(f"/api/orders/{order_id}", headers=headers)).json()["status"]
+    assert status == "PLACED"
+
+
+def test_the_prompt_judges_the_language_from_the_message_only():  # TOD-03, live 27 Dec
+    assert "never from the time of day" in prompt.SYSTEM
+
+
+def test_the_prompt_keeps_breakfast_dishes_for_breakfast():  # TOD-03, local 27 Dec
+    assert "at lunch or dinner suggest a main course" in prompt.SYSTEM
