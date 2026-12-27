@@ -25,6 +25,10 @@ server stays awake; the first request after a restart or redeploy can still take
 > [Known limitations](#known-limitations). How AI tools were used to build it, and which
 > decisions were mine, is in [AI_USAGE.md](AI_USAGE.md); the design is in
 > [ARCHITECTURE.md](ARCHITECTURE.md).
+>
+> **Solo project.** Both contributor accounts are mine: FacultyHub01 is the git identity on my
+> laptop and made every commit; sagarghanghas077 is my GitHub login and only merged the pull
+> requests.
 
 ## Use Genie
 
