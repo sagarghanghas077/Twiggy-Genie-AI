@@ -122,6 +122,47 @@ PREVIEW_CLOSED = (
 )
 
 
+# GEN-07: a yes with no open preview (it was closed by an earlier message) but items in the
+# cart gets a fresh preview from code, never an order. Live: "hmm, let me think", then "yes":
+# Genie said to confirm on the card, but the card was closed and had no button. Only when
+# Genie's last message asked nothing else: a yes to "clear your cart and order X instead?" is
+# that question's answer, and goes to the model.
+OTHER_OFFER = re.compile(
+    r"\b(?:instead|clear|empty|replace|swap|switch|another|something\s+else|else)\b"
+)
+FRESH = (
+    "Nothing was placed: there was no open preview to confirm. Here is a fresh preview of your "
+    "cart; check it, then reply yes or tap Confirm."
+)
+
+
+def asks_other(last_reply: str) -> bool:
+    """True when Genie's last message offered something else ("clear your cart and order X
+    instead?"): a yes then answers that offer. Any other question ("shall I place it?", "want
+    to change anything?") leaves the yes about the cart, which only gets a fresh preview."""
+    questions = re.findall(r"[^.!?।\n]*\?", last_reply or "")
+    return any(OTHER_OFFER.search(normalise(q)) for q in questions)
+
+
+async def repreview(token: str, deadline: float, avoid=()) -> dict | None:
+    """A fresh preview of the cart, or None when there is nothing to preview (an empty cart,
+    or a dish the server refuses): then the model answers. Never places."""
+    try:
+        async with asyncio.timeout_at(deadline):
+            fresh = await mcp_tools.preview(token, avoid)
+    except Exception:
+        return None
+    if "error" in fresh:
+        return None
+    return {
+        "outcome": "answered",
+        "reply": FRESH + "\n\n" + preview_line(fresh),
+        "tool_calls": [tool_record("preview_order", {}, fresh)],
+        "preview": {**fresh, "stage": "first"},
+        "open_preview": (fresh["confirmation_id"], "first"),
+    }
+
+
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:
     """place, vague, confirm_refused or run_graph."""
     if confirm is not None:

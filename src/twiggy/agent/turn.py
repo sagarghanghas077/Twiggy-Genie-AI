@@ -209,6 +209,14 @@ def _safe_piece(drafts: dict, key, piece: str) -> str:
     return text[sent:end]
 
 
+def _last_reply(history: list[BaseMessage]) -> str:
+    """Genie's last message to the user, from the stored history."""
+    for m in reversed(history):
+        if isinstance(m, AIMessage) and not m.tool_calls:
+            return _text(m)
+    return ""
+
+
 def _text(message: BaseMessage) -> str:
     if isinstance(message.content, str):
         return message.content
@@ -333,12 +341,16 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id,
             stage = conversation.open_preview_stage
             open_preview = (conversation.open_preview_id, stage) if stage else None
             decision = confirm.decide(open_preview, message, confirm_id)
+            yes = message is not None and confirm.normalise(message) in confirm.YES
+            if decision == "run_graph" and not open_preview and yes:
+                if not confirm.asks_other(_last_reply(history)):
+                    decision = "repreview"  # GEN-07: a fresh card, if the cart has items
             # Limits give a fixed reply and no model call, and the turn is recorded (FR-016).
             # The minute limit meets every turn; the daily ones guard model spending, so a yes
             # for an open preview still places when Genie is resting. A limited message closes
             # an open preview like any other that is not a yes (FR-005a); a limited yes keeps
             # it, so the user can say yes again.
-            uses_model = decision == "run_graph"
+            uses_model = decision in ("run_graph", "repreview")  # a repreview may need it
             reply = await limits.genie_day(session, user) if uses_model else None
             if reply := reply or limits.genie_minute(user):
                 decision = Result("limited", reply, keep_preview=not uses_model)
@@ -371,8 +383,11 @@ async def _turn(
     said = [m.content for m in history if isinstance(m, HumanMessage)] + [message or ""]
     avoid = mcp_tools.stated_allergens([t for t in said if isinstance(t, str)])
 
+    if decision == "repreview":  # GEN-07: nothing open to place, so a fresh card or the model
+        made = await confirm.repreview(token, meter.deadline, avoid)
+        decision = Result(**made) if made else "run_graph"
     match decision:
-        case Result():  # limited
+        case Result():  # limited, or a fresh preview made by code
             result = decision
         case "place":
             result = Result(**await confirm.place(token, open_preview[0], meter.deadline, avoid))
