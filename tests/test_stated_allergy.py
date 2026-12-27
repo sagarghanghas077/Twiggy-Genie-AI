@@ -1,5 +1,7 @@
 """GEN-28: an allergy said only in the chat is enforced by code, not left to the model."""
 
+import json
+
 import pytest
 
 from tests.fake_model import call, say
@@ -63,4 +65,67 @@ async def test_genie_cannot_add_a_dish_with_an_allergy_said_in_chat(client, new_
     search, preview = later["tool_calls"]
     assert search["ok"] and preview["code"] == "dish_blocked" and later["preview"] is None
     seen = [m for m in genie.model.seen if getattr(m, "name", "") == "search_restaurants"]
-    assert seen and "peanut" not in seen[-1].content.split('"note"')[0]  # no peanut dish shown
+    shown = [d for hit in json.loads(seen[-1].content)["items"] for d in hit["dishes"]]
+    assert seen and all("peanut" not in d["allergens"] for d in shown)  # no peanut dish shown
+
+
+async def test_a_search_says_when_only_unsafe_dishes_match(mcp, new_user):
+    """GEN-28, GEN-08: every Lemon Rice contains peanut, so a search for it finds nothing
+    safe; the result says why, in our own words, instead of looking like no such dish."""
+    from tests.test_mcp import ok
+
+    headers = await new_user(diet="veg", allergens=[], city="Bengaluru")
+    avoid = {"exclude_allergens": ["peanut"]}
+    page = ok(await mcp("search_restaurants", {"q": "lemon rice"} | avoid, headers=headers))
+    assert page["items"] == [] and page["message"] == (
+        "Matching dishes exist, but all were left out as unsafe for this user: "
+        "contains peanut, which the user said they are allergic to."
+    )  # a plain fact: what Genie says about it is in its prompt, not in a REST answer
+
+    menu = ok(await mcp("get_menu", {"restaurant_id": "R001", "q": "lemon rice"} | avoid,
+                        headers=headers))  # fmt: skip
+    assert menu["dishes"] == [] and "contains peanut" in menu["message"]
+
+    meat = ok(await mcp("search_restaurants", {"q": "chicken"}, headers=headers))  # veg profile
+    assert meat["items"] == [] and "contains meat or fish" in meat["message"]
+
+
+async def test_no_unsafe_message_when_safe_dishes_or_no_match(mcp, new_user):
+    from tests.test_mcp import ok
+
+    headers = await new_user(diet="veg", allergens=[], city="Bengaluru")
+    some = ok(await mcp("search_restaurants", {"q": "rice", "exclude_allergens": ["peanut"]},
+                        headers=headers))  # fmt: skip
+    assert some["items"] and some["message"].startswith("Some matching dishes were left out")
+    browse = ok(await mcp("search_restaurants", {"cuisine": "South Indian"}, headers=headers))
+    assert browse["items"] and browse["message"] is None  # no dish named: no note
+    none = ok(await mcp("search_restaurants", {"q": "zzqx"}, headers=headers))
+    assert none["items"] == [] and none["message"] is None
+    open_menu = ok(await mcp("get_menu", {"restaurant_id": "R001"}, headers=headers))
+    assert open_menu["dishes"] and open_menu["message"] is None
+
+
+def test_the_prompt_says_unsafe_is_not_not_found():
+    from twiggy.agent import prompt
+
+    assert "never that the dish could not be found" in prompt.SYSTEM
+    assert "offer up to three safe dishes by name" in prompt.SYSTEM
+
+
+async def test_a_dish_too_far_away_is_not_called_unsafe(mcp, new_user):
+    """Review: max_eta runs first, so dishes dropped only for delivery time never count as
+    hidden for safety."""
+    from tests.test_mcp import ok
+
+    headers = await new_user(diet="veg", allergens=[], city="Bengaluru")
+    far = ok(await mcp("search_restaurants", {"q": "chicken", "max_eta": 1}, headers=headers))
+    assert far["items"] == [] and far["message"] is None
+
+
+async def test_a_closed_menu_with_only_unsafe_matches_says_both(mcp, new_user):
+    from tests.test_mcp import ok
+
+    headers = await new_user(diet="veg", allergens=[], city="Bengaluru")
+    menu = ok(await mcp("get_menu", {"restaurant_id": "R013", "q": "chicken"}, headers=headers))
+    assert menu["dishes"] == []
+    assert "closed" in menu["message"].lower() and "contains meat or fish" in menu["message"]

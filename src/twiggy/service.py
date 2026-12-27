@@ -149,9 +149,11 @@ async def _matching(
     p: schemas.SearchParams,
     restaurant_id: str | None = None,
     rating_of=Dish.rating,
+    hidden: set[str] | None = None,
 ) -> list[tuple[schemas.DishOut, Restaurant]]:
     """The one filter builder. Simple filters run in SQL; the safety rules and ETA run in
-    Python through rules.py, so there is one copy of each rule.
+    Python through rules.py, so there is one copy of each rule. `hidden` collects why matching
+    dishes were left out as unsafe, for unsafe_note.
 
     ponytail: filters a city's 500 dishes in Python; push ETA into SQL if the catalogue grows.
     """
@@ -182,16 +184,33 @@ async def _matching(
     position = await user_position(session, user)
     found = []
     for dish, restaurant in (await session.execute(stmt)).all():
-        if set(dish.allergens) & set(p.exclude_allergens):
-            continue  # an allergy the user mentioned in chat: always hidden (GEN-28)
-        if rules.hide_reasons(user, dish) and not p.include_blocked:
-            continue  # unsafe for this user: hidden unless asked for
         view = dish_view(user, dish, restaurant, position)
         if p.max_eta is not None and view.eta_minutes > p.max_eta:
+            continue  # first: a dish too far away is not "left out as unsafe"
+        stated = sorted(set(dish.allergens) & set(p.exclude_allergens))
+        if stated:  # an allergy the user mentioned in chat: always hidden (GEN-28)
+            if hidden is not None:
+                hidden.update(
+                    f"contains {a}, which the user said they are allergic to" for a in stated
+                )
+            continue
+        reasons = rules.hide_reasons(user, dish)
+        if reasons and not p.include_blocked:  # unsafe for this user: hidden unless asked for
+            if hidden is not None:
+                hidden.update(reasons)
             continue
         found.append((view, restaurant))
     found.sort(key=lambda pair: (-pair[0].rating, pair[0].id))  # stable paging
     return found
+
+
+def unsafe_note(hidden: set[str], some_safe: bool) -> str:
+    """Matching dishes were left out as unsafe (GEN-28, GEN-08). A plain fact, also shown to
+    REST clients; what Genie does with it is in its prompt. Built only from our own reason
+    strings (the profile's and the chat's allergens are from rules.ALLERGENS), never from
+    dataset text."""
+    which = "Some matching dishes were" if some_safe else "Matching dishes exist, but all were"
+    return f"{which} left out as unsafe for this user: {'; '.join(sorted(hidden))}."
 
 
 async def search_dishes(
@@ -215,7 +234,10 @@ async def search_restaurants(
     """
     hits: dict[str, dict] = {}
     views: dict[str, list[schemas.DishOut]] = {}
-    for view, restaurant in await _matching(session, user, p, rating_of=Restaurant.rating):
+    hidden: set[str] = set()
+    for view, restaurant in await _matching(
+        session, user, p, rating_of=Restaurant.rating, hidden=hidden
+    ):
         views.setdefault(restaurant.id, []).append(view)
         hit = hits.setdefault(
             restaurant.id,
@@ -230,7 +252,12 @@ async def search_restaurants(
         hit["eta_minutes"] = min(hit["eta_minutes"], view.eta_minutes)
     ordered = sorted(hits.values(), key=lambda h: (-h["rating"], h["id"]))
     page = ordered[p.offset : p.offset + p.limit]
-    message = None if ordered or not p.q or p.city else await _elsewhere(session, user, p.q)
+    if hidden and (p.q or not ordered):  # a named dish left out, or nothing safe at all
+        message = unsafe_note(hidden, some_safe=bool(ordered))
+    elif ordered or not p.q or p.city:
+        message = None
+    else:
+        message = await _elsewhere(session, user, p.q)
     if top_dishes:
         fit = _name_first(p.q)
         return schemas.McpRestaurantPage(
@@ -282,11 +309,15 @@ async def get_menu(
     restaurant = await session.get(Restaurant, restaurant_id)
     if restaurant is None:
         raise AppError("not_found", f"No restaurant with id {restaurant_id}.")
-    found = await _matching(session, user, p, restaurant_id=restaurant_id)
+    hidden: set[str] = set()
+    found = await _matching(session, user, p, restaurant_id=restaurant_id, hidden=hidden)
+    notes = [] if restaurant.is_open else [CLOSED_NOTE]
+    if hidden and (p.q or not found):
+        notes.append(unsafe_note(hidden, some_safe=bool(found)))
     return schemas.Menu(
         restaurant=schemas.RestaurantOut.model_validate(restaurant),
         dishes=[view for view, _ in found],
-        message=None if restaurant.is_open else CLOSED_NOTE,
+        message=" ".join(notes) or None,
         note=schemas.BLOCKED_NOTE if p.include_blocked else schemas.SAFE_NOTE,
     )
 
