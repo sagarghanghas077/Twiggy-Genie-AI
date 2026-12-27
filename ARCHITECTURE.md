@@ -238,6 +238,29 @@ alone, so nothing is kept between requests and any instance can answer.
   preview or a changed cart places nothing and shows a fresh card. If placing fails in a way a
   retry could fix (unreachable, `internal_error`, 429, 5xx), the preview stays open: the
   confirmation id places at most one order, so a second yes is safe.
+- **A yes after the card closed gets a fresh preview, never an order (GEN-07).** If a yes
+  comes when no preview is open (an earlier message closed it) and the cart has items, code
+  previews the cart again and shows a fresh card with "Nothing was placed: there was no open
+  preview to confirm" (`confirm.repreview`). Only a yes to that new card places. When Genie's
+  last message offered something else ("clear your cart and order X instead?"), the yes
+  answers that offer and goes to the model.
+- **Allergies said in the chat are enforced in code (GEN-28).** Each turn,
+  `mcp_tools.stated_allergens` reads the user's messages in this chat ("I'm allergic to
+  peanuts", "no dairy", "nut-free", "peanut ke bina"; not "I'm not allergic to peanuts"), and
+  the wrapper adds what it finds to `exclude_allergens` on every search, menu, cart and preview
+  call, and on place_order. So the server hides and refuses those dishes exactly as it does for
+  the profile's allergies, even after the preview. When matching dishes were hidden as unsafe,
+  search and menu results say so, so Genie names the allergy instead of saying the dish doesn't
+  exist.
+- **Every reply is checked for a false order claim (GEN-19, GEN-23, HV-09).** The model never
+  places an order, so a reply saying it did ("your order is placed", "your order is confirmed",
+  "your confirmation is done", "your order is on its way", and Hinglish and Hindi forms such as
+  "order ho gaya") is replaced with "Nothing has been ordered yet..." before it is streamed,
+  shown or saved (`confirm.claims_order`, run on each sentence of the draft and on the final
+  reply). It is off for a turn whose tools show a real order (track_order, a non-empty
+  list_orders, a cancel that found the order) and in a chat where code placed one, so true
+  status answers stay. It is a phrase list: new wordings can slip past it (see the README's
+  known limitations), but it never places or blocks an order.
 - **Money facts are written by code.** When a turn opens a preview, code adds a line after the
   model's reply with the dish ids, quantities, total, ETA, the amount over budget and the
   second-yes notice. A model that forgets them cannot hide them.

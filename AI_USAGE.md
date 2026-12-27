@@ -3,7 +3,7 @@
 Drafted with Claude Code and Claude chat from the git history, the specs and my notes. The
 decisions are mine, and I checked every statement.
 
-**As of 27 Dec 2026:** 159 commits, not counting merges and including this one, 73 of whose
+**As of 27 Dec 2026:** 161 commits, not counting merges and including this one, 73 of whose
 messages record a `/code-review` result; 660 pytest tests and 58 page tests; 24 clarify
 questions across five specs (Spec 006 skipped clarify by decision: its spec had no open
 questions).
