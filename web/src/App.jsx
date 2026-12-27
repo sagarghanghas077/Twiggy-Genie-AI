@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { get, onSignedOut, token } from "./api.js";
+import { get, onSignedOut, send, token } from "./api.js";
 import { Bowl, Mark } from "./Art.jsx";
 import CartPanel from "./CartPanel.jsx";
 import Chat from "./Chat.jsx";
@@ -63,7 +63,8 @@ export default function App() {
     setSignedIn(true);
   }
   function signOut() {
-    token.clear();
+    send("/api/auth/logout", "POST").catch(() => {}); // the server forgets this token too
+    token.clear(); // after: the request above has already read it
     setSignedIn(false);
   }
 

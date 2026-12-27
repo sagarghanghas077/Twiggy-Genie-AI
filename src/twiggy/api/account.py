@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,6 +34,16 @@ async def login(body: schemas.LoginIn, session: AsyncSession = Depends(db.get_se
     token = await auth.issue_token(session, user, timedelta(days=config.LOGIN_TOKEN_DAYS))
     await session.commit()
     return schemas.AuthOut(token=token, user=schemas.UserOut.model_validate(user))
+
+
+@router.post("/api/auth/logout")
+async def logout(
+    user: User = Depends(auth.current_user),  # an unknown or expired token is 401, as anywhere
+    authorization: str | None = Header(default=None),
+    session: AsyncSession = Depends(db.get_session),
+):
+    await auth.revoke(session, auth.bearer(authorization))
+    return {"status": "logged_out"}
 
 
 @router.get("/api/me", response_model=schemas.UserOut)

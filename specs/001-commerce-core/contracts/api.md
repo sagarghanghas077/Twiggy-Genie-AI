@@ -39,8 +39,9 @@ message on as the server's own words, and dataset text is untrusted.
 
 | Method and path | Body | Answer |
 |---|---|---|
-| `POST /api/auth/signup` | `email`, `password` (8+), `name`, plus the profile fields below | `{"token": "...", "user": {...}}` |
+| `POST /api/auth/signup` | `email`, `password` (8 to 128), `name`, plus the profile fields below | `{"token": "...", "user": {...}}` |
 | `POST /api/auth/login` | `email`, `password` | `{"token": "...", "user": {...}}` |
+| `POST /api/auth/logout` (added 27 Dec) | bearer token | `{"status": "logged_out"}`; that token is then 401 everywhere |
 | `GET /api/me` | | profile |
 | `PUT /api/me` | any profile fields | updated profile |
 | `POST /api/eval/token` | see below | `{"token": "..."}` |

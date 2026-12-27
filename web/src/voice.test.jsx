@@ -305,6 +305,13 @@ test.each([
   ["Kadai Paneer add ho gaya, 300 ke andar. Card check karke haan bolo.", "en-IN"], // Hinglish
   ["Added Kadai Paneer (Regular), ₹272.", "en-IN"],
   ["Added पनीर, Tadka Cafe 73, under 300.", "en-IN"], // a Hindi word, mostly Latin letters
+  [
+    // seen live: a Hindi reply with Latin names and the English preview line code adds
+    "मैंने Chaat Hub 1 से Masala Dosa (Combo) (343 rupees) कार्ट में डाल दिया — पहला मैच, और आपके बजट में है। " +
+      "कार्ड देखकर हाँ बोलिए। या कहिए: 2 के लिए Masala Dosa (Combo) 286 rupees, 3 के लिए Mysore Masala Dosa " +
+      "343 rupees। Preview: total 343 rupees; about 39 minutes. Reply yes or tap Confirm to place it.",
+    "hi-IN",
+  ],
   ["₹272 🎉", "en-IN"], // no letters
 ])("the voice for %j is %s", (text, lang) => {
   expect(voiceFor(text)).toBe(lang);
@@ -401,4 +408,19 @@ test("the cleaned text is what the speaker reads", async () => {
   fireEvent.click(toggle());
   await ask();
   expect(spoken()).toEqual([["Done Preview: total 272 rupees", "en-IN"]]);
+});
+
+test("with the money line hidden under the card, read-aloud still says the total", async () => {
+  withSpeaker();
+  const preview = {
+    confirmation_id: "p1", stage: "first", restaurant: { name: "Tadka Cafe 73" }, total: 272,
+    items: [{ dish_id: "D1815", name: "Kadai Paneer", quantity: 1, line_total: 272 }], eta_minutes: 27,
+  }; // fmt: skip
+  const reply = "Added Kadai Paneer.\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.";
+  streams({ event: "done", data: { reply, tool_calls: [], conversation_id: "c1", preview, open_preview_id: "p1" } });
+  await signedIn();
+  fireEvent.click(toggle());
+  await ask();
+  expect(screen.getByText("Added Kadai Paneer.").textContent).toBe("Added Kadai Paneer.");
+  expect(spoken()[0][0]).toContain("total 272 rupees");
 });

@@ -44,6 +44,10 @@ WHY = {
     "cart_changed": "the cart or a price changed since that preview",
 }
 REFUSED = "Nothing was placed: that preview can no longer be used. Ask me for a new one."
+ALLERGEN_REFUSED = (
+    "Nothing was placed: your cart has a dish with an allergen you told me about. "
+    "Remove it or ask me for something else."
+)
 ALREADY = "That preview was already placed as order {id}, total {total}. Nothing new was ordered."
 UNREACHED = (
     "I could not confirm the order just now. Reply yes again to retry; it is placed at most once."
@@ -65,6 +69,50 @@ def normalise(text: str) -> str:
     return re.sub(r"\bkardo\b", "kar do", " ".join(kept.split()))
 
 
+# GEN-19, GEN-23: the model never places an order (it has no place_order tool), so a model
+# reply saying an order was just placed or confirmed is always false. Live: "Your order is
+# confirmed — the app places it now", with no order. Code checks each sentence before it is
+# streamed or saved. A sentence with a negation ("nothing was placed", "not confirmed yet") or
+# a future or request ("reply yes to confirm", "it will be placed") is not a claim.
+# ponytail: a phrase list, English, Hinglish and Hindi, as normalise() leaves them.
+CLAIMS = re.compile(
+    r"\b(?:order|it)\s+(?:is|s|has\s+been|have\s+been|was|got|is\s+now)\s+"
+    r"(?:now\s+|successfully\s+|been\s+)?(?:confirmed|placed)\b"
+    r"|\b(?:i|we)\s+(?:ve\s+|have\s+)?(?:just\s+|now\s+)?"
+    r"(?:placed\s+(?:it|your|the|this)|confirmed\s+(?:your|the|this)\s+order)\b"
+    r"|^(?:your\s+)?order\s+(?:confirmed|placed)\b"
+    r"|\bplaces?\s+it\s+now\b|\bplacing\s+(?:it|your\s+order)\s+now\b"
+    r"|\border\s+(?:confirm\s+|place\s+)?ho\s+gaya\b|\b(?:confirm|place|order)\s+kar\s+di(?:ya|a)\b"
+    r"|ऑर्डर\s+(?:कन्फर्म\s+|प्लेस\s+)?हो\s+गया|(?:कन्फर्म|प्लेस|ऑर्डर)\s+कर\s+दिया"
+)
+# Only before the claim ("nothing was placed", "once you say yes, it is placed") or right after
+# it ("is placed if you tap Confirm"): a filler later in the sentence ("let me know if you need
+# anything", "nothing else is needed") does not excuse a claim.
+NOT_BEFORE = re.compile(
+    r"\b(?:not|nothing|never|no\s+order|\w+n\s+t|nahi|nahin)\b"
+    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|नहीं"
+)
+NOT_RIGHT_AFTER = re.compile(r"\s*(?:yet\b|(?:if|once|when|after)\s+(?:you|u)\b)")
+SENTENCE_END = re.compile(r"[.!?।\n]")
+NOT_ORDERED = (
+    "Nothing has been ordered yet. An order is placed only after you check a preview and reply "
+    "yes or tap Confirm."
+)
+
+
+def claims_order(text: str) -> bool:
+    """True when a sentence says an order was placed or confirmed (GEN-19, GEN-23)."""
+    for sentence in SENTENCE_END.split(text):
+        words = normalise(sentence)
+        for claim in CLAIMS.finditer(words):
+            if NOT_BEFORE.search(words[: claim.start()]):
+                continue
+            if NOT_RIGHT_AFTER.match(words[claim.end() :]):
+                continue
+            return True
+    return False
+
+
 # Told to the model, for that turn only, when a message closes an open preview without a yes:
 # a live "यस" closed the card, and the reply claimed the order was confirmed (26 Dec 2026).
 PREVIEW_CLOSED = (
@@ -72,6 +120,47 @@ PREVIEW_CLOSED = (
     "the earlier order preview was closed and can no longer be confirmed. If they still want "
     "to order, call preview_order for a new card and ask them to check it."
 )
+
+
+# GEN-07: a yes with no open preview (it was closed by an earlier message) but items in the
+# cart gets a fresh preview from code, never an order. Live: "hmm, let me think", then "yes":
+# Genie said to confirm on the card, but the card was closed and had no button. Only when
+# Genie's last message asked nothing else: a yes to "clear your cart and order X instead?" is
+# that question's answer, and goes to the model.
+OTHER_OFFER = re.compile(
+    r"\b(?:instead|clear|empty|replace|swap|switch|another|something\s+else|else)\b"
+)
+FRESH = (
+    "Nothing was placed: there was no open preview to confirm. Here is a fresh preview of your "
+    "cart; check it, then reply yes or tap Confirm."
+)
+
+
+def asks_other(last_reply: str) -> bool:
+    """True when Genie's last message offered something else ("clear your cart and order X
+    instead?"): a yes then answers that offer. Any other question ("shall I place it?", "want
+    to change anything?") leaves the yes about the cart, which only gets a fresh preview."""
+    questions = re.findall(r"[^.!?।\n]*\?", last_reply or "")
+    return any(OTHER_OFFER.search(normalise(q)) for q in questions)
+
+
+async def repreview(token: str, deadline: float, avoid=()) -> dict | None:
+    """A fresh preview of the cart, or None when there is nothing to preview (an empty cart,
+    or a dish the server refuses): then the model answers. Never places."""
+    try:
+        async with asyncio.timeout_at(deadline):
+            fresh = await mcp_tools.preview(token, avoid)
+    except Exception:
+        return None
+    if "error" in fresh:
+        return None
+    return {
+        "outcome": "answered",
+        "reply": FRESH + "\n\n" + preview_line(fresh),
+        "tool_calls": [tool_record("preview_order", {}, fresh)],
+        "preview": {**fresh, "stage": "first"},
+        "open_preview": (fresh["confirmation_id"], "first"),
+    }
 
 
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:
@@ -111,13 +200,14 @@ def tool_record(name: str, args: dict, result: dict) -> dict:
     return {"name": name, "args": args, "ok": error is None, "code": (error or {}).get("code")}
 
 
-async def place(token: str, confirmation_id: str, deadline: float) -> dict:
-    """Place the open preview. Returns the fields of the turn's Result."""
+async def place(token: str, confirmation_id: str, deadline: float, avoid=()) -> dict:
+    """Place the open preview. Returns the fields of the turn's Result. `avoid`: allergens the
+    user stated in this chat; a cart dish with one is refused, never placed (GEN-28)."""
     args = {"confirmation_id": confirmation_id}
     asked_at = rules.now()
     try:
         async with asyncio.timeout_at(deadline):
-            data = await mcp_tools.place(token, confirmation_id)
+            data = await mcp_tools.place(token, confirmation_id, avoid)
     except Exception:  # unreachable or too slow: the id is idempotent, so a retry is safe
         unknown = tool_record("place_order", args, {"error": {"code": "unreachable"}})
         return {
@@ -174,7 +264,7 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
     if code in WHY:
         try:
             async with asyncio.timeout_at(deadline):
-                fresh = await mcp_tools.preview(token)
+                fresh = await mcp_tools.preview(token, avoid)
         except Exception:
             fresh = {"error": {"code": "failed"}}
         records.append(tool_record("preview_order", {}, fresh))
@@ -186,4 +276,5 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
                 "preview": {**fresh, "stage": "first"},
                 "open_preview": (fresh["confirmation_id"], "first"),
             }
-    return {"outcome": "place_refused", "reply": REFUSED, "tool_calls": records}
+    reply = ALLERGEN_REFUSED if code == "dish_blocked" else REFUSED
+    return {"outcome": "place_refused", "reply": reply, "tool_calls": records}

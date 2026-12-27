@@ -15,6 +15,8 @@ enforced in the server's code, not in a prompt, so no agent or client can skip t
 **Live:** https://twiggy-genie-sgvu.onrender.com (Genie's web page at `/`, REST at `/api/...`,
 MCP at `/mcp`, health at `/health`). An outside monitor calls `/health` every 5 minutes, so the
 server stays awake; the first request after a restart or redeploy can still take up to a minute.
+`/health?db=1` also runs one query on the database (200 with `"database": "ok"`, or 503); plain
+`/health` does not, so the monitor never keeps the database awake.
 
 > **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
 > (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.
@@ -322,6 +324,11 @@ depend on addresses and always hold.
 - **"cancel that" counts as a cancel request.** As a whole message it is how people cancel an
   order, so it opens the cancel even when it was meant for a cart item. The model still has
   to choose `cancel_order` for anything to happen.
+- **The false "order placed" check is off in a chat that already has an order.** Code replaces
+  any reply saying an order was placed or confirmed, since only code places orders. In a chat
+  where an order was already placed, or in a turn that read `list_orders` or `track_order`, a
+  sentence like "your order was placed" can be true, so the check is off there. A false claim
+  about a new order in such a chat would get through; it still places nothing.
 - **One model provider.** Until a fallback is configured (`GENIE_FALLBACK_*`), a slow or
   unavailable Doubleword gives "Sorry, I could not answer just now" and changes nothing; the
   REST API and MCP keep working.
@@ -372,6 +379,7 @@ name does not end in `_test`.
 |---|---|
 | `POST /api/eval/token` | test token for a fresh user (above) |
 | `POST /api/auth/signup`, `POST /api/auth/login` | account with email and password |
+| `POST /api/auth/logout` | ends the token sent, on REST and `/mcp`; the page's Sign out calls it |
 | `GET /api/me`, `PUT /api/me` | read or change your profile |
 | `GET /api/dishes` | search dishes in your city |
 | `GET /api/restaurants` | restaurants with at least one matching dish |

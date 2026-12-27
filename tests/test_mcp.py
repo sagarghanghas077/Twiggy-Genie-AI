@@ -237,7 +237,7 @@ async def test_search_lists_only_safe_dishes_within_the_filters(mcp, new_user):
         assert hit["matching_dishes"] == len(mine)
         assert len(hit["dishes"]) == min(5, len(mine))
         for d in hit["dishes"]:
-            assert set(d) == {"id", "name", "price", "spice_level", "eta_minutes"}
+            assert set(d) == {"id", "name", "price", "spice_level", "eta_minutes", "allergens"}
             assert fits(DISHES[d["id"]]) and DISHES[d["id"]]["restaurant_id"] == hit["id"]
 
 
@@ -624,7 +624,36 @@ async def test_order_tools_tell_the_model_to_ask_first(client, new_user):
     assert "yes" in place["description"] and "second" in place["description"]
     assert place["annotations"]["destructiveHint"] is True
     assert "yes" in listed["preview_order"]["description"]
-    assert list(place["inputSchema"]["properties"]) == ["confirmation_id"]
+    # no total, items or price: only the id, and allergies the user mentioned (GEN-28)
+    assert list(place["inputSchema"]["properties"]) == ["confirmation_id", "exclude_allergens"]
+
+
+async def test_an_allergy_said_in_chat_is_left_out_and_refused(mcp, new_user):
+    """GEN-28: the profile has no allergies; the user said "peanut" in the chat. Every Lemon
+    Rice at R001 contains peanut (data/dishes.json)."""
+    headers = await new_user(diet="veg", allergens=[], city="Bengaluru")
+    avoid = {"exclude_allergens": ["peanuts"]}  # aliases are normalised as in the profile
+    page = ok(await mcp("search_restaurants", {"q": "rice"} | avoid, headers=headers))
+    listed = [d for hit in page["items"] for d in hit["dishes"]]
+    assert listed and all("peanut" not in d["allergens"] for d in listed)
+    assert "saved in this user's profile" in page["note"] and "exclude_allergens" in page["note"]
+    plain = ok(await mcp("search_restaurants", {"q": "rice"}, headers=headers))
+    assert any("peanut" in d["allergens"] for hit in plain["items"] for d in hit["dishes"])
+    menu = ok(await mcp("get_menu", {"restaurant_id": "R001"} | avoid, headers=headers))
+    assert DISHES["D0015"]["restaurant_id"] == "R001" and "peanut" in DISHES["D0015"]["allergens"]
+    assert menu["dishes"] and all("peanut" not in d["allergens"] for d in menu["dishes"])
+
+    refused = await mcp("add_to_cart", {"dish_id": "D0015"} | avoid, headers=headers)
+    assert refused["isError"] and refused["structuredContent"]["error"]["code"] == "dish_blocked"
+    assert "allergic" in refused["structuredContent"]["error"]["message"]
+    # added before the allergy was said: preview and place both check the cart again
+    ok(await mcp("add_to_cart", {"dish_id": "D0015"}, headers=headers))
+    card = await mcp("preview_order", avoid, headers=headers)
+    assert card["structuredContent"]["error"]["code"] == "dish_blocked"
+    cid = ok(await mcp("preview_order", {}, headers=headers))["confirmation_id"]
+    placing = await mcp("place_order", {"confirmation_id": cid} | avoid, headers=headers)
+    assert placing["structuredContent"]["error"]["code"] == "dish_blocked"
+    assert ok(await mcp("list_orders", {}, headers=headers))["items"] == []
 
 
 # --- ids always reach our own checks (FR-009) --------------------------------------------------

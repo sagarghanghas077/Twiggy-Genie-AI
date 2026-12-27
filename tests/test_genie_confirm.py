@@ -430,3 +430,47 @@ def test_the_stuck_reply_does_not_ask_for_what_the_user_just_gave():
 
 def test_the_prompt_drops_the_cuisine_when_the_user_asks_outside_it():
     assert "until they ask for a dish or cuisine outside it" in prompt.SYSTEM
+
+
+async def test_a_yes_after_the_preview_closed_opens_a_fresh_one(client, new_user, genie, session):
+    """GEN-07: "hmm, let me think" closes the card; the next "yes" gets a new card from code,
+    with a Confirm button, and places nothing."""
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    await say_to(client, headers, card, "hmm, let me think", genie, "Take your time.")
+    calls = genie.model.calls
+    answer = await say_to(client, headers, card, "yes", genie, "unused")
+    assert genie.model.calls == calls and await order_count(session) == 0
+    assert answer["preview"]["stage"] == "first" and answer["open_preview_id"]
+    assert answer["reply"].startswith(confirm.FRESH) and "Preview:" in answer["reply"]
+    assert answer["tool_calls"][0]["name"] == "preview_order"
+    placed = await say_to(client, headers, card, "yes", genie)  # a yes to the new card
+    assert placed["outcome"] == "placed" and await order_count(session) == 1
+
+
+async def test_a_yes_to_another_offer_goes_to_the_model(client, new_user, genie, session):
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    offer = "That one is closed. Want me to clear your cart and order the Dabeli instead?"
+    await say_to(client, headers, card, "is it open?", genie, offer)
+    calls = genie.model.calls
+    answer = await say_to(client, headers, card, "yes", genie, "Done: Dabeli is in your cart.")
+    assert genie.model.calls == calls + 1 and answer["preview"] is None
+    assert await order_count(session) == 0
+
+
+async def test_a_yes_with_an_empty_cart_goes_to_the_model(client, new_user, genie):
+    headers = await new_user("nonveg")
+    genie.model.script = [say("Hello!")]
+    first = await chat(client, headers, "hi")
+    genie.model.script = [say("What would you like?")]
+    answer = await chat(client, headers, "yes", conversation_id=first["conversation_id"])
+    assert answer["reply"] == "What would you like?" and answer["preview"] is None
+
+
+def test_what_counts_as_another_question():
+    assert not confirm.asks_other("Take your time.")
+    assert not confirm.asks_other("Shall I place it?")
+    assert not confirm.asks_other("Sure, take your time. Want to change anything?")  # review
+    assert confirm.asks_other("Want me to clear your cart and order X instead?")
+    assert confirm.asks_other("Spice Junction 13 is closed. Want something else?")

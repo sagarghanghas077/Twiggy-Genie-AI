@@ -126,6 +126,25 @@ async def test_expired_token_is_unauthorized(client, clock):
     assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
 
 
+async def test_logout_ends_this_token_on_rest_and_mcp(client):
+    token = (await signup(client)).json()["token"]
+    other = (
+        await client.post(
+            "/api/auth/login", json={"email": SIGNUP["email"], "password": SIGNUP["password"]}
+        )
+    ).json()["token"]
+    r = await client.post("/api/auth/logout", headers=bearer(token))
+    assert r.status_code == 200 and r.json() == {"status": "logged_out"}
+    me = await client.get("/api/me", headers=bearer(token))
+    assert me.status_code == 401 and "email" not in me.text
+    tools = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    accept = {"Accept": "application/json, text/event-stream"}
+    mcp = await client.post("/mcp", json=tools, headers=bearer(token) | accept)
+    assert mcp.status_code == 401
+    assert (await client.post("/api/auth/logout", headers=bearer(token))).status_code == 401
+    assert (await client.get("/api/me", headers=bearer(other))).status_code == 200  # only this one
+
+
 async def test_update_profile_changes_only_what_is_sent(client):
     token = (await signup(client)).json()["token"]
     r = await client.put(

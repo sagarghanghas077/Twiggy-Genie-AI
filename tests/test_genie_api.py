@@ -243,11 +243,39 @@ def test_a_streamed_piece_waits_for_an_unclosed_bracket():
     from twiggy.agent.turn import _safe_piece
 
     drafts = {}
-    assert _safe_piece(drafts, "m", "Price ") == "Price "
-    assert _safe_piece(drafts, "m", "<") == ""  # could be the start of markup: held
-    assert _safe_piece(drafts, "m", " 300 > 200") == "< 300 > 200"  # closed and harmless
-    assert _safe_piece(drafts, "m", " <｜DSML｜tool_calls>") == ""  # markup: held for good
-    assert _safe_piece(drafts, "m", " more") == ""
+    assert _safe_piece(drafts, "m", "Price ") == ""  # only whole sentences go out (GEN-19)
+    assert _safe_piece(drafts, "m", "is low. <") == "Price is low."  # "<" could be markup: held
+    assert _safe_piece(drafts, "m", " 300 > 200.") == " < 300 > 200."  # closed and harmless
+    assert _safe_piece(drafts, "m", " <｜DSML｜tool_calls>.") == ""  # markup: held for good
+    assert _safe_piece(drafts, "m", " more.") == ""
+
+
+def test_bold_marks_are_dropped_even_when_split_across_pieces():
+    from twiggy.agent.turn import _safe_piece
+
+    drafts = {}
+    assert _safe_piece(drafts, "m", "Added *") == ""
+    assert _safe_piece(drafts, "m", "*Masala Dosa*") == ""
+    assert _safe_piece(drafts, "m", "* (₹343). Next") == "Added Masala Dosa (₹343)."
+
+
+async def test_the_reply_and_its_history_have_no_bold_marks(client, new_user, genie):
+    headers = await new_user()
+    genie.model.script = [say("Try **Masala Dosa**, it is **₹343**.")]
+    answer = await chat(client, headers, "hi")
+    assert answer["reply"] == "Try Masala Dosa, it is ₹343."
+    genie.model.script = [say("OK.")]
+    await chat(client, headers, "and?", conversation_id=answer["conversation_id"])
+    assert "Try Masala Dosa, it is ₹343." in [m.content for m in genie.model.seen if m.type == "ai"]
+
+
+def test_a_streamed_order_claim_is_never_shown():
+    from twiggy.agent.turn import _safe_piece
+
+    drafts = {}
+    assert _safe_piece(drafts, "m", "Great choice! Your order is ") == "Great choice!"
+    assert _safe_piece(drafts, "m", "confirmed — the app places it now.") == ""
+    assert _safe_piece(drafts, "m", " Enjoy.") == ""  # held for good: the done event replaces it
 
 
 async def test_a_streamed_request_keeps_the_real_error_status(client, new_user, genie):

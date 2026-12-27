@@ -28,6 +28,7 @@ beforeEach(() => {
   events.mockReset();
   get.mockReset();
   send.mockReset();
+  send.mockResolvedValue({});
   get.mockImplementation(async (path) => (path === "/api/me" ? USER : { items: [], total: 0 }));
 });
 afterEach(cleanup);
@@ -89,6 +90,42 @@ const PREVIEW = {
   over_budget: false,
   requires_second_confirmation: false,
 };
+
+test("the money line is hidden under a card that shows the same facts, and read aloud", async () => {
+  const card = { ...PREVIEW, over_budget: true, over_by: 43, budget: 300 };
+  const line = "Preview: D0018 ×1; total ₹343; about 39 minutes. That is ₹43 over your budget of ₹300.";
+  events.mockImplementation(async function* () {
+    yield { event: "done", data: { reply: `Added a dosa.\n\n${line}`, tool_calls: [], conversation_id: "c1", preview: card, open_preview_id: "cnf_1" } };
+  });
+  render(<Chat onTurn={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Message Genie"), { target: { value: "one dosa" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  const said = await screen.findByText("Added a dosa.");
+  expect(said.textContent).toBe("Added a dosa."); // no ids, no repeated line
+  const shownCard = screen.getByRole("article", { name: "Order preview" });
+  expect(shownCard.textContent).toContain("₹343");
+  expect(shownCard.textContent).toContain("₹43 over your budget of ₹300.");
+});
+
+test("the card warns about the second yes, and a reply without a card keeps its text", async () => {
+  const card = { ...PREVIEW, total: 2400, requires_second_confirmation: true };
+  events.mockImplementation(async function* () {
+    yield { event: "done", data: { reply: "Big order.\n\nPreview: D0018 ×7; total ₹2,400.", tool_calls: [], conversation_id: "c1", preview: card, open_preview_id: "cnf_1" } };
+  });
+  render(<Chat onTurn={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Message Genie"), { target: { value: "seven" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await screen.findByText("Big order.");
+  expect(screen.getByText("Above ₹2,000, Genie asks you to confirm twice.")).toBeTruthy();
+  cleanup();
+  events.mockImplementation(async function* () {
+    yield { event: "done", data: { reply: "Nothing open.\n\nPreview: kept", tool_calls: [], conversation_id: "c1" } };
+  });
+  render(<Chat onTurn={() => {}} />);
+  fireEvent.change(screen.getByLabelText("Message Genie"), { target: { value: "hi" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect((await screen.findByText(/Nothing open\./)).textContent).toContain("Preview: kept");
+});
 
 test("a refresh brings the chat back; a reply cut off by it says so", async () => {
   events.mockImplementation(async function* () {
@@ -187,6 +224,7 @@ test("signing out clears the cart, so the next account never sees it", async () 
   render(<App />);
   await screen.findByRole("button", { name: "Cart: 2" });
   fireEvent.click(screen.getAllByRole("button", { name: "Sign out" })[0]);
+  expect(send).toHaveBeenCalledWith("/api/auth/logout", "POST"); // the server forgets the token too
   get.mockImplementation((path) => (path === "/api/me" ? Promise.resolve(USER) : new Promise(() => {})));
   fireEvent.change(await screen.findByLabelText("Paste a token you already have"), { target: { value: "b" } });
   fireEvent.click(screen.getByRole("button", { name: "Use this token" }));

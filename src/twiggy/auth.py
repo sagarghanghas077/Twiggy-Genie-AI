@@ -69,6 +69,12 @@ async def user_for_token(session: AsyncSession, token: str) -> User | None:
     ).scalar_one_or_none()
 
 
+async def revoke(session: AsyncSession, token: str) -> None:
+    """Log out: this token stops working at once, on REST and /mcp. Other tokens stay."""
+    await session.execute(delete(ApiToken).where(ApiToken.token_hash == _digest(token)))
+    await session.commit()
+
+
 async def current_user(
     authorization: str | None = Header(default=None),
     session: AsyncSession = Depends(db.get_session),

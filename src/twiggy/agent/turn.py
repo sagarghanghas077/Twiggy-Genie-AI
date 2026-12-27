@@ -191,20 +191,40 @@ async def _emit_tools(messages: list[BaseMessage], sent: set[str], emit) -> None
 
 def _safe_piece(drafts: dict, key, piece: str) -> str:
     """The part of a streamed piece that may be shown now. Never tool-call markup, which some
-    models write as text: once a message's text holds any, nothing more of it is streamed.
-    Text after an unclosed '<', '{' or '[' waits until it closes; the done event shows the
-    reply."""
-    text, sent, blocked = drafts.get(key, ("", 0, False))
-    text += piece
-    if blocked or graph.has_tool_markup(text):
-        drafts[key] = (text, sent, True)
+    models write as text, and never a claim that an order was placed (GEN-19): once a message's
+    text holds either, nothing more of it is streamed. Only whole sentences go out, so a claim
+    is caught before any of it is shown, and text after an unclosed '<', '{' or '[' waits until
+    it closes; the done event shows the checked reply."""
+    raw, sent, blocked = drafts.get(key, ("", 0, False))
+    raw += piece
+    if blocked or graph.has_tool_markup(raw) or confirm.claims_order(raw):
+        drafts[key] = (raw, sent, True)
         return ""
-    end = len(text)
+    text = plain(raw)  # "**" can be split across pieces: a lone "*" at the end waits
+    if text.endswith("*"):
+        text = text[:-1]
+    ends = [m.end() for m in confirm.SENTENCE_END.finditer(text)]
+    end = ends[-1] if ends else 0
     for opening, closing in (("<", ">"), ("{", "}"), ("[", "]")):
         if text.rfind(opening) > text.rfind(closing):
             end = min(end, text.rfind(opening))
-    drafts[key] = (text, max(sent, end), False)
+    drafts[key] = (raw, max(sent, end), False)
     return text[sent:end]
+
+
+def plain(text: str) -> str:
+    """No "**": the page shows text as written, and the model sometimes writes markdown bold
+    (8 of 238 replies in the README eval run; "**Masala Dosa (Combo)**" live). The prompt asks
+    for plain text; this is the backstop."""
+    return text.replace("**", "")
+
+
+def _last_reply(history: list[BaseMessage]) -> str:
+    """Genie's last message to the user, from the stored history."""
+    for m in reversed(history):
+        if isinstance(m, AIMessage) and not m.tool_calls:
+            return _text(m)
+    return ""
 
 
 def _text(message: BaseMessage) -> str:
@@ -223,6 +243,7 @@ async def run_graph(
     conversation_id=None,
     slot: str = "",
     note: str = "",
+    avoid: list[str] = (),
 ) -> Result:
     """`emit(event, data)`, when given, receives `token` and `tool` events as they happen.
     `note` is a fact from code for this turn only: it is not stored with the turn."""
@@ -239,7 +260,7 @@ async def run_graph(
         async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
             # Errors are caught inside the client's context, so they leave it as themselves.
             try:
-                agent = graph.build(await mcp_tools.model_tools(mcp, text), meter)
+                agent = graph.build(await mcp_tools.model_tools(mcp, text, avoid), meter)
                 async for mode, chunk in agent.astream(
                     {"messages": [*start, question]},
                     graph.run_config(conversation_id, user.is_eval),
@@ -280,7 +301,20 @@ async def run_graph(
                 result.open_preview = (data["confirmation_id"], "first")
             elif name in CART_CHANGERS:
                 result.preview = result.open_preview = None
-        result.reply = _text(last[-1]) or "Done."
+        result.reply = plain(_text(last[-1])) or "Done."
+        # GEN-19, GEN-23: no model turn places an order, so a claim that one was placed is
+        # replaced, in the reply and in the history the next turn reads. Status answers from
+        # list_orders or track_order this turn, or a conversation where code placed an order
+        # (its "Placed: order ..." reply is in the history), may say "was placed" truthfully.
+        # ponytail: either turns the check off for that turn; match claims to real order ids
+        # if a false claim ever rides along with one.
+        status = any(n in ("list_orders", "track_order") and "error" not in d for n, _, d in events)
+        genie_said = [_text(m) for m in history if isinstance(m, AIMessage)]
+        placed = any(t.startswith("Placed: order") for t in genie_said)
+        if not status and not placed and confirm.claims_order(result.reply):
+            result.reply = confirm.NOT_ORDERED
+        if result.reply != _text(last[-1]):  # the history keeps what the user was shown
+            last = [*last[:-1], AIMessage(result.reply)]
         if result.preview:
             result.reply += "\n\n" + preview_line(result.preview)
         result.messages = last
@@ -318,12 +352,16 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id,
             stage = conversation.open_preview_stage
             open_preview = (conversation.open_preview_id, stage) if stage else None
             decision = confirm.decide(open_preview, message, confirm_id)
+            yes = message is not None and confirm.normalise(message) in confirm.YES
+            if decision == "run_graph" and not open_preview and yes:
+                if not confirm.asks_other(_last_reply(history)):
+                    decision = "repreview"  # GEN-07: a fresh card, if the cart has items
             # Limits give a fixed reply and no model call, and the turn is recorded (FR-016).
             # The minute limit meets every turn; the daily ones guard model spending, so a yes
             # for an open preview still places when Genie is resting. A limited message closes
             # an open preview like any other that is not a yes (FR-005a); a limited yes keeps
             # it, so the user can say yes again.
-            uses_model = decision == "run_graph"
+            uses_model = decision in ("run_graph", "repreview")  # a repreview may need it
             reply = await limits.genie_day(session, user) if uses_model else None
             if reply := reply or limits.genie_minute(user):
                 decision = Result("limited", reply, keep_preview=not uses_model)
@@ -352,12 +390,18 @@ async def _turn(
     loop = asyncio.get_running_loop()
     meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
     slot = None  # set only when the model is asked (Spec 005 FR-016b)
+    # every allergy the user has stated in this conversation, enforced by code (GEN-28)
+    said = [m.content for m in history if isinstance(m, HumanMessage)] + [message or ""]
+    avoid = mcp_tools.stated_allergens([t for t in said if isinstance(t, str)])
 
+    if decision == "repreview":  # GEN-07: nothing open to place, so a fresh card or the model
+        made = await confirm.repreview(token, meter.deadline, avoid)
+        decision = Result(**made) if made else "run_graph"
     match decision:
-        case Result():  # limited
+        case Result():  # limited, or a fresh preview made by code
             result = decision
         case "place":
-            result = Result(**await confirm.place(token, open_preview[0], meter.deadline))
+            result = Result(**await confirm.place(token, open_preview[0], meter.deadline, avoid))
         case "vague":
             result = Result("vague", confirm.VAGUE_REPLY, keep_preview=True)
         case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
@@ -366,7 +410,7 @@ async def _turn(
             slot = rules.meal_slot(rules.now(), user.fixed_clock)
             closed = confirm.PREVIEW_CLOSED if open_preview else ""  # not a yes or vague word
             result = await run_graph(
-                token, user, history, message, meter, emit, conversation.id, slot, closed
+                token, user, history, message, meter, emit, conversation.id, slot, closed, avoid
             )
             emit = None  # its tool events went out live
     if emit:  # code-made calls (place_order, a fresh preview_order)
