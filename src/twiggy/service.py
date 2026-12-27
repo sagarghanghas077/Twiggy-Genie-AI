@@ -182,6 +182,8 @@ async def _matching(
     position = await user_position(session, user)
     found = []
     for dish, restaurant in (await session.execute(stmt)).all():
+        if set(dish.allergens) & set(p.exclude_allergens):
+            continue  # an allergy the user mentioned in chat: always hidden (GEN-28)
         if rules.hide_reasons(user, dish) and not p.include_blocked:
             continue  # unsafe for this user: hidden unless asked for
         view = dish_view(user, dish, restaurant, position)
@@ -358,8 +360,11 @@ def _check_quantity(quantity: int) -> None:
         )
 
 
-async def check_orderable(session: AsyncSession, user: User, dish: Dish) -> Restaurant:
+async def check_orderable(
+    session: AsyncSession, user: User, dish: Dish, avoid: list[str] = ()
+) -> Restaurant:
     """Refuse a dish this user may not order now: wrong city, closed, or unsafe for them.
+    `avoid`: allergens the user named in chat, not saved in the profile (GEN-28).
 
     Messages name ids, never dataset names: an assistant relays a message as the server's own
     words, and a name is untrusted text."""
@@ -372,7 +377,11 @@ async def check_orderable(session: AsyncSession, user: User, dish: Dish) -> Rest
         )
     if code == "restaurant_closed":
         raise AppError("restaurant_closed", f"Restaurant {restaurant.id} is closed right now.")
-    reasons = rules.hide_reasons(user, dish)
+    reasons = rules.hide_reasons(user, dish) + [
+        f"contains {a}, which the user said they are allergic to"
+        for a in dish.allergens
+        if a in avoid and a not in user.allergens
+    ]
     if reasons:
         raise AppError("dish_blocked", f"Dish {dish.id}: {', '.join(reasons)}.")
     return restaurant
@@ -388,7 +397,12 @@ async def _void_confirmations(session: AsyncSession, user: User) -> None:
 
 
 async def add_item(
-    session: AsyncSession, user: User, dish_id: str, quantity: int, replace: bool = False
+    session: AsyncSession,
+    user: User,
+    dish_id: str,
+    quantity: int,
+    replace: bool = False,
+    avoid: list[str] = (),
 ):
     """Add a dish. With replace, empty the cart first: every check runs before anything is
     written, so a refused dish leaves the old cart as it was."""
@@ -396,7 +410,7 @@ async def add_item(
     dish = await session.get(Dish, dish_id)
     if dish is None:
         raise AppError("not_found", f"No dish with id {dish_id}.")
-    restaurant = await check_orderable(session, user, dish)
+    restaurant = await check_orderable(session, user, dish, avoid)
     if replace:
         _check_quantity(quantity)
         await session.execute(delete(CartItem).where(CartItem.user_id == user.id))
@@ -463,13 +477,15 @@ async def clear_cart(session: AsyncSession, user: User):
 # --- orders ------------------------------------------------------------------------------------
 
 
-async def _checked_cart(session: AsyncSession, user: User) -> schemas.CartOut:
+async def _checked_cart(
+    session: AsyncSession, user: User, avoid: list[str] = ()
+) -> schemas.CartOut:
     """The cart as it is now, with every safety rule run again on every line."""
     rows = await cart_rows(session, user)
     if not rows:
         raise AppError("cart_empty", "Your cart is empty.")
     for _, dish, _ in rows:
-        await check_orderable(session, user, dish)
+        await check_orderable(session, user, dish, avoid)
     return await view_cart(session, user)
 
 
@@ -493,9 +509,11 @@ async def _new_confirmation(
     return confirmation
 
 
-async def preview_order(session: AsyncSession, user: User) -> schemas.Preview:
+async def preview_order(
+    session: AsyncSession, user: User, avoid: list[str] = ()
+) -> schemas.Preview:
     await lock_user(session, user)  # a cart change waits, so its voiding sees this confirmation
-    cart = await _checked_cart(session, user)
+    cart = await _checked_cart(session, user, avoid)
     confirmation = await _new_confirmation(session, user, cart, "first")
     await session.commit()
 
@@ -567,7 +585,9 @@ async def _placed(session: AsyncSession, order: Order) -> schemas.PlaceOut:
     return schemas.PlaceOut(status="placed", order=await _order_out(session, order))
 
 
-async def place_order(session: AsyncSession, user: User, confirmation_id: str) -> schemas.PlaceOut:
+async def place_order(
+    session: AsyncSession, user: User, confirmation_id: str, avoid: list[str] = ()
+) -> schemas.PlaceOut:
     """The six steps of research.md (Confirmation flow), in this order."""
     await lock_user(session, user)
 
@@ -597,7 +617,7 @@ async def place_order(session: AsyncSession, user: User, confirmation_id: str) -
         raise AppError("confirmation_expired", "That confirmation has expired. Preview again.")
 
     # 4. the cart must be what was confirmed, and still safe (a specific rule is named first)
-    cart = await _checked_cart(session, user)
+    cart = await _checked_cart(session, user, avoid)
     if _hash(cart) != confirmation.cart_hash or cart.total != confirmation.total:
         raise AppError(
             "cart_changed", "The cart or a price changed since the preview. Preview again."

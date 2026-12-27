@@ -138,6 +138,7 @@ class SearchParams(BaseModel):
     max_eta: Eta | None = None
     city: City | None = None  # None means the user's city
     include_blocked: bool = False
+    exclude_allergens: Allergens = []  # allergies the user mentioned in chat (GEN-28)
     limit: Limit = 20
     offset: Offset = 0
 
@@ -200,21 +201,25 @@ class DishBrief(BaseModel):
     price: int
     spice_level: int
     eta_minutes: int
+    allergens: list[str]
 
 
 class RestaurantHitWithDishes(RestaurantHit):
-    dishes: list[DishBrief]  # up to 5, all safe for the user and within every filter
+    dishes: list[DishBrief]  # up to 5, safe for the saved profile and within every filter
 
 
 SAFE_NOTE = (
-    "Every dish listed is already filtered for this user's diet and allergies and is safe for "
-    "them to eat. A closed restaurant or another city can still stop an order: check is_open, "
-    "orderable and message before offering a dish."
+    "Every dish listed is already filtered for the diet and allergies saved in this user's "
+    "profile, and only those. An allergy the user mentions in the chat is not in the profile: "
+    "pass it as exclude_allergens, and check each dish's allergens. A closed restaurant or "
+    "another city can still stop an order: check is_open, orderable and message before "
+    "offering a dish."
 )
 BLOCKED_NOTE = (
     "Dishes with orderable false cannot be ordered; blocked_reasons says why, and only a diet or "
-    "allergy reason means the dish is unsafe for this user. Every other dish listed is safe for "
-    "them to eat and can be ordered."
+    "allergy reason means the dish is unsafe for this user. Every other dish listed fits the "
+    "diet and allergies saved in their profile; an allergy mentioned only in the chat is not "
+    "applied unless passed as exclude_allergens."
 )
 
 

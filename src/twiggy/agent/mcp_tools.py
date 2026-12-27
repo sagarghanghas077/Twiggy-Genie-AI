@@ -14,7 +14,7 @@ from langchain_core.tools import StructuredTool
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from twiggy import config
+from twiggy import config, rules
 from twiggy.agent import confirm
 
 HIDDEN = {"place_order"}  # only code places an order, never the model (FR-003, FR-005)
@@ -74,6 +74,75 @@ def asks_to_cancel(text: str) -> bool:
     return bool(ASKS_TO_CANCEL.search(words))
 
 
+# GEN-28: an allergy said in the chat ("I'm allergic to peanuts", "no dairy", "nut-free",
+# "mujhe peanut se allergy hai") is kept by code for the whole conversation and sent as
+# exclude_allergens with every search, menu, cart and order call, so the server leaves those
+# dishes out and refuses them, whatever the model passes. Words map through the profile's own
+# allergen names and aliases (rules.allergens_named). "peanut chikki" and "not allergic to
+# peanuts" name no allergy.
+# ponytail: a word list, English and Hinglish in Latin letters; a miss means the model's own
+# exclude_allergens is the only guard, as before.
+AVOID_TOOLS = {"search_restaurants", "get_menu", "add_to_cart", "preview_order"}
+ALLERGY_WORDS = {"allergic", "allergy", "allergies", "intolerant"}
+NEGATIONS = {"not", "never", "no", "don", "isn", "aren", "nahi", "nahin"}
+LIST_GLUE = {",", "and", "or", "aur", "also"}
+
+
+def _allergen_at(words: list[str], i: int) -> tuple[int, set[str]]:
+    """The allergen named at words[i] ("tree nuts" is two words): (words used, allergens)."""
+    for size in (2, 1):
+        if i >= 0 and i + size <= len(words) and "," not in words[i : i + size]:
+            if found := rules.allergens_named(" ".join(words[i : i + size])):
+                return size, set(found)
+    return 0, set()
+
+
+def _list_from(words: list[str], i: int) -> set[str]:
+    """Allergens listed from words[i]: "peanuts, dairy and soy"; stops at any other word."""
+    found = set()
+    while i < len(words):
+        size, named = _allergen_at(words, i)
+        if not size and (not found or words[i] not in LIST_GLUE):
+            break  # the list starts with an allergen: "no, peanut chikki" names none
+        found |= named
+        i += size or 1
+    return found
+
+
+def _named_before(words: list[str], i: int) -> set[str]:
+    """The allergen ending at words[i]: "peanut" in "peanut allergy", "tree nut" in
+    "tree nut-free"."""
+    for start in (i - 1, i):
+        size, named = _allergen_at(words, start)
+        if size and start + size - 1 == i:
+            return named
+    return set()
+
+
+def stated_allergens(texts: list[str]) -> list[str]:
+    found = set()
+    for text in texts:
+        for sentence in re.split(r"[.!?;\n]+|\bbut\b", (text or "").lower()):
+            words = re.findall(r"[a-z]+|,", sentence)
+            for i, word in enumerate(words):
+                if word in ALLERGY_WORDS:
+                    after = words[i + 1 : i + 2]
+                    near = set(words[max(0, i - 3) : i])  # "i m not allergic"; not "no onions"
+                    if NEGATIONS & near or after in (["nahi"], ["nahin"]):
+                        continue  # "not allergic to peanuts", "peanut se allergy nahi hai"
+                    found |= _list_from(words, i + 2 if after == ["to"] else i + 1)
+                    j = i - 2 if i >= 2 and words[i - 1] in ("se", "ki", "ka") else i - 1
+                    found |= _named_before(words, j)  # "peanut allergy", "peanut se allergy"
+                elif word in ("no", "without", "bina", "avoid"):
+                    found |= _list_from(words, i + 1)  # "no dairy", "without peanuts"
+                    if word == "bina":  # Hinglish puts it after: "peanut ke bina"
+                        j = i - 2 if i >= 2 and words[i - 1] in ("ke", "ki", "se") else i - 1
+                        found |= _named_before(words, j)
+                elif word == "free" and i:
+                    found |= _named_before(words, i - 1)  # "dairy-free", "nut free"
+    return sorted(found)
+
+
 def without_descriptions(data):
     """Restaurant descriptions are the only dataset text carrying instructions
     (docs/dataset-notes.md), and Genie needs none of it: the model never sees them (FR-010)."""
@@ -109,9 +178,12 @@ async def call(mcp: ClientSession, name: str, args: dict) -> dict:
     return {"error": {"code": "invalid_input", "message": text}}  # rejected by the input schema
 
 
-async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool]:
+async def model_tools(
+    mcp: ClientSession, user_text: str, avoid: list[str] = ()
+) -> list[StructuredTool]:
     """Every tool except place_order, as LangChain tools whose schema is the tool's own.
-    `user_text` is the user's latest message, the only thing that can ask for a cancel."""
+    `user_text` is the user's latest message, the only thing that can ask for a cancel.
+    `avoid`: allergens the user stated in this chat, added to every AVOID_TOOLS call."""
 
     cancels = [asks_to_cancel(user_text)]  # one cancel_order call a turn, whatever its result
     reads = {}  # (name, arguments) -> result, for READ_ONLY calls since the last change
@@ -119,6 +191,8 @@ async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool
 
     def wrap(tool) -> StructuredTool:
         async def run(**kwargs) -> str:
+            if avoid and tool.name in AVOID_TOOLS:  # the model's own list is kept, never cut
+                kwargs["exclude_allergens"] = sorted({*kwargs.get("exclude_allergens", ()), *avoid})
             if tool.name in READ_ONLY:
                 key = (tool.name, json.dumps(kwargs, sort_keys=True))
                 asked[key] = asked.get(key, 0) + 1
@@ -154,13 +228,16 @@ async def model_tools(mcp: ClientSession, user_text: str) -> list[StructuredTool
     return [wrap(t) for t in (await mcp.list_tools()).tools if t.name not in HIDDEN]
 
 
-async def place(token: str, confirmation_id: str) -> dict:
-    """Placing is code's job, after the yes check (FR-005); the model never has this tool."""
+async def place(token: str, confirmation_id: str, avoid: list[str] = ()) -> dict:
+    """Placing is code's job, after the yes check (FR-005); the model never has this tool.
+    The server checks the cart against `avoid` again, so an allergy said after the preview
+    still stops the order (GEN-28)."""
+    args = {"confirmation_id": confirmation_id, "exclude_allergens": list(avoid)}
     async with session(token) as mcp:
-        return await call(mcp, "place_order", {"confirmation_id": confirmation_id})
+        return await call(mcp, "place_order", args)
 
 
-async def preview(token: str) -> dict:
+async def preview(token: str, avoid: list[str] = ()) -> dict:
     """A fresh preview of the same cart, when the open one expired or the cart changed."""
     async with session(token) as mcp:
-        return await call(mcp, "preview_order", {})
+        return await call(mcp, "preview_order", {"exclude_allergens": list(avoid)})

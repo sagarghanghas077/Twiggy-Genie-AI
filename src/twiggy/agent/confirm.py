@@ -44,6 +44,10 @@ WHY = {
     "cart_changed": "the cart or a price changed since that preview",
 }
 REFUSED = "Nothing was placed: that preview can no longer be used. Ask me for a new one."
+ALLERGEN_REFUSED = (
+    "Nothing was placed: your cart has a dish with an allergen you told me about. "
+    "Remove it or ask me for something else."
+)
 ALREADY = "That preview was already placed as order {id}, total {total}. Nothing new was ordered."
 UNREACHED = (
     "I could not confirm the order just now. Reply yes again to retry; it is placed at most once."
@@ -111,13 +115,14 @@ def tool_record(name: str, args: dict, result: dict) -> dict:
     return {"name": name, "args": args, "ok": error is None, "code": (error or {}).get("code")}
 
 
-async def place(token: str, confirmation_id: str, deadline: float) -> dict:
-    """Place the open preview. Returns the fields of the turn's Result."""
+async def place(token: str, confirmation_id: str, deadline: float, avoid=()) -> dict:
+    """Place the open preview. Returns the fields of the turn's Result. `avoid`: allergens the
+    user stated in this chat; a cart dish with one is refused, never placed (GEN-28)."""
     args = {"confirmation_id": confirmation_id}
     asked_at = rules.now()
     try:
         async with asyncio.timeout_at(deadline):
-            data = await mcp_tools.place(token, confirmation_id)
+            data = await mcp_tools.place(token, confirmation_id, avoid)
     except Exception:  # unreachable or too slow: the id is idempotent, so a retry is safe
         unknown = tool_record("place_order", args, {"error": {"code": "unreachable"}})
         return {
@@ -174,7 +179,7 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
     if code in WHY:
         try:
             async with asyncio.timeout_at(deadline):
-                fresh = await mcp_tools.preview(token)
+                fresh = await mcp_tools.preview(token, avoid)
         except Exception:
             fresh = {"error": {"code": "failed"}}
         records.append(tool_record("preview_order", {}, fresh))
@@ -186,4 +191,5 @@ async def place(token: str, confirmation_id: str, deadline: float) -> dict:
                 "preview": {**fresh, "stage": "first"},
                 "open_preview": (fresh["confirmation_id"], "first"),
             }
-    return {"outcome": "place_refused", "reply": REFUSED, "tool_calls": records}
+    reply = ALLERGEN_REFUSED if code == "dish_blocked" else REFUSED
+    return {"outcome": "place_refused", "reply": reply, "tool_calls": records}

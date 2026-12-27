@@ -223,6 +223,7 @@ async def run_graph(
     conversation_id=None,
     slot: str = "",
     note: str = "",
+    avoid: list[str] = (),
 ) -> Result:
     """`emit(event, data)`, when given, receives `token` and `tool` events as they happen.
     `note` is a fact from code for this turn only: it is not stored with the turn."""
@@ -239,7 +240,7 @@ async def run_graph(
         async with asyncio.timeout_at(meter.deadline), mcp_tools.session(token) as mcp:
             # Errors are caught inside the client's context, so they leave it as themselves.
             try:
-                agent = graph.build(await mcp_tools.model_tools(mcp, text), meter)
+                agent = graph.build(await mcp_tools.model_tools(mcp, text, avoid), meter)
                 async for mode, chunk in agent.astream(
                     {"messages": [*start, question]},
                     graph.run_config(conversation_id, user.is_eval),
@@ -352,12 +353,15 @@ async def _turn(
     loop = asyncio.get_running_loop()
     meter = llm.Meter(deadline=started + config.GENIE_TURN_SECONDS)
     slot = None  # set only when the model is asked (Spec 005 FR-016b)
+    # every allergy the user has stated in this conversation, enforced by code (GEN-28)
+    said = [m.content for m in history if isinstance(m, HumanMessage)] + [message or ""]
+    avoid = mcp_tools.stated_allergens([t for t in said if isinstance(t, str)])
 
     match decision:
         case Result():  # limited
             result = decision
         case "place":
-            result = Result(**await confirm.place(token, open_preview[0], meter.deadline))
+            result = Result(**await confirm.place(token, open_preview[0], meter.deadline, avoid))
         case "vague":
             result = Result("vague", confirm.VAGUE_REPLY, keep_preview=True)
         case "confirm_refused":  # a stale or wrong id leaves the open preview as it is
@@ -366,7 +370,7 @@ async def _turn(
             slot = rules.meal_slot(rules.now(), user.fixed_clock)
             closed = confirm.PREVIEW_CLOSED if open_preview else ""  # not a yes or vague word
             result = await run_graph(
-                token, user, history, message, meter, emit, conversation.id, slot, closed
+                token, user, history, message, meter, emit, conversation.id, slot, closed, avoid
             )
             emit = None  # its tool events went out live
     if emit:  # code-made calls (place_order, a fresh preview_order)

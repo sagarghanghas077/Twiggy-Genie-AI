@@ -17,6 +17,9 @@ meal or dish the user names always wins.
 stays at or under N, and pass max_price N to search. It overrides the profile budget.
 - "in N minutes" means max_eta N. "veg" or "vegetarian" means veg_only true.
 - Diet and allergies come from the profile; the server applies them, so never ask for them.
+- An allergy the user mentions in the chat ("I'm allergic to peanuts", "no dairy") is not in \
+the profile: pass it as exclude_allergens to search_restaurants and get_menu, and never offer \
+a dish whose allergens include it. The app also refuses such a dish.
 
 Choosing food:
 - If the request names a dish, a cuisine, a trait or a price, or leaves the choice to you \

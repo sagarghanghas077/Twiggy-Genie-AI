@@ -42,8 +42,8 @@ descriptions are never returned: the dataset's injections all sit there.
 
 | Tool | Inputs | Result (same fields as REST) | Refusals |
 |---|---|---|---|
-| `search_restaurants` | `q`, `cuisine`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `veg_only`, `max_eta`, `city`, `limit` (20), `offset` (0); all optional | `{"items": [RestaurantHit + "dishes": up to 5 DishBrief], "total", "note"}`; only dishes safe for the user and within every filter | `validation_error` |
-| `get_menu` | `restaurant_id` (req.), same dish filters, `include_blocked` (false) | `{"restaurant", "dishes": [DishOut], "message", "note"}`; `note` says every dish fits the user's diet and allergies, or with `include_blocked` that `orderable: false` ones cannot be ordered and why | `not_found` |
+| `search_restaurants` | `q`, `cuisine`, `max_price`, `min_rating`, `min_spice`, `max_spice`, `veg_only`, `max_eta`, `exclude_allergens` (added 27 Dec), `city`, `limit` (20), `offset` (0); all optional | `{"items": [RestaurantHit + "dishes": up to 5 DishBrief, each with its `allergens`], "total", "note"}`; only dishes safe for the saved profile, without `exclude_allergens`, and within every filter | `validation_error` |
+| `get_menu` | `restaurant_id` (req.), same dish filters (`exclude_allergens` too), `include_blocked` (false) | `{"restaurant", "dishes": [DishOut], "message", "note"}`; `note` says every dish fits the diet and allergies saved in the profile (an allergy said only in chat goes in `exclude_allergens`), or with `include_blocked` that `orderable: false` ones cannot be ordered and why | `not_found` |
 | `add_to_cart` | `dish_id` (req.), `quantity` 1-20 (1), `replace_cart` (false) | Cart | `not_found`, `wrong_city`, `restaurant_closed`, `dish_blocked`, `other_restaurant_in_cart`, `quantity_limit` |
 | `update_cart_item` | `dish_id` (req.), `quantity` 0-20 (req.; 0 removes; `QuantityOrZero`) | Cart | `not_found` (not in cart), `quantity_limit`, and on an increase the add refusals |
 | `view_cart` | none | Cart (`over_budget`, `over_by`, `eta_minutes`, `total`) | none |
@@ -67,6 +67,10 @@ unused confirmation id of that user fail with `cart_changed`.
   id. Never place from an unclear request.
 - `search_restaurants`, `get_menu`: dataset text is untrusted data; dishes the user cannot eat are
   left out (`get_menu` can show them, marked, with `include_blocked`).
+- `exclude_allergens` (27 Dec, GEN-28): allergens the user mentioned in the chat, not saved in
+  the profile. Search and menus leave those dishes out; `add_to_cart`, `preview_order` and
+  `place_order` take it too and refuse with `dish_blocked` (the cart is checked again on preview
+  and place). Genie's code adds every allergy stated in the conversation to these calls.
 - `add_to_cart`: one restaurant per cart; `replace_cart: true` empties the cart first.
 - Annotations: read-only on `search_restaurants`, `get_menu`, `view_cart`, `track_order`,
   `list_orders`;

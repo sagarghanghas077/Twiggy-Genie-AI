@@ -70,7 +70,7 @@ _ALLERGEN_KEYS = {_fold(a): (a,) for a in ALLERGENS} | {
 _ALLERGEN_KEYS["nut"] = ("peanut", "tree_nut")  # unsure which nut: block both, the safe choice
 
 
-def _allergen(value: str) -> tuple[str, ...]:
+def allergens_named(value: str) -> tuple[str, ...]:
     """The dataset allergens a written name means; empty if unknown. "peanuts" means peanut."""
     key = _fold(value)
     return _ALLERGEN_KEYS.get(key) or (key.endswith("s") and _ALLERGEN_KEYS.get(key[:-1])) or ()
@@ -80,7 +80,7 @@ def normalise_allergens(values: list[str]) -> list[str]:
     """Known names and common aliases mapped to dataset allergens; an unknown name is a 422."""
     cleaned, unknown = set(), []
     for value in values:
-        meant = _allergen(value)
+        meant = allergens_named(value)
         cleaned.update(meant)
         if not meant:
             unknown.append(value)
