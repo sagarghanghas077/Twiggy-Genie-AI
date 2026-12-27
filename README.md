@@ -18,8 +18,13 @@ server stays awake; the first request after a restart or redeploy can still take
 `/health?db=1` also runs one query on the database (200 with `"database": "ok"`, or 503); plain
 `/health` does not, so the monitor never keeps the database awake.
 
-> **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
-> (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.
+> **Status (27 Dec 2026): everything below is built and live.** The commerce API (M1, M2), the
+> MCP server (M3), Genie with its guardrails in code (M4, M5) and the evals (M6, results below);
+> streaming with a tool trace, "your usual" and live order tracking (G1 to G3); and the bonus
+> Hinglish replies, time-of-day suggestions and voice ordering. What still falls short is in
+> [Known limitations](#known-limitations). How AI tools were used to build it, and which
+> decisions were mine, is in [AI_USAGE.md](AI_USAGE.md); the design is in
+> [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Use Genie
 
@@ -285,7 +290,10 @@ replies "Genie is resting until tomorrow" while REST and MCP keep working.
 ## Settings
 
 Everything comes from environment variables (`.env` locally, Render's Environment in
-production); `.env.example` lists them all.
+production); `.env.example` lists them all, split into required and optional. Only three are
+required: `DATABASE_URL`, `GENIE_API_KEY` and `GENIE_MODEL`; every other one has a default.
+Production sets those three plus `GENIE_DAILY_CAP_USD`, the three `GENIE_PRICE_*` values and
+`TRUST_CF_CONNECTING_IP=1`.
 
 | Variable | What it is |
 |---|---|
