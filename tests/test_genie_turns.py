@@ -797,6 +797,8 @@ async def test_the_model_sees_the_slot_and_the_turn_keeps_it(client, genie, sess
     system = genie.model.seen[0].content
     assert system.rstrip().endswith("time now: lunch.")
     assert "has no meal or dish in mind" in prompt.SYSTEM  # FR-012, FR-013
+    # GEN-18: a meal named on its own gets the cuisine question, not a time-of-day pick
+    assert "is not a request to suggest: ask the cuisine question" in prompt.SYSTEM
     assert answer["meal_slot"] == "lunch"
     row = await session.get(Turn, uuid.UUID(answer["turn_id"]))
     assert row.meal_slot == "lunch"

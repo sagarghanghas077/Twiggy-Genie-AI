@@ -3,7 +3,7 @@
 Drafted with Claude Code and Claude chat from the git history, the specs and my notes. The
 decisions are mine, and I checked every statement.
 
-**As of 27 Dec 2026:** 159 commits, not counting merges and including this one, 73 of whose
+**As of 27 Dec 2026:** 161 commits, not counting merges and including this one, 73 of whose
 messages record a `/code-review` result; 660 pytest tests and 58 page tests; 24 clarify
 questions across five specs (Spec 006 skipped clarify by decision: its spec had no open
 questions).
@@ -77,14 +77,22 @@ typed "commit".
   - GEN-08, and GEN-28 again: Genie said a dish couldn't be found when it was hidden for an
     allergy. Search now says so, and Genie names the allergy and offers safe dishes.
   - HV-09: after "yes yes" on an order above ₹2,000, nothing was placed, but in 1 of 5 runs
-    Genie replied "your order is on its way". The claim check now catches that wording.
+    Genie replied "your order is on its way". The claim check now catches that wording
+    (`5cc219c`); in 5 live runs after its deploy, that reply did not come back, but only 2 of 5
+    asked again. Code now answers a repeated yes ("yes yes", "haan ji haan ji") itself with
+    "Shall I place it?" and keeps the card open; locally that passed 5 of 5.
+  - GEN-18: "something for dinner" usually got a dinner dish instead of the cuisine question,
+    after the time-of-day prompt fix. One prompt line now separates a meal named on its own
+    from a request to suggest. A first wording made "something nice" get a suggestion (case 4,
+    2 of 3), so it was narrowed; on the final wording `dinner-cuisine`, cases 2 and 4 passed 3 of 3
+    locally and TOD-03 2 of 2.
 
   In the first live rerun on 27 Dec, GEN-28 and GEN-19 passed; GEN-07 and GEN-23 each needed
   one more fix. After the second deploy, all of them, GEN-08 included, passed a live rerun of
   3 runs each. The final retest of all 175 sheet cases on that deploy (`3795fd6`) gave 169
-  Pass, 3 Fail, 2 Not run and 1 N/A. The fails are HV-09, then fixed and tested (`5cc219c`)
-  with its live rerun still to come, and GEN-18 and HIN-06, listed in the README's Known
-  limitations.
+  Pass, 3 Fail, 2 Not run and 1 N/A. The fails were HV-09, GEN-18 and HIN-06. HV-09 and GEN-18
+  were then fixed as above and tested locally with the real model; HIN-06, a failed model call,
+  is in the README's Known limitations.
 - **Rules in code, proven by tests:** pytest against a real Postgres (count above), run before
   code commits and again in CI on every push; ruff clean. I read the test sheet's cases
   closely and repeated some of them myself on the live link. Claude Code and Claude chat ran
