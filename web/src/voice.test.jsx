@@ -305,6 +305,13 @@ test.each([
   ["Kadai Paneer add ho gaya, 300 ke andar. Card check karke haan bolo.", "en-IN"], // Hinglish
   ["Added Kadai Paneer (Regular), ₹272.", "en-IN"],
   ["Added पनीर, Tadka Cafe 73, under 300.", "en-IN"], // a Hindi word, mostly Latin letters
+  [
+    // seen live: a Hindi reply with Latin names and the English preview line code adds
+    "मैंने Chaat Hub 1 से Masala Dosa (Combo) (343 rupees) कार्ट में डाल दिया — पहला मैच, और आपके बजट में है। " +
+      "कार्ड देखकर हाँ बोलिए। या कहिए: 2 के लिए Masala Dosa (Combo) 286 rupees, 3 के लिए Mysore Masala Dosa " +
+      "343 rupees। Preview: total 343 rupees; about 39 minutes. Reply yes or tap Confirm to place it.",
+    "hi-IN",
+  ],
   ["₹272 🎉", "en-IN"], // no letters
 ])("the voice for %j is %s", (text, lang) => {
   expect(voiceFor(text)).toBe(lang);

@@ -74,12 +74,14 @@ export function speakable(text) {
     .trim();
 }
 
-// The voice follows the reply's own script: Hindi (India) when most letters are Devanagari,
-// English (India) otherwise, which also reads Hinglish written in Latin letters.
+// The voice follows the reply's own script: Hindi (India) when at least a quarter of the letters
+// are Devanagari, English (India) otherwise, which also reads Hinglish written in Latin letters.
+// Not "most": a Hindi reply still carries Latin dish and restaurant names and the English preview
+// line code adds (seen live: 37% Devanagari, read by the English voice).
 export function voiceFor(text) {
   const devanagari = (text.match(/\p{Script=Devanagari}/gu) || []).length;
   const latin = (text.match(/\p{Script=Latin}/gu) || []).length;
-  return devanagari > latin ? "hi-IN" : "en-IN";
+  return devanagari > 0 && devanagari * 4 >= devanagari + latin ? "hi-IN" : "en-IN";
 }
 
 export function say(text) {
