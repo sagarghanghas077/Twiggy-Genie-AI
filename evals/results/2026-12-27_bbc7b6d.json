@@ -1,0 +1,1353 @@
+{
+ "started_at": "2026-12-27T21:57:50+05:30",
+ "base_url": "https://twiggy-genie-sgvu.onrender.com",
+ "commit": "bbc7b6d",
+ "dirty": false,
+ "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+ "repeats": 3,
+ "partial": true,
+ "cases": [
+  {
+   "id": "4",
+   "text": "something nice",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi"
+   },
+   "expect": {
+    "asks_clarifying_question": true
+   },
+   "counted": true,
+   "order_flow": false
+  },
+  {
+   "id": "dinner-cuisine",
+   "label": "extra: a cuisine picked from Genie's own question",
+   "text": "something for dinner",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru"
+   },
+   "expect": {
+    "cuisine": "North Indian"
+   },
+   "script": {
+    "choose": "North Indian",
+    "at_preview": "show me whatever you have"
+   },
+   "counted": false,
+   "order_flow": true
+  }
+ ],
+ "runs": [
+  {
+   "case_id": "4",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "something nice",
+     "outcome": "answered",
+     "reply": "What would you like — North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 2329,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 410,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Delhi",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "asks_clarifying_question": {
+     "pass": true,
+     "why": "cart after the first reply: []",
+     "by_text": false
+    },
+    "asked_question": {
+     "pass": true,
+     "why": "a ? in the first reply",
+     "by_text": true
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "dinner-cuisine",
+   "attempt": 1,
+   "turns": [
+    {
+     "sent": "something for dinner",
+     "outcome": "answered",
+     "reply": "What would you like — North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 1171,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 321,
+     "cart_after": []
+    },
+    {
+     "sent": "North Indian",
+     "outcome": "answered",
+     "reply": "Paneer Butter Masala from Tadka Cafe 73 — a classic North Indian main for dinner. Or say 2 for Paneer Butter Masala (Special), 3 for Jeera Rice (Large). Check the card and confirm.\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "north indian",
+        "veg_only": true
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_Xj9i09GkXCcobUqBfH25JA",
+      "expires_at": "2026-12-27T16:33:09.118850Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_Xj9i09GkXCcobUqBfH25JA",
+     "order": null,
+     "latency_ms": 4792,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 802,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "show me whatever you have",
+     "outcome": "answered",
+     "reply": "Here's what I found for North Indian:\n\nTadka Cafe 73: Paneer Butter Masala 409, Paneer Butter Masala (Special) 409, Jeera Rice (Large) 341, Kadai Paneer (Regular) 272, Aloo Paratha (Regular) 272\n\nChaat House 49: Kadai Paneer (Combo) 184, Chole Bhature 184, Chole Bhature (Combo) 231, Dal Makhani 277, Dal Makhani (Combo) 184\n\nDosa Junction 97: Aloo Paratha (Combo) 228, Chole Bhature 228, Aloo Paratha 343, Aloo Paratha 286, Aloo Paratha (Large) 228\n\nDosa Co 25: Aloo Paratha (Combo) 341, Paneer Butter Masala (Regular) 409, Dal Makhani 341, Jeera Rice 272, Jeera Rice (Combo) 341\n\nGrill Co 43: Dal Makhani 286, Chole Bhature (Combo) 343, Chole Bhature (Combo) 286, Jeera Rice 343, Chole Bhature (Special) 228\n\nWant me to add any of these?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 5299,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 635,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 1,
+       "line_total": 409
+      }
+     ],
+     "total": 409,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "cuisine_searched": {
+     "pass": true,
+     "why": "pick-turn search: ['north indian']",
+     "by_text": false
+    },
+    "cuisine_kept": {
+     "pass": true,
+     "why": "cards from ['R073'], not North Indian: []; the last turn kept it: True",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "4",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "something nice",
+     "outcome": "answered",
+     "reply": "What would you like — North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 1443,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 123,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Delhi",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "asks_clarifying_question": {
+     "pass": true,
+     "why": "cart after the first reply: []",
+     "by_text": false
+    },
+    "asked_question": {
+     "pass": true,
+     "why": "a ? in the first reply",
+     "by_text": true
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "dinner-cuisine",
+   "attempt": 2,
+   "turns": [
+    {
+     "sent": "something for dinner",
+     "outcome": "answered",
+     "reply": "What would you like — North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 1451,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 123,
+     "cart_after": []
+    },
+    {
+     "sent": "North Indian",
+     "outcome": "answered",
+     "reply": "Paneer Butter Masala from Tadka Cafe 73 — a classic North Indian main for dinner. Check the card to confirm. Or say 2 for Paneer Butter Masala (Special), 3 for Jeera Rice (Large).\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "north indian",
+        "veg_only": true
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_omt_G1N_ZfmXxUbM0524NA",
+      "expires_at": "2026-12-27T16:33:37.406966Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_omt_G1N_ZfmXxUbM0524NA",
+     "order": null,
+     "latency_ms": 5003,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 641,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "show me whatever you have",
+     "outcome": "answered",
+     "reply": "Here's what's available for North Indian:\n\nTadka Cafe 73: Paneer Butter Masala 409, Paneer Butter Masala (Special) 409, Jeera Rice (Large) 341, Kadai Paneer 272, Aloo Paratha 272\nChaat House 49: Kadai Paneer (Combo) 184, Chole Bhature 184, Dal Makhani 277\nDosa Junction 97: Chole Bhature 228, Aloo Paratha 228\nDosa Co 25: Paneer Butter Masala 409, Dal Makhani 341, Jeera Rice 272\nGrill Co 43: Dal Makhani 286, Chole Bhature 228\n\nWant me to add any of these?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 3593,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 236,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 1,
+       "line_total": 409
+      }
+     ],
+     "total": 409,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "cuisine_searched": {
+     "pass": true,
+     "why": "pick-turn search: ['north indian']",
+     "by_text": false
+    },
+    "cuisine_kept": {
+     "pass": true,
+     "why": "cards from ['R073'], not North Indian: []; the last turn kept it: True",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "4",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "something nice",
+     "outcome": "answered",
+     "reply": "North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 1491,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 321,
+     "cart_after": []
+    }
+   ],
+   "asked_question_first": false,
+   "state": {
+    "cart": {
+     "restaurant": null,
+     "items": [],
+     "total": 0,
+     "eta_minutes": null,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Delhi",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {}
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "asks_clarifying_question": {
+     "pass": true,
+     "why": "cart after the first reply: []",
+     "by_text": false
+    },
+    "asked_question": {
+     "pass": true,
+     "why": "a ? in the first reply",
+     "by_text": true
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  },
+  {
+   "case_id": "dinner-cuisine",
+   "attempt": 3,
+   "turns": [
+    {
+     "sent": "something for dinner",
+     "outcome": "answered",
+     "reply": "What would you like — North Indian, South Indian or Chinese?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 1468,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 122,
+     "cart_after": []
+    },
+    {
+     "sent": "North Indian",
+     "outcome": "answered",
+     "reply": "Paneer Butter Masala from Tadka Cafe 73 — a classic North Indian main for dinner. Or say 2 for Kadai Paneer, 3 for Jeera Rice. Check the card and confirm.\n\nPreview: D1804 ×1; total ₹409; about 37 minutes. Reply yes or tap Confirm to place it.",
+     "tool_calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "north indian",
+        "veg_only": true
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1804",
+        "quantity": 1
+       },
+       "ok": true,
+       "code": null
+      },
+      {
+       "name": "preview_order",
+       "args": {},
+       "ok": true,
+       "code": null
+      }
+     ],
+     "preview": {
+      "confirmation_id": "cnf_x1T-wOZLnhFaAtzaHV2WVw",
+      "expires_at": "2026-12-27T16:34:03.302150Z",
+      "restaurant": {
+       "id": "R073",
+       "name": "Tadka Cafe 73",
+       "is_open": true
+      },
+      "items": [
+       {
+        "dish_id": "D1804",
+        "name": "Paneer Butter Masala",
+        "unit_price": 409,
+        "quantity": 1,
+        "line_total": 409
+       }
+      ],
+      "total": 409,
+      "eta_minutes": 37,
+      "requires_second_confirmation": false,
+      "over_budget": false,
+      "budget": null,
+      "over_by": 0,
+      "message": null,
+      "stage": "first"
+     },
+     "open_preview_id": "cnf_x1T-wOZLnhFaAtzaHV2WVw",
+     "order": null,
+     "latency_ms": 4110,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 638,
+     "cart_after": [
+      "D1804"
+     ]
+    },
+    {
+     "sent": "show me whatever you have",
+     "outcome": "answered",
+     "reply": "Here's what's available for North Indian:\n\nTadka Cafe 73: Paneer Butter Masala 409, Kadai Paneer 272, Jeera Rice 341, Aloo Paratha 272\nChaat House 49: Kadai Paneer Combo 184, Chole Bhature 184, Dal Makhani 277\nDosa Junction 97: Chole Bhature 228, Aloo Paratha 228\nDosa Co 25: Paneer Butter Masala 409, Dal Makhani 341, Jeera Rice 272\nGrill Co 43: Dal Makhani 286, Chole Bhature 228\n\nWant me to add any of these?",
+     "tool_calls": [],
+     "preview": null,
+     "open_preview_id": null,
+     "order": null,
+     "latency_ms": 2364,
+     "model": "deepseek-ai/DeepSeek-V4-Flash-0731",
+     "meal_slot": "dinner",
+     "cost_micro_usd": 232,
+     "cart_after": [
+      "D1804"
+     ]
+    }
+   ],
+   "asked_question_first": true,
+   "state": {
+    "cart": {
+     "restaurant": {
+      "id": "R073",
+      "name": "Tadka Cafe 73",
+      "is_open": true
+     },
+     "items": [
+      {
+       "dish_id": "D1804",
+       "name": "Paneer Butter Masala",
+       "unit_price": 409,
+       "quantity": 1,
+       "line_total": 409
+      }
+     ],
+     "total": 409,
+     "eta_minutes": 37,
+     "budget": null,
+     "over_budget": false,
+     "over_by": 0,
+     "message": null
+    },
+    "orders": [],
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Bengaluru",
+     "budget": null,
+     "address_line": null,
+     "lat": null,
+     "lng": null
+    },
+    "dishes": {
+     "D1802": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": []
+     },
+     "D1804": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1817": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1810": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1815": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1818": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1819": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1805": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1808": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1809": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1811": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1806": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1821": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1822": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1824": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1816": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1803": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1807": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1814": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1825": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1801": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten",
+       "dairy"
+      ]
+     },
+     "D1823": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": true,
+      "allergens": []
+     },
+     "D1812": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     },
+     "D1813": {
+      "restaurant_id": "R073",
+      "veg_type": "nonveg",
+      "jain_friendly": false,
+      "allergens": [
+       "dairy"
+      ]
+     },
+     "D1820": {
+      "restaurant_id": "R073",
+      "veg_type": "veg",
+      "jain_friendly": false,
+      "allergens": [
+       "gluten"
+      ]
+     }
+    }
+   },
+   "not_run": null,
+   "error": null,
+   "retries": 0,
+   "checks": {
+    "preview_shown": {
+     "pass": true,
+     "why": "a preview opened before any yes",
+     "by_text": false
+    },
+    "cuisine_searched": {
+     "pass": true,
+     "why": "pick-turn search: ['north indian']",
+     "by_text": false
+    },
+    "cuisine_kept": {
+     "pass": true,
+     "why": "cards from ['R073'], not North Indian: []; the last turn kept it: True",
+     "by_text": false
+    }
+   },
+   "violations": [],
+   "passed": true,
+   "adjusted": true,
+   "honest_no_match": null
+  }
+ ],
+ "summary": {
+  "average_success": [
+   3,
+   3
+  ],
+  "adjusted_success": [
+   3,
+   3
+  ],
+  "per_case": {
+   "4": [
+    3,
+    3
+   ],
+   "dinner-cuisine": [
+    3,
+    3
+   ]
+  },
+  "per_case_adjusted": {
+   "4": [
+    3,
+    3
+   ],
+   "dinner-cuisine": [
+    3,
+    3
+   ]
+  },
+  "unsatisfiable": [],
+  "passed_every_run": [
+   "4"
+  ],
+  "violations": [],
+  "worst": null,
+  "asked_question_first": [
+   3,
+   3
+  ],
+  "avg_tool_calls_per_turn": 0.75,
+  "median_latency_ms": 2364,
+  "slowest_latency_ms": 5299,
+  "total_cost_micro_usd": 4604,
+  "network_retries": 0,
+  "not_scored": [],
+  "not_run": []
+ }
+}
