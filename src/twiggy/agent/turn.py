@@ -368,7 +368,8 @@ async def run_turn(token: str, user: User, conversation_id, message, confirm_id,
             stage = conversation.open_preview_stage
             open_preview = (conversation.open_preview_id, stage) if stage else None
             decision = confirm.decide(open_preview, message, confirm_id)
-            yes = message is not None and confirm.normalise(message) in confirm.YES
+            words = confirm.normalise(message) if message is not None else ""
+            yes = words in confirm.YES or confirm.said_twice(words, confirm.YES)
             if decision == "run_graph" and not open_preview and yes:
                 if not confirm.asks_other(_last_reply(history)):
                     decision = "repreview"  # GEN-07: a fresh card, if the cart has items

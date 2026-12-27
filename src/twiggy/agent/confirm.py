@@ -174,6 +174,15 @@ async def repreview(token: str, deadline: float, avoid=()) -> dict | None:
     }
 
 
+def said_twice(words: str, kinds: set[str]) -> bool:
+    """HV-09: a yes or vague word said more than once ("yes yes", "haan ji haan ji", "ok ok") is
+    not a clean yes, so code asks again and the model never answers it. Repeated words are
+    dropped, then the rest is looked up. "ha ha", "haa haa" and "han han" are laughs and go to the
+    model."""
+    once = " ".join(dict.fromkeys(words.split()))
+    return once != words and once not in ("ha", "haa", "han") and once in kinds
+
+
 def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: str | None) -> str:
     """place, vague, confirm_refused or run_graph."""
     if confirm is not None:
@@ -182,7 +191,7 @@ def decide(open_preview: tuple[str, str] | None, message: str | None, confirm: s
         words = normalise(message)
         if words in YES:
             return "place"
-        if words in VAGUE:
+        if words in VAGUE or said_twice(words, YES | VAGUE):
             return "vague"
     return "run_graph"
 

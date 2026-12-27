@@ -361,8 +361,17 @@ def test_kardo_forms_place():  # T004
 
 
 def test_yes_like_words_with_more_do_not_place():  # T004
-    for text in ("haha", "ha ha", "ha but add raita", "haan haan", "hai", "हा"):
+    for text in ("haha", "ha ha", "haa haa", "han han", "ha but add raita", "hai", "हा",
+                 "yes yes but add raita"):  # fmt: skip
         assert confirm.decide(OPEN, text, None) == "run_graph", text
+
+
+def test_a_repeated_yes_asks_again():  # HV-09: "yes yes" places nothing and asks again
+    said = ("yes yes", "Yes, yes!", "yes yes yes", "haan haan", "  YES  YES. ", "haan ji haan ji")
+    for text in (*said, "yes please yes please", "yes yes please", "ok ok"):
+        assert confirm.decide(OPEN, text, None) == "vague", text
+    assert confirm.decide(None, "yes yes", None) == "run_graph"  # no card open: the model answers
+    assert not confirm.said_twice("haa haa", confirm.YES)  # a laugh never opens a fresh card
 
 
 @pytest.mark.parametrize("word", ("theek hai", "ok ji"))
@@ -430,6 +439,19 @@ def test_the_stuck_reply_does_not_ask_for_what_the_user_just_gave():
 
 def test_the_prompt_drops_the_cuisine_when_the_user_asks_outside_it():
     assert "until they ask for a dish or cuisine outside it" in prompt.SYSTEM
+
+
+async def test_a_repeated_yes_after_the_preview_closed_opens_a_fresh_one(
+    client, new_user, genie, session
+):
+    """HV-09 review: "yes yes" after the card closed is treated like "yes" (GEN-07)."""
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    await say_to(client, headers, card, "hmm, let me think", genie, "Take your time.")
+    calls = genie.model.calls
+    answer = await say_to(client, headers, card, "yes yes", genie, "unused")
+    assert genie.model.calls == calls and await order_count(session) == 0
+    assert answer["reply"].startswith(confirm.FRESH)
 
 
 async def test_a_yes_after_the_preview_closed_opens_a_fresh_one(client, new_user, genie, session):

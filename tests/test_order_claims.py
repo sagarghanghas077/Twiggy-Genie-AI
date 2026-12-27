@@ -138,12 +138,12 @@ def test_a_delivery_still_to_come_passes(text):
 
 
 async def test_a_delivery_claim_after_yes_yes_is_replaced(client, new_user, genie, session):
-    """HV-09 live: "yes yes" is not a clean yes, so it closes the card; the model then said the
-    order was on its way. Nothing was placed, so the reply is replaced."""
+    """HV-09 live: "yes yes" closed the card and the model said the order was on its way.
+    "yes yes" now asks again; any other message that closes the card still gets the check."""
     headers = await new_user("nonveg")
     card = await opened(client, headers, genie)
     claim = "Got it, your order is on its way. Thanks!"
-    answer = await say_to(client, headers, card, "yes yes", genie, claim)
+    answer = await say_to(client, headers, card, "yes, thanks", genie, claim)
     assert answer["reply"] == confirm.NOT_ORDERED and await order_count(session) == 0
 
 
@@ -175,7 +175,7 @@ async def test_a_cancel_the_user_did_not_ask_for_does_not_excuse_a_claim(client,
     headers = await new_user("nonveg")
     card = await opened(client, headers, genie)
     genie.model.script = [call("cancel_order", {"order_id": "x"}), say("Your order is on its way.")]
-    answer = await chat(client, headers, "yes yes", conversation_id=card["conversation_id"])
+    answer = await chat(client, headers, "yes, thanks", conversation_id=card["conversation_id"])
     assert answer["reply"] == confirm.NOT_ORDERED
 
 
