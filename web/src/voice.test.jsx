@@ -409,3 +409,18 @@ test("the cleaned text is what the speaker reads", async () => {
   await ask();
   expect(spoken()).toEqual([["Done Preview: total 272 rupees", "en-IN"]]);
 });
+
+test("with the money line hidden under the card, read-aloud still says the total", async () => {
+  withSpeaker();
+  const preview = {
+    confirmation_id: "p1", stage: "first", restaurant: { name: "Tadka Cafe 73" }, total: 272,
+    items: [{ dish_id: "D1815", name: "Kadai Paneer", quantity: 1, line_total: 272 }], eta_minutes: 27,
+  }; // fmt: skip
+  const reply = "Added Kadai Paneer.\n\nPreview: D1815 ×1; total ₹272; about 27 minutes. Reply yes or tap Confirm to place it.";
+  streams({ event: "done", data: { reply, tool_calls: [], conversation_id: "c1", preview, open_preview_id: "p1" } });
+  await signedIn();
+  fireEvent.click(toggle());
+  await ask();
+  expect(screen.getByText("Added Kadai Paneer.").textContent).toBe("Added Kadai Paneer.");
+  expect(spoken()[0][0]).toContain("total 272 rupees");
+});

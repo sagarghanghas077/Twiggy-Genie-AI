@@ -41,6 +41,13 @@ function saved() {
 }
 
 // `bar`, when given, sits between the log and the box (the phone's cart bar).
+// The money line code adds to a reply ("Preview: D0018 ×1; total ₹343; about 39 minutes. ...")
+// repeats the card shown under it, with dish ids instead of names, so the page hides it while
+// a first-stage card shows; the card carries the same facts (total, ETA, over budget, the
+// second yes). MCP and eval clients still get it in the reply, and read-aloud still says it.
+const MONEY_LINE = /\n\nPreview: [^\n]*$/;
+const shown = (m) => (m.preview?.stage === "first" ? m.text.replace(MONEY_LINE, "") : m.text);
+
 export default function Chat({ onTurn, speak = false, bar = null }) {
   const [restored] = useState(saved);
   const [messages, setMessages] = useState(restored?.messages ?? []);
@@ -240,7 +247,7 @@ export default function Chat({ onTurn, speak = false, bar = null }) {
                   <Mark size={20} />
                 </div>
                 <div>
-                  {m.text && <p className="said">{m.text}</p>}
+                  {m.text && <p className="said">{shown(m)}</p>}
                   {m.pending && !m.text && (
                     <p>
                       <b>Genie is working…</b>
