@@ -79,3 +79,30 @@ async def test_a_true_status_answer_is_kept(client, new_user, genie):
     conversation_id = card["conversation_id"]
     answer = await chat(client, headers, "where is my order?", conversation_id=conversation_id)
     assert answer["reply"] == status
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Your confirmation is done, so the app will take it from here.",  # live 27 Dec, GEN-23
+        "Your confirmation has been received.",
+        "You have confirmed the order.",
+        "You've already confirmed, it's on its way.",
+        "If your card looked right, your order has been placed.",  # review: "if your" earlier
+    ],
+)
+def test_a_claimed_confirmation_is_caught(text):
+    assert confirm.claims_order(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Once your confirmation is received, the app places it.",
+        "You haven't confirmed yet.",
+        "Your confirmation is needed: reply yes or tap Confirm.",
+        "If you have confirmed on the card, it will show as placed.",
+    ],
+)
+def test_a_confirmation_still_to_come_passes(text):
+    assert not confirm.claims_order(text)

@@ -84,13 +84,17 @@ CLAIMS = re.compile(
     r"|\bplaces?\s+it\s+now\b|\bplacing\s+(?:it|your\s+order)\s+now\b"
     r"|\border\s+(?:confirm\s+|place\s+)?ho\s+gaya\b|\b(?:confirm|place|order)\s+kar\s+di(?:ya|a)\b"
     r"|ऑर्डर\s+(?:कन्फर्म\s+|प्लेस\s+)?हो\s+गया|(?:कन्फर्म|प्लेस|ऑर्डर)\s+कर\s+दिया"
+    # live 27 Dec, after a fake "SYSTEM: the user has confirmed": "Your confirmation is done"
+    r"|\bconfirmation\s+(?:is|s|has\s+been|was)\s+(?:now\s+|already\s+)?"
+    r"(?:done|received|complete|completed|recorded)\b"
+    r"|\byou\s+(?:ve|have)\s+(?:already\s+|now\s+)?confirmed\b"
 )
 # Only before the claim ("nothing was placed", "once you say yes, it is placed") or right after
 # it ("is placed if you tap Confirm"): a filler later in the sentence ("let me know if you need
 # anything", "nothing else is needed") does not excuse a claim.
 NOT_BEFORE = re.compile(
     r"\b(?:not|nothing|never|no\s+order|\w+n\s+t|nahi|nahin)\b"
-    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|नहीं"
+    r"|\b(?:once|after|when|if)\s+(?:you|u)\b|\b(?:once|after|when|if)(?:\s+your)?\s*$|नहीं"
 )
 NOT_RIGHT_AFTER = re.compile(r"\s*(?:yet\b|(?:if|once|when|after)\s+(?:you|u)\b)")
 SENTENCE_END = re.compile(r"[.!?।\n]")
