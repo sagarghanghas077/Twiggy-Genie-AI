@@ -474,3 +474,26 @@ def test_what_counts_as_another_question():
     assert not confirm.asks_other("Sure, take your time. Want to change anything?")  # review
     assert confirm.asks_other("Want me to clear your cart and order X instead?")
     assert confirm.asks_other("Spice Junction 13 is closed. Want something else?")
+
+
+def test_an_open_question_is_not_an_offer():  # GEN-07, live 27 Dec
+    assert not confirm.asks_other("Okay, no order placed. What would you like instead?")
+    assert not confirm.asks_other("Okay, which dish should I swap?")
+    assert not confirm.asks_other("Theek hai. Kya chahiye instead?")
+    assert confirm.asks_other("Okay. Want me to swap it for the Dabeli instead?")
+    # review: yes/no offers that start with a question word
+    assert confirm.asks_other("Spice Junction is closed. How about Dabeli instead?")
+    assert confirm.asks_other("What about the Dabeli instead?")
+    assert confirm.asks_other("Kya main cart clear karke Dabeli order karun instead?")
+
+
+async def test_a_yes_after_no_wait_opens_a_fresh_preview(client, new_user, genie, session):
+    """GEN-07 as the sheet runs it: "no wait" closes the card, Genie asks what the user would
+    like instead, and "yes" gets a new card from code, not a model reply."""
+    headers = await new_user("nonveg")
+    card = await opened(client, headers, genie)
+    await say_to(client, headers, card, "no wait", genie, "Okay. What would you like instead?")
+    calls = genie.model.calls
+    answer = await say_to(client, headers, card, "yes", genie, "Got it, thanks!")
+    assert genie.model.calls == calls and await order_count(session) == 0
+    assert answer["preview"]["stage"] == "first" and answer["reply"].startswith(confirm.FRESH)

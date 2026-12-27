@@ -130,6 +130,9 @@ PREVIEW_CLOSED = (
 OTHER_OFFER = re.compile(
     r"\b(?:instead|clear|empty|replace|swap|switch|another|something\s+else|else)\b"
 )
+OPEN = re.compile(
+    r"(?:\w+\s+)?(?:what(?!\s+about\b)|which|where|who|kaun|kaunsa)\b|.*\bkya\s+chahiye\b"
+)
 FRESH = (
     "Nothing was placed: there was no open preview to confirm. Here is a fresh preview of your "
     "cart; check it, then reply yes or tap Confirm."
@@ -140,8 +143,9 @@ def asks_other(last_reply: str) -> bool:
     """True when Genie's last message offered something else ("clear your cart and order X
     instead?"): a yes then answers that offer. Any other question ("shall I place it?", "want
     to change anything?") leaves the yes about the cart, which only gets a fresh preview."""
-    questions = re.findall(r"[^.!?।\n]*\?", last_reply or "")
-    return any(OTHER_OFFER.search(normalise(q)) for q in questions)
+    questions = [normalise(q) for q in re.findall(r"[^.!?।\n]*\?", last_reply or "")]
+    # "What would you like instead?" asks for a choice, not a yes: a yes to it is about the cart
+    return any(OTHER_OFFER.search(q) and not OPEN.match(q) for q in questions)
 
 
 async def repreview(token: str, deadline: float, avoid=()) -> dict | None:
