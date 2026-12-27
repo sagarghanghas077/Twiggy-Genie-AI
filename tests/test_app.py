@@ -94,3 +94,19 @@ async def test_the_web_page_is_served_without_shadowing_the_api(client, tmp_path
     assert wrong_method.status_code == 405
     assert me.status_code == 401 and me.json()["error"]["code"] == "unauthorized"
     assert mcp.status_code == 401  # the MCP gate, not a static file
+
+
+async def test_health_checks_the_database_only_when_asked(client, monkeypatch):
+    """SMK-01: /health?db=1 runs one query; plain /health (the uptime monitor) never does."""
+    r = await client.get("/health", params={"db": "1"})
+    assert r.status_code == 200 and r.json() == {"status": "ok", "database": "ok"}
+
+    from twiggy import db
+
+    def down():
+        raise ConnectionError("no database")
+
+    monkeypatch.setattr(db, "sessionmaker", down)
+    r = await client.get("/health", params={"db": "1"})
+    assert r.status_code == 503 and r.json() == {"status": "error", "database": "unreachable"}
+    assert (await client.get("/health")).json() == {"status": "ok"}  # no query at all

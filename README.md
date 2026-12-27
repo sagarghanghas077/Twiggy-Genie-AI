@@ -15,6 +15,8 @@ enforced in the server's code, not in a prompt, so no agent or client can skip t
 **Live:** https://twiggy-genie-sgvu.onrender.com (Genie's web page at `/`, REST at `/api/...`,
 MCP at `/mcp`, health at `/health`). An outside monitor calls `/health` every 5 minutes, so the
 server stays awake; the first request after a restart or redeploy can still take up to a minute.
+`/health?db=1` also runs one query on the database (200 with `"database": "ok"`, or 503); plain
+`/health` does not, so the monitor never keeps the database awake.
 
 > **Status (24 Dec 2026):** the commerce API (Spec 001), the MCP server (Spec 002) and Genie
 > (Spec 003) are built. The evals (Spec 004) follow. This README is updated as each part lands.

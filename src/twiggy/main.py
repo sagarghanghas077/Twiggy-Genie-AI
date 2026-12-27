@@ -1,14 +1,16 @@
 """The Twiggy commerce API and, at /mcp, its MCP server."""
 
+import asyncio
 import logging
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from twiggy import db, errors, mcp_server, seed
@@ -61,8 +63,19 @@ async def log_path_only(request: Request, call_next):
 
 
 @app.get("/health")
-async def health() -> dict:
-    return {"status": "ok"}
+async def health(db_check: bool = Query(False, alias="db")):
+    """Plain /health never touches the database: the uptime monitor calls it every few minutes,
+    and a query each time would keep the Neon database awake around the clock (free compute
+    hours). /health?db=1 also runs one short query (SMK-01)."""
+    if not db_check:
+        return {"status": "ok"}
+    try:
+        async with asyncio.timeout(5), db.sessionmaker()() as session:
+            await session.execute(text("select 1"))
+    except Exception as error:
+        logging.getLogger(__name__).warning("health db check failed: %s", type(error).__name__)
+        return JSONResponse({"status": "error", "database": "unreachable"}, status_code=503)
+    return {"status": "ok", "database": "ok"}
 
 
 def serve_web(folder: Path) -> None:
